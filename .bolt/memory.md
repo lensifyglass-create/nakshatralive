@@ -2,27 +2,29 @@
 
 ## Product intent & audience
 
-- NakshatraLive: Vedic astrology app (rashi/kundli calculations based on real birth details), payments ke saath.
+- NakshatraLive: Vedic astrology app — rashi/kundli calculations from real birth details (date, time, place), with payments.
 - Existing app ko repair karna hai — rebuild allowed nahi hai.
 
 ## Brand personality & voice
 
-- Dark + Gold premium aesthetic; user ne explicitly bola design ko bilkul same rakhna hai.
+- Dark + Gold premium aesthetic; design explicitly unchanged rakhna hai.
 
 ## Visual design & UX direction
 
-- Dark theme with gold accents — koi visual changes allowed nahi (explicit user constraint).
-- Redesign / restyling ka koi bhi scope nahi; fixes functional-only honi chahiye.
+- Dark theme with gold accents — koi visual changes allowed nahi (explicit user constraint); fixes functional-only.
+- PDF report bhi dark + gold style follow karta hai.
 
 ## Decisions, constraints & rationale
 
-- Login sirf Google sign-in se hoga, Firebase Auth ka use karke.
-- Rashi calculation real birth details (date/time/place) se honi chahiye; demo/hardcoded data allowed nahi.
-- PayU payment integration ka existing code untouched rehna chahiye — isko modify na karein.
-- Preview/build pehle chala kar errors fix karne hain; user ko fix ke baad summary batani hai (Hindi mein).
+- Login: Google sign-in via Firebase (`signInWithPopup`); email/password option bhi hai.
+- Rashi calculation real hai: astronomy-engine + Lahiri ayanamsa, birth details se; demo/hardcoded data allowed nahi.
+- PayU payment integration code untouched rehna chahiye — modify na karein.
+- Build/Preview workflow: pehle install/build/typecheck chala kar errors fix karna, phir user ko Hindi mein summary dena.
+- Resolved: missing `server/pdfGenerator.ts` ko actual types/signatures ke hisaab se recreate kiya gaya (upload mein missing thi); server ab HTTP 200 deta hai.
+- Install ka version conflict (vite vs esbuild) fix ho chuka hai.
 
 ## Open questions & assumptions
 
-- Assistant ne observe kiya: `src/` folder listing mein nahi dikha, lekin `index.html` aur `server.ts` se `src/` import ho raha hai — verify karna hoga ki source files disk pe hain ya missing/lost (ya listing glitch hai). Agar missing hain to recovery/recreation kaise hoga, user se clarify karein.
-- Firebase project config aur PayU credentials ka setup status unknown — secure storage/env mein hona chahiye, memory mein values store na karein.
-- Assumption: existing PayU code functional hai aur uska behavior reference ke roop mein stable hai.
+- Bundle size ka warning hai — functionality par asar nahi, par optimization ka scope ho sakta hai.
+- Firebase project config aur PayU credentials ka setup status unknown — secure storage/env mein hone chahiye; memory mein koi values store na karein.
+- Assumption: existing PayU code functional hai aur reference ke roop mein stable hai.
