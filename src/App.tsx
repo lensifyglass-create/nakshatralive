@@ -3631,8 +3631,8 @@ function NakshatraLiveApp() {
               <span>·</span>
               <span>{t.misc.footerTagline}</span>
             </div>
-            <a href="mailto:hello@nakshatralive.com" className="hover:text-[#FFD700] transition-colors">
-              {t.misc.contactLabel}: hello@nakshatralive.com
+            <a href="mailto:info@nakshatralive.com" className="hover:text-[#FFD700] transition-colors">
+              {t.misc.contactLabel}: info@nakshatralive.com
             </a>
           </div>
         </footer>
