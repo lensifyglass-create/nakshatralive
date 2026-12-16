@@ -1,0 +1,531 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #050A1F;
+    background-image: linear-gradient(160deg, #050A1F 0%, #070E28 52%, #0A1230 100%);
+    background-attachment: fixed;
+    color: #F5F2EB;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes slowOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slowCounterOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes soundBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes goldGlowReveal {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.982);
+    box-shadow: 0 0 0 rgba(255, 215, 0, 0), inset 0 0 0 rgba(255, 215, 0, 0);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.008);
+    box-shadow: 0 0 56px rgba(255, 215, 0, 0.34), inset 0 0 28px rgba(255, 215, 0, 0.14);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 32px rgba(212, 175, 55, 0.14), inset 0 0 12px rgba(212, 175, 55, 0.05);
+  }
+}
+
+@keyframes goldHaloBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  45% {
+    opacity: 0.72;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scale(1);
+  }
+}
+
+.animate-slow-orbit {
+  animation: slowOrbit 140s linear infinite;
+}
+
+.animate-slow-counter-orbit {
+  animation: slowCounterOrbit 140s linear infinite;
+}
+
+.animate-sound-bar {
+  animation: soundBar 0.85s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.animate-gold-reveal {
+  animation: goldGlowReveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-gold-halo {
+  animation: goldHaloBloom 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes signalCardFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes signalIconGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 9px rgba(255, 215, 0, 0.8));
+  }
+}
+
+@keyframes careerLineRise {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  55%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes heartBeatSoft {
+  0%, 100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.14);
+  }
+  40% {
+    transform: scale(1);
+  }
+  58% {
+    transform: scale(1.09);
+  }
+  80% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ecgTrace {
+  0% {
+    stroke-dashoffset: 56;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes starBurst4s {
+  0%, 62%, 100% {
+    opacity: 0;
+    transform: scale(0.55) rotate(0deg);
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1.2) rotate(18deg);
+  }
+  88% {
+    opacity: 0.7;
+    transform: scale(1.35) rotate(32deg);
+  }
+}
+
+@keyframes goldLiquidShimmer {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes heroOrbit60 {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes heroConstellationDrift {
+  0%, 100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(8px, -6px);
+  }
+}
+
+@keyframes goldButtonPulse3s {
+  0%, 100% {
+    box-shadow: 0 0 24px rgba(255, 215, 0, 0.34);
+  }
+  50% {
+    box-shadow: 0 0 42px rgba(255, 215, 0, 0.72), 0 0 12px rgba(255, 242, 178, 0.45);
+  }
+}
+
+.animate-signal-float {
+  animation: signalCardFloat 2s ease-in-out infinite;
+}
+
+.animate-signal-glow {
+  animation: signalIconGlow 2.4s ease-in-out infinite;
+}
+
+.animate-career-line {
+  stroke-dasharray: 36;
+  animation: careerLineRise 2.6s ease-in-out infinite;
+}
+
+.animate-heartbeat-soft {
+  animation: heartBeatSoft 2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-ecg-trace {
+  stroke-dasharray: 28;
+  animation: ecgTrace 1.9s linear infinite;
+}
+
+.animate-star-burst {
+  animation: starBurst4s 4s ease-out infinite;
+  transform-origin: center;
+}
+
+.animate-gold-shimmer {
+  animation: goldLiquidShimmer 2.4s ease-in-out infinite;
+}
+
+.animate-hero-orbit-60 {
+  animation: heroOrbit60 60s linear infinite;
+}
+
+.animate-hero-constellation {
+  animation: heroConstellationDrift 18s ease-in-out infinite;
+}
+
+.animate-gold-cta-pulse {
+  animation: goldButtonPulse3s 3s ease-in-out infinite;
+}
+
+@keyframes silkFlowWaveA {
+  0%, 100% {
+    transform: translate3d(-3%, 0%, 0) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(3%, -2.5%, 0) scale(1.04);
+    opacity: 0.92;
+  }
+}
+
+@keyframes silkFlowWaveB {
+  0%, 100% {
+    transform: translate3d(2.5%, 1.5%, 0) scale(1.02);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(-3%, -1.5%, 0) scale(0.98);
+    opacity: 0.82;
+  }
+}
+
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes micHaloSlow {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.48;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.9;
+  }
+}
+
+.animate-silk-flow-a {
+  animation: silkFlowWaveA 11s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-silk-flow-b {
+  animation: silkFlowWaveB 14s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 3.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-mic-halo-slow {
+  animation: micHaloSlow 3.2s ease-in-out infinite;
+}
+
+@keyframes vaaniSilkLeftToRightA {
+  0% {
+    transform: translate3d(-50%, 0%, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes vaaniSilkLeftToRightB {
+  0% {
+    transform: translate3d(-50%, 0%, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes vaaniRingSlow {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.36;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.72;
+  }
+}
+
+@keyframes vaaniRingFast {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes vaaniMicBounce {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  45% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+.animate-vaani-silk-a {
+  animation: vaaniSilkLeftToRightA 18s linear infinite;
+}
+
+.animate-vaani-silk-b {
+  animation: vaaniSilkLeftToRightB 26s linear infinite;
+}
+
+.animate-vaani-ring-slow-1 {
+  animation: vaaniRingSlow 3.8s ease-in-out infinite;
+}
+
+.animate-vaani-ring-slow-2 {
+  animation: vaaniRingSlow 3.8s ease-in-out 0.9s infinite;
+}
+
+.animate-vaani-ring-fast-1 {
+  animation: vaaniRingFast 1.35s ease-in-out infinite;
+}
+
+.animate-vaani-ring-fast-2 {
+  animation: vaaniRingFast 1.35s ease-in-out 0.35s infinite;
+}
+
+.animate-vaani-mic-bounce {
+  animation: vaaniMicBounce 1.25s ease-in-out infinite;
+}
+
+@keyframes freqWaveBack {
+  0%, 100% {
+    transform: scaleY(0.18);
+    opacity: 0.45;
+  }
+  35% {
+    transform: scaleY(0.86);
+    opacity: 0.85;
+  }
+  65% {
+    transform: scaleY(0.42);
+    opacity: 0.6;
+  }
+  85% {
+    transform: scaleY(1);
+    opacity: 0.92;
+  }
+}
+
+@keyframes freqWaveMid {
+  0%, 100% {
+    transform: scaleY(0.14);
+    opacity: 0.65;
+  }
+  25% {
+    transform: scaleY(0.92);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleY(0.36);
+    opacity: 0.78;
+  }
+  75% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes freqWaveFront {
+  0%, 100% {
+    transform: scaleY(0.12);
+  }
+  20% {
+    transform: scaleY(0.78);
+  }
+  45% {
+    transform: scaleY(0.28);
+  }
+  70% {
+    transform: scaleY(1);
+  }
+  88% {
+    transform: scaleY(0.48);
+  }
+}
+
+.animate-freq-back {
+  animation: freqWaveBack 1.15s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.animate-freq-mid {
+  animation: freqWaveMid 0.85s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.animate-freq-front {
+  animation: freqWaveFront 0.68s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slow-orbit,
+  .animate-slow-counter-orbit,
+  .animate-sound-bar,
+  .animate-gold-reveal,
+  .animate-gold-halo,
+  .animate-signal-float,
+  .animate-signal-glow,
+  .animate-career-line,
+  .animate-heartbeat-soft,
+  .animate-ecg-trace,
+  .animate-star-burst,
+  .animate-gold-shimmer,
+  .animate-hero-orbit-60,
+  .animate-hero-constellation,
+  .animate-gold-cta-pulse,
+  .animate-silk-flow-a,
+  .animate-silk-flow-b,
+  .animate-star-twinkle,
+  .animate-mic-halo-slow,
+  .animate-vaani-silk-a,
+  .animate-vaani-silk-b,
+  .animate-vaani-ring-slow-1,
+  .animate-vaani-ring-slow-2,
+  .animate-vaani-ring-fast-1,
+  .animate-vaani-ring-fast-2,
+  .animate-vaani-mic-bounce,
+  .animate-freq-back,
+  .animate-freq-mid,
+  .animate-freq-front {
+    animation: none;
+  }
+}
+
+/* Custom sleek deep-navy scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050A1F;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.28);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.48);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

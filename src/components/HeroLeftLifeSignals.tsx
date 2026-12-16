@@ -1,0 +1,429 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Mic, Sparkles, X } from 'lucide-react';
+import {
+  getTaraLifeSignals,
+  type LanguageMode,
+  type LifeSignalDomain,
+  type TaraInfo,
+} from '../nakshatraData';
+
+interface HeroLeftLifeSignalsProps {
+  lang: LanguageMode;
+  welcomeBanner: string | null;
+  liveTelemetryLabel: string;
+  istDate: string;
+  istTime: string;
+  heroTitlePrefix: string;
+  heroTitleAccent: string;
+  heroLeadStart: string;
+  heroLeadMiddle: string;
+  heroLeadEnd: string;
+  liveNakshatraName: string;
+  todayTara: TaraInfo;
+  toneTextColor: (tone: TaraInfo['tone']) => string;
+  goldEnergyLabel: string;
+  viewDecodeLabel: string;
+  askSaathiLabel: string;
+  onViewDecode: () => void;
+  onAskSaathi: () => void;
+  janmaSectorLabel: string;
+  janmaNakshatraName: string;
+  padaLabel: string;
+  moonPada: number;
+  aksharLabel: string;
+  naamAkshar: string;
+  editBirthDetailsLabel: string;
+  onEditBirthDetails: () => void;
+}
+
+function SignalSvgIcon({ domain }: { domain: LifeSignalDomain }) {
+  if (domain === 'money') {
+    return (
+      <svg viewBox="0 0 32 32" className="w-7 h-7 animate-signal-glow" aria-hidden="true">
+        <defs>
+          <linearGradient id="sigCoinGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFF0A8" />
+            <stop offset="55%" stopColor="#FFD700" />
+            <stop offset="100%" stopColor="#B8860B" />
+          </linearGradient>
+        </defs>
+        <circle cx="16" cy="16" r="12.5" fill="rgba(212,175,55,0.14)" stroke="url(#sigCoinGold)" strokeWidth="1.7" />
+        <circle cx="16" cy="16" r="9.2" fill="none" stroke="rgba(255,215,0,0.4)" strokeWidth="0.8" strokeDasharray="2 2" />
+        <path
+          d="M11.5 11.2h8.5M11.5 14.5h8.5M15.2 11.2c2.1 0 3.2 1.2 3.2 2.9 0 1.8-1.3 2.9-3.5 2.9h-2.7l5.8 5.4"
+          fill="none"
+          stroke="#FFD700"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (domain === 'career') {
+    return (
+      <svg viewBox="0 0 32 32" className="w-7 h-7 animate-signal-glow" aria-hidden="true">
+        <rect
+          x="5.5"
+          y="10.5"
+          width="21"
+          height="14.5"
+          rx="3"
+          fill="rgba(212,175,55,0.12)"
+          stroke="#D4AF37"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M12 10.5V8.4c0-.8.6-1.4 1.4-1.4h5.2c.8 0 1.4.6 1.4 1.4v2.1"
+          fill="none"
+          stroke="#D4AF37"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M9 21.2l4.4-4.2 3.3 2.5 5.8-5.7"
+          fill="none"
+          stroke="#FFD700"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="animate-career-line"
+        />
+        <path
+          d="M19.8 13.5h3v3"
+          fill="none"
+          stroke="#FFF0A8"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (domain === 'family') {
+    return (
+      <svg viewBox="0 0 32 32" className="w-7 h-7 animate-signal-glow" aria-hidden="true">
+        <circle cx="16" cy="16" r="12.5" fill="rgba(212,175,55,0.12)" stroke="#D4AF37" strokeWidth="1.4" />
+        <path
+          d="M16 22.3s-6.2-3.9-6.2-8.2c0-2 1.5-3.5 3.4-3.5 1.2 0 2.2.6 2.8 1.6.6-1 1.6-1.6 2.8-1.6 1.9 0 3.4 1.5 3.4 3.5 0 4.3-6.2 8.2-6.2 8.2z"
+          fill="rgba(255,215,0,0.28)"
+          stroke="#FFD700"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+          className="animate-heartbeat-soft"
+        />
+      </svg>
+    );
+  }
+
+  if (domain === 'health') {
+    return (
+      <svg viewBox="0 0 32 32" className="w-7 h-7 animate-signal-glow" aria-hidden="true">
+        <path
+          d="M16 6.2c2.3 2.4 3.4 4.9 3.4 7.3 0 1.4-.4 2.5-1 3.3 1.9-.6 3.7-.3 5.2.9-1 2.7-3.4 4.6-6.2 5.3-.9.2-1.9.2-2.8 0-2.8-.7-5.2-2.6-6.2-5.3 1.5-1.2 3.3-1.5 5.2-.9-.6-.8-1-1.9-1-3.3 0-2.4 1.1-4.9 3.4-7.3z"
+          fill="rgba(212,175,55,0.14)"
+          stroke="#D4AF37"
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M4.5 17.5h5.2l2.1-4.2 2.7 7.6 2.5-5.6 1.9 2.2h8.6"
+          fill="none"
+          stroke="#FFD700"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="animate-ecg-trace"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 32 32" className="w-7 h-7 animate-signal-glow" aria-hidden="true">
+      {/* Trophy / Star */}
+      <path
+        d="M10.5 8.5h11v5.6c0 3.2-2.5 5.7-5.5 5.7s-5.5-2.5-5.5-5.7V8.5z"
+        fill="rgba(255,215,0,0.2)"
+        stroke="#FFD700"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M10.5 10.2H7.8c0 2.5 1.1 4.1 2.7 4.4M21.5 10.2h2.7c0 2.5-1.1 4.1-2.7 4.4M16 19.8v4.2M12.2 24.4h7.6"
+        fill="none"
+        stroke="#D4AF37"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      {/* 4-second burst sparkles */}
+      <g className="animate-star-burst">
+        <path d="M16 3.2l.7 1.7 1.7.7-1.7.7L16 8l-.7-1.7-1.7-.7 1.7-.7z" fill="#FFF2B2" />
+        <path d="M25.5 5.5l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5z" fill="#FFD700" />
+        <path d="M6.2 5.8l.4 1.1 1.1.4-1.1.4-.4 1.1-.4-1.1-1.1-.4 1.1-.4z" fill="#FFD700" />
+      </g>
+    </svg>
+  );
+}
+
+export function HeroLeftLifeSignals({
+  lang,
+  welcomeBanner,
+  liveTelemetryLabel,
+  istDate,
+  istTime,
+  heroTitlePrefix,
+  heroTitleAccent,
+  heroLeadStart,
+  heroLeadMiddle,
+  heroLeadEnd,
+  liveNakshatraName,
+  todayTara,
+  toneTextColor,
+  goldEnergyLabel,
+  viewDecodeLabel,
+  askSaathiLabel,
+  onViewDecode,
+  onAskSaathi,
+  janmaSectorLabel,
+  janmaNakshatraName,
+  padaLabel,
+  moonPada,
+  aksharLabel,
+  naamAkshar,
+  editBirthDetailsLabel,
+  onEditBirthDetails,
+}: HeroLeftLifeSignalsProps) {
+  const [selectedDomain, setSelectedDomain] = useState<LifeSignalDomain | null>(null);
+  const [meterFilled, setMeterFilled] = useState<boolean>(false);
+
+  const bundle = getTaraLifeSignals(todayTara.number, lang);
+  const selectedSignal = bundle.signals.find((s) => s.domain === selectedDomain) ?? null;
+
+  useEffect(() => {
+    setMeterFilled(false);
+    let innerRaf = 0;
+    const outerRaf = window.requestAnimationFrame(() => {
+      innerRaf = window.requestAnimationFrame(() => setMeterFilled(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(outerRaf);
+      window.cancelAnimationFrame(innerRaf);
+    };
+  }, [todayTara.number]);
+
+  return (
+    <div className="lg:col-span-5 relative lg:min-h-[480px] flex flex-col justify-center">
+      {/* Faint Moving Constellations + 60s Orbit Backdrop behind Left Column */}
+      <div className="pointer-events-none absolute -inset-4 overflow-hidden select-none" aria-hidden="true">
+        {/* Big faint gold orbit circle rotating in 60s loop behind heading */}
+        <svg
+          viewBox="0 0 280 280"
+          className="w-[270px] h-[270px] sm:w-[320px] sm:h-[320px] -top-10 -left-8 absolute opacity-20 animate-hero-orbit-60"
+        >
+          <circle cx="140" cy="140" r="126" fill="none" stroke="#D4AF37" strokeWidth="1" strokeDasharray="5 7" />
+          <circle cx="140" cy="140" r="94" fill="none" stroke="#FFD700" strokeWidth="0.65" strokeOpacity="0.6" />
+          <circle cx="140" cy="14" r="3" fill="#FFD700" />
+          <circle cx="266" cy="140" r="2.2" fill="#D4AF37" />
+          <circle cx="140" cy="266" r="2.5" fill="#00E5FF" />
+        </svg>
+
+        {/* Constellation pattern 1 (upper right of left column) */}
+        <svg
+          viewBox="0 0 180 120"
+          className="w-44 h-28 absolute top-2 right-0 opacity-[0.18] animate-hero-constellation"
+        >
+          <path
+            d="M18 82 L54 44 L96 58 L132 22 L164 42 M96 58 L112 96"
+            fill="none"
+            stroke="#D4AF37"
+            strokeWidth="0.9"
+          />
+          <circle cx="18" cy="82" r="2" fill="#FFD700" />
+          <circle cx="54" cy="44" r="2.2" fill="#FFF2B2" />
+          <circle cx="96" cy="58" r="2.4" fill="#FFD700" />
+          <circle cx="132" cy="22" r="2.2" fill="#00E5FF" />
+          <circle cx="164" cy="42" r="1.8" fill="#FFD700" />
+          <circle cx="112" cy="96" r="1.8" fill="#D4AF37" />
+        </svg>
+
+        {/* Constellation pattern 2 (lower left behind buttons) */}
+        <svg
+          viewBox="0 0 180 110"
+          className="w-44 h-28 absolute bottom-0 left-4 opacity-[0.16] animate-hero-constellation [animation-delay:-7s]"
+        >
+          <path
+            d="M14 26 L48 64 L88 46 L124 84 L162 54"
+            fill="none"
+            stroke="#00E5FF"
+            strokeWidth="0.85"
+          />
+          <circle cx="14" cy="26" r="1.8" fill="#00E5FF" />
+          <circle cx="48" cy="64" r="2.2" fill="#FFD700" />
+          <circle cx="88" cy="46" r="2" fill="#FFF2B2" />
+          <circle cx="124" cy="84" r="2.2" fill="#FFD700" />
+          <circle cx="162" cy="54" r="1.8" fill="#00E5FF" />
+        </svg>
+      </div>
+
+      {/* Foreground Hero Content */}
+      <div className="relative z-10 space-y-4">
+        {welcomeBanner && (
+          <div className="inline-flex items-center gap-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3.5 py-1.5 text-xs font-semibold text-[#FFD700]">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{welcomeBanner}</span>
+          </div>
+        )}
+
+        {/* 1. LIVE LUNAR TELEMETRY (IST) - pulsing green dot + gold underline */}
+        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono-tech text-[#00E5FF] border-b border-[#D4AF37]/50 pb-1.5 w-fit">
+          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse" />
+          <span>{liveTelemetryLabel}</span>
+          <span aria-hidden="true" className="text-[#F5F2EB]/35">
+            ·
+          </span>
+          <span className="text-[#FFD700] font-semibold">{istDate}</span>
+          <span aria-hidden="true" className="text-[#F5F2EB]/35">
+            ·
+          </span>
+          <span className="text-[#F5F2EB]/85 font-semibold">{istTime}</span>
+        </div>
+
+        {/* 2. Heading: My Daily Decode */}
+        <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-bold leading-[1.06] tracking-tight text-[#F5F2EB]">
+          {heroTitlePrefix}{' '}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D4AF37] via-[#FFD700] to-[#FFF2B2]">
+            {heroTitleAccent}
+          </span>
+        </h1>
+
+        {/* 3. Real Moon + Tara summary sentence */}
+        <p className="text-sm sm:text-base text-[#F5F2EB]/80 leading-relaxed max-w-xl">
+          {heroLeadStart} <strong className="text-[#00E5FF]">{liveNakshatraName}</strong>{' '}
+          {heroLeadMiddle}{' '}
+          <strong className={toneTextColor(todayTara.tone)}>{todayTara.name}</strong>
+          {heroLeadEnd ? ` ${heroLeadEnd}: ` : ': '}
+          <span className="text-[#F5F2EB]">{todayTara.coreMeaningByLang[lang]}</span>.
+        </p>
+
+        {/* 4. TODAY'S 5 LIFE SIGNALS - Staggered Floating Gold Cards */}
+        <div className="space-y-2.5 pt-0.5">
+          <div className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-1.5 no-scrollbar">
+            {bundle.signals.map((sig, idx) => {
+              const isSelected = selectedDomain === sig.domain;
+              return (
+                <button
+                  key={sig.domain}
+                  type="button"
+                  onClick={() => setSelectedDomain(isSelected ? null : sig.domain)}
+                  style={{ animationDelay: `${idx * 0.35}s` }}
+                  className={`min-w-[88px] flex-1 min-h-[104px] shrink-0 rounded-[16px] border px-2 py-2 flex flex-col items-center justify-between text-center transition-colors cursor-pointer animate-signal-float bg-[#0B1226]/92 backdrop-blur-xl ${
+                    isSelected
+                      ? 'border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.42)]'
+                      : 'border-[#D4AF37]/45 shadow-[0_0_16px_rgba(212,175,55,0.16)] hover:border-[#FFD700]/80'
+                  }`}
+                >
+                  <SignalSvgIcon domain={sig.domain} />
+
+                  <div className="w-full space-y-0.5">
+                    <div className="flex items-center justify-center gap-1 leading-none">
+                      <span className="text-[10.5px] font-bold text-[#FFD700] truncate">
+                        {sig.label}
+                      </span>
+                      <span className="text-[9.5px] font-mono-tech font-bold text-[#00E5FF] shrink-0">
+                        {sig.pct}%
+                      </span>
+                    </div>
+                    <span className="block text-[8.5px] font-medium text-[#F5F2EB]/75 leading-tight line-clamp-1">
+                      {sig.advice}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-[#FFD700]"
+                      style={{ width: `${sig.pct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedSignal && (
+            <div className="rounded-xl border border-[#D4AF37]/50 bg-[#0B1226]/95 backdrop-blur-xl px-3.5 py-2.5 text-xs text-[#F5F2EB]/90 flex items-start justify-between gap-3 shadow-[0_0_24px_rgba(212,175,55,0.2)]">
+              <p className="leading-relaxed">
+                <strong className="text-[#FFD700]">{selectedSignal.advicePrefix}</strong>{' '}
+                <span>{selectedSignal.advice}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedDomain(null)}
+                aria-label="Close signal advice"
+                className="text-[#F5F2EB]/50 hover:text-[#FFD700] p-0.5 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* 5. SECOND ROW - ANIMATED GOLD ENERGY METER */}
+          <div className="rounded-xl border border-[#D4AF37]/30 bg-[#0B1226]/85 backdrop-blur-xl px-3.5 py-2.5 space-y-1.5 max-w-[400px]">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-[#F5F2EB]/85">{goldEnergyLabel}</span>
+              <span className="font-mono-tech font-bold text-[#FFD700]">{bundle.goldEnergyPct}%</span>
+            </div>
+            <div className="h-2 rounded-full bg-white/10 overflow-hidden relative">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#FFD700] relative overflow-hidden transition-all duration-1000 ease-out shadow-[0_0_12px_rgba(255,215,0,0.45)]"
+                style={{ width: meterFilled ? `${bundle.goldEnergyPct}%` : '0%' }}
+              >
+                <div className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent animate-gold-shimmer" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 6. Big Thumb-Friendly Hero Buttons (Gold Glow Pulse 3s on primary) */}
+        <div className="flex flex-wrap items-center gap-3.5 pt-1">
+          <button
+            onClick={onViewDecode}
+            className="min-h-[52px] px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-base font-bold flex items-center gap-2.5 hover:brightness-110 transition-all cursor-pointer animate-gold-cta-pulse"
+          >
+            <span>{viewDecodeLabel}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+
+          <button
+            onClick={onAskSaathi}
+            className="min-h-[52px] px-5 py-3.5 rounded-2xl border border-[#D4AF37]/45 bg-[#0B1226]/85 backdrop-blur-xl text-sm sm:text-base font-bold text-[#FFD700] hover:bg-[#D4AF37]/12 transition-colors flex items-center gap-2.5 cursor-pointer"
+          >
+            <Mic className="w-5 h-5" />
+            <span>{askSaathiLabel}</span>
+          </button>
+        </div>
+
+        {/* 7. Bottom Real Birth Calibration Line */}
+        <div className="pt-2 border-t border-[#D4AF37]/15 flex items-center justify-between gap-4 text-xs sm:text-sm">
+          <div>
+            <span className="text-[#F5F2EB]/55">{janmaSectorLabel}: </span>
+            <strong className="text-[#FFD700]">
+              {janmaNakshatraName} ({padaLabel} {moonPada})
+            </strong>
+            <span className="text-[#F5F2EB]/55">
+              {' '}
+              · {aksharLabel}: {naamAkshar}
+            </span>
+          </div>
+          <button
+            onClick={onEditBirthDetails}
+            className="text-[#00E5FF] font-semibold hover:underline cursor-pointer shrink-0"
+          >
+            {editBirthDetailsLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
