@@ -1,0 +1,479 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's NakshatraLive life firmware profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this profile."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Optional user email from auth provider."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional profile avatar URL."
+        },
+        "dob": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{2}/\\d{2}/\\d{4}$",
+          "description": "Date of birth in DD/MM/YYYY format."
+        },
+        "birthTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 12,
+          "description": "Exact birth time in HH:MM AM/PM format."
+        },
+        "birthPlace": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Birth city and region name."
+        },
+        "birthCityLat": {
+          "type": "number",
+          "description": "Birth city latitude in decimal degrees."
+        },
+        "birthCityLon": {
+          "type": "number",
+          "description": "Birth city longitude in decimal degrees."
+        },
+        "birthTzOffset": {
+          "type": "number",
+          "description": "Birth city timezone offset in hours from UTC."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["Hindi", "English", "Hinglish"],
+          "description": "Preferred decode and audio language."
+        },
+        "goal": {
+          "type": "string",
+          "enum": ["Paisa", "Career", "Love", "Health", "Study"],
+          "description": "Primary life firmware focus goal."
+        },
+        "janmaNakshatra": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Calculated Janma Nakshatra name."
+        },
+        "pada": {
+          "type": "integer",
+          "description": "Calculated Janma Nakshatra Pada (1-4)."
+        },
+        "rashi": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Calculated Chandra Rashi name."
+        },
+        "naamAkshar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "description": "Calculated Naam Akshar syllable."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether daily browser reminder is enabled."
+        },
+        "reminderTime": {
+          "type": "string",
+          "enum": ["07:00", "08:00", "09:00"],
+          "description": "Preferred daily reminder hour."
+        },
+        "voiceGender": {
+          "type": "string",
+          "enum": ["female", "male"],
+          "description": "Preferred audio voice gender."
+        },
+        "audioEngine": {
+          "type": "string",
+          "enum": ["webspeech", "gemini"],
+          "description": "Preferred speech synthesis mode."
+        },
+        "beadsCompleted": {
+          "type": "integer",
+          "description": "Total 108-bead journey count completed by the user."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Current consecutive daily bead completion streak."
+        },
+        "subscription": {
+          "type": "object",
+          "description": "Server-verified subscription plan, validity, and PDF entitlement state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "dob",
+        "birthTime",
+        "birthPlace",
+        "birthCityLat",
+        "birthCityLon",
+        "birthTzOffset",
+        "language",
+        "goal",
+        "janmaNakshatra",
+        "pada",
+        "rashi",
+        "naamAkshar",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyProgress": {
+      "title": "DailyProgress",
+      "description": "Daily 108 Bead Journey completion and Tara Bala progress record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this progress record."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO local date YYYY-MM-DD."
+        },
+        "beadNumber": {
+          "type": "integer",
+          "description": "Today's bead number (1-108)."
+        },
+        "beadCompleted": {
+          "type": "boolean",
+          "description": "Whether today's bead is completed."
+        },
+        "completedBeads": {
+          "type": "array",
+          "description": "Bounded list of completed bead numbers (1-108)."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Consecutive completion streak count."
+        },
+        "tara": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Active Tara name for this date."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "date",
+        "beadNumber",
+        "beadCompleted",
+        "completedBeads",
+        "streak",
+        "tara",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IdeologyArticle": {
+      "title": "IdeologyArticle",
+      "description": "Weekly auto-rotating NakshatraLive ideology essay in English, Hindi, or Hinglish.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Article headline."
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["Moon is RAM", "27 Nakshatra - Your Life Firmware", "Why We Never Scare You"],
+          "description": "Featured ideology topic category."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 100,
+          "maxLength": 20000,
+          "description": "Original 600-800 word article body ending with NakshatraLive Ideology sign-off."
+        },
+        "publishDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "IST release Monday YYYY-MM-DD."
+        },
+        "weekNumber": {
+          "type": "integer",
+          "description": "Release week index (1-52)."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["Hindi", "English", "Hinglish"],
+          "description": "Language of the article."
+        },
+        "readTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30,
+          "description": "Estimated read duration label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when article was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when article was updated."
+        }
+      },
+      "required": [
+        "title",
+        "topic",
+        "content",
+        "publishDate",
+        "weekNumber",
+        "language",
+        "readTime",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IdeologySavedItem": {
+      "title": "IdeologySavedItem",
+      "description": "Per-user like and bookmark state for an ideology article.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this saved interaction."
+        },
+        "articleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target ideology article document ID."
+        },
+        "weekNumber": {
+          "type": "integer",
+          "description": "Article week number (1-52)."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Topic title."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Cached article headline."
+        },
+        "liked": {
+          "type": "boolean",
+          "description": "Whether the user liked this article."
+        },
+        "saved": {
+          "type": "boolean",
+          "description": "Whether the user saved/bookmarked this article."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when interaction was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when interaction was updated."
+        }
+      },
+      "required": [
+        "userId",
+        "articleId",
+        "weekNumber",
+        "topic",
+        "title",
+        "liked",
+        "saved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserEntitlement": {
+      "title": "UserEntitlement",
+      "description": "Server-verified PayU payment entitlement controlling PDF report generation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID owning this entitlement."
+        },
+        "kundliPDF": {
+          "type": "boolean",
+          "description": "Whether Kundli PDF generation is unlocked for this user."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["SUCCESS", "NONE", "FAILED"],
+          "description": "Verified PayU payment status."
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["free", "one_time", "monthly", "yearly"],
+          "description": "Activated plan identifier."
+        },
+        "txnid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Verified PayU transaction ID."
+        },
+        "mihpayid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "PayU gateway payment reference ID."
+        },
+        "payuSaltVerified": {
+          "type": "boolean",
+          "description": "Whether PayU SHA-512 hash verification succeeded using PAYU_MERCHANT_SALT."
+        },
+        "saltProof": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128,
+          "description": "Server HMAC signature generated strictly with PAYU_MERCHANT_SALT."
+        },
+        "paidAmountInr": {
+          "type": "integer",
+          "description": "Verified INR amount paid."
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional ISO expiry timestamp for timed subscriptions."
+        },
+        "oneTimeDownloadsUsed": {
+          "type": "integer",
+          "description": "Number of single-download PDFs consumed for one_time plan."
+        },
+        "verifiedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp when PayU payment was verified."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entitlement was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entitlement was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "kundliPDF",
+        "paymentStatus",
+        "planId",
+        "txnid",
+        "mihpayid",
+        "payuSaltVerified",
+        "saltProof",
+        "paidAmountInr",
+        "oneTimeDownloadsUsed",
+        "verifiedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores personal birth profile, calculated Nakshatra firmware, and user preferences."
+    },
+    "/users/{userId}/ideology_saved/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/IdeologySavedItem"
+      },
+      "description": "Stores per-user saved bookmarks and likes for weekly ideology articles."
+    },
+    "/users/{userId}/entitlements/{entitlementId}": {
+      "schema": {
+        "$ref": "#/entities/UserEntitlement"
+      },
+      "description": "Stores PayU Salt-verified PDF entitlements (kundliPDF, paymentStatus, saltProof) per user."
+    },
+    "/progress/{progressId}": {
+      "schema": {
+        "$ref": "#/entities/DailyProgress"
+      },
+      "description": "Stores daily 108 Bead completion, streak, and active Tara per user and date."
+    },
+    "/ideology_articles/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/IdeologyArticle"
+      },
+      "description": "Stores the 52-week auto-rotating NakshatraLive ideology articles across English, Hindi, and Hinglish."
+    }
+  }
+}

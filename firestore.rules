@@ -1,0 +1,525 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything unless explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Shared Security Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'lensifyglass@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidSubscription(sub) {
+      return sub is map
+        && sub.keys().hasAll(['planId', 'status', 'paidAmountInr'])
+        && sub.keys().hasOnly([
+          'planId',
+          'status',
+          'paidAmountInr',
+          'purchasedAt',
+          'expiresAt',
+          'orderId',
+          'paymentId',
+          'paymentMethod',
+          'oneTimeDownloadsUsed',
+          'serverProof'
+        ])
+        && sub.planId in ['free', 'one_time', 'monthly', 'yearly']
+        && sub.status in ['active', 'expired']
+        && sub.paidAmountInr is int && sub.paidAmountInr >= 0 && sub.paidAmountInr <= 10000
+        && (!('purchasedAt' in sub) || (sub.purchasedAt is string && sub.purchasedAt.size() <= 40))
+        && (!('expiresAt' in sub) || sub.expiresAt == null || (sub.expiresAt is string && sub.expiresAt.size() <= 40))
+        && (!('orderId' in sub) || (sub.orderId is string && sub.orderId.size() <= 80))
+        && (!('paymentId' in sub) || (sub.paymentId is string && sub.paymentId.size() <= 80))
+        && (!('paymentMethod' in sub) || sub.paymentMethod in ['payu_upi', 'payu_card', 'payu_nb', 'payu', 'upi'])
+        && (!('oneTimeDownloadsUsed' in sub) || (sub.oneTimeDownloadsUsed is int && sub.oneTimeDownloadsUsed >= 0 && sub.oneTimeDownloadsUsed <= 1000))
+        && (!('serverProof' in sub) || (sub.serverProof is string && sub.serverProof.size() <= 128));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'userId',
+        'name',
+        'dob',
+        'birthTime',
+        'birthPlace',
+        'birthCityLat',
+        'birthCityLon',
+        'birthTzOffset',
+        'language',
+        'goal',
+        'janmaNakshatra',
+        'pada',
+        'rashi',
+        'naamAkshar',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'name',
+        'email',
+        'photoUrl',
+        'dob',
+        'birthTime',
+        'birthPlace',
+        'birthCityLat',
+        'birthCityLon',
+        'birthTzOffset',
+        'language',
+        'goal',
+        'janmaNakshatra',
+        'pada',
+        'rashi',
+        'naamAkshar',
+        'reminderEnabled',
+        'reminderTime',
+        'voiceGender',
+        'audioEngine',
+        'beadsCompleted',
+        'streak',
+        'subscription',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+      && data.dob is string && data.dob.size() == 10 && data.dob.matches('^\\d{2}/\\d{2}/\\d{4}$')
+      && data.birthTime is string && data.birthTime.size() >= 5 && data.birthTime.size() <= 12
+      && data.birthPlace is string && data.birthPlace.size() >= 2 && data.birthPlace.size() <= 120
+      && (data.birthCityLat is int || data.birthCityLat is float) && data.birthCityLat >= -90 && data.birthCityLat <= 90
+      && (data.birthCityLon is int || data.birthCityLon is float) && data.birthCityLon >= -180 && data.birthCityLon <= 180
+      && (data.birthTzOffset is int || data.birthTzOffset is float) && data.birthTzOffset >= -12 && data.birthTzOffset <= 14
+      && data.language in ['Hindi', 'English', 'Hinglish']
+      && data.goal in ['Paisa', 'Career', 'Love', 'Health', 'Study']
+      && data.janmaNakshatra is string && data.janmaNakshatra.size() >= 2 && data.janmaNakshatra.size() <= 40
+      && data.pada is int && data.pada >= 1 && data.pada <= 4
+      && data.rashi is string && data.rashi.size() >= 2 && data.rashi.size() <= 40
+      && data.naamAkshar is string && data.naamAkshar.size() >= 1 && data.naamAkshar.size() <= 10
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+      && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+      && (!('reminderEnabled' in data) || data.reminderEnabled is bool)
+      && (!('reminderTime' in data) || data.reminderTime in ['07:00', '08:00', '09:00'])
+      && (!('voiceGender' in data) || data.voiceGender in ['female', 'male'])
+      && (!('audioEngine' in data) || data.audioEngine in ['webspeech', 'gemini'])
+      && (!('beadsCompleted' in data) || (data.beadsCompleted is int && data.beadsCompleted >= 0 && data.beadsCompleted <= 108))
+      && (!('streak' in data) || (data.streak is int && data.streak >= 0 && data.streak <= 10000))
+      && (!('subscription' in data) || isValidSubscription(data.subscription));
+    }
+
+    function isValidUserEntitlement(data, userId) {
+      return data.keys().hasAll([
+        'userId',
+        'kundliPDF',
+        'paymentStatus',
+        'planId',
+        'txnid',
+        'mihpayid',
+        'payuSaltVerified',
+        'saltProof',
+        'paidAmountInr',
+        'oneTimeDownloadsUsed',
+        'verifiedAt',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'kundliPDF',
+        'paymentStatus',
+        'planId',
+        'txnid',
+        'mihpayid',
+        'payuSaltVerified',
+        'saltProof',
+        'paidAmountInr',
+        'expiresAt',
+        'oneTimeDownloadsUsed',
+        'verifiedAt',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid && data.userId == userId
+      && data.kundliPDF is bool
+      && data.paymentStatus in ['SUCCESS', 'NONE', 'FAILED']
+      && data.planId in ['free', 'one_time', 'monthly', 'yearly']
+      && data.txnid is string && data.txnid.size() >= 1 && data.txnid.size() <= 80
+      && data.mihpayid is string && data.mihpayid.size() >= 1 && data.mihpayid.size() <= 80
+      && data.payuSaltVerified is bool
+      && data.saltProof is string && data.saltProof.size() >= 32 && data.saltProof.size() <= 128
+      && data.paidAmountInr is int && data.paidAmountInr >= 0 && data.paidAmountInr <= 10000
+      && (!('expiresAt' in data) || data.expiresAt == null || (data.expiresAt is string && data.expiresAt.size() <= 40))
+      && data.oneTimeDownloadsUsed is int && data.oneTimeDownloadsUsed >= 0 && data.oneTimeDownloadsUsed <= 1000
+      && data.verifiedAt is string && data.verifiedAt.size() >= 1 && data.verifiedAt.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyProgress(data) {
+      return data.keys().hasAll([
+        'userId',
+        'date',
+        'beadNumber',
+        'beadCompleted',
+        'completedBeads',
+        'streak',
+        'tara',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'date',
+        'beadNumber',
+        'beadCompleted',
+        'completedBeads',
+        'streak',
+        'tara',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.beadNumber is int && data.beadNumber >= 1 && data.beadNumber <= 108
+      && data.beadCompleted is bool
+      && data.completedBeads is list
+      && data.completedBeads.size() <= 108
+      && (data.completedBeads.size() == 0 || (data.completedBeads[0] is int && data.completedBeads[0] >= 1 && data.completedBeads[0] <= 108))
+      && data.streak is int && data.streak >= 0 && data.streak <= 10000
+      && data.tara is string && data.tara.size() >= 2 && data.tara.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidIdeologyArticle(data) {
+      return data.keys().hasAll([
+        'title',
+        'topic',
+        'content',
+        'publishDate',
+        'weekNumber',
+        'language',
+        'readTime',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title',
+        'topic',
+        'content',
+        'publishDate',
+        'weekNumber',
+        'language',
+        'readTime',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+      && data.topic in ['Moon is RAM', '27 Nakshatra - Your Life Firmware', 'Why We Never Scare You']
+      && data.content is string && data.content.size() >= 100 && data.content.size() <= 20000
+      && data.publishDate is string && data.publishDate.size() == 10 && data.publishDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 52
+      && data.language in ['Hindi', 'English', 'Hinglish']
+      && data.readTime is string && data.readTime.size() >= 2 && data.readTime.size() <= 30
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidIdeologySavedItem(data, userId, articleId) {
+      return data.keys().hasAll([
+        'userId',
+        'articleId',
+        'weekNumber',
+        'topic',
+        'title',
+        'liked',
+        'saved',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'articleId',
+        'weekNumber',
+        'topic',
+        'title',
+        'liked',
+        'saved',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid && data.userId == userId
+      && data.articleId is string && isValidId(data.articleId) && data.articleId == articleId
+      && data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 52
+      && data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 80
+      && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+      && data.liked is bool
+      && data.saved is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /users/{userId}
+    // Contains user birth PII & personal firmware settings (strict owner-only)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'dob',
+            'birthTime',
+            'birthPlace',
+            'birthCityLat',
+            'birthCityLon',
+            'birthTzOffset',
+            'language',
+            'goal',
+            'janmaNakshatra',
+            'pada',
+            'rashi',
+            'naamAkshar',
+            'email',
+            'photoUrl',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'language',
+            'goal',
+            'reminderEnabled',
+            'reminderTime',
+            'voiceGender',
+            'audioEngine',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'beadsCompleted',
+            'streak',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'subscription',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Subcollection: /users/{userId}/entitlements/{entitlementId}
+      match /entitlements/{entitlementId} {
+        allow get: if isValidId(userId)
+          && isValidId(entitlementId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && isValidId(entitlementId)
+          && isOwner(userId)
+          && isValidUserEntitlement(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(entitlementId)
+          && isOwner(userId)
+          && isValidUserEntitlement(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'kundliPDF',
+            'paymentStatus',
+            'planId',
+            'txnid',
+            'mihpayid',
+            'payuSaltVerified',
+            'saltProof',
+            'paidAmountInr',
+            'expiresAt',
+            'oneTimeDownloadsUsed',
+            'verifiedAt',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId)
+          && isValidId(entitlementId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+      }
+
+      // Subcollection: /users/{userId}/ideology_saved/{articleId}
+      match /ideology_saved/{articleId} {
+        allow get: if isValidId(userId)
+          && isValidId(articleId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow create: if isValidId(userId)
+          && isValidId(articleId)
+          && isOwner(userId)
+          && isValidIdeologySavedItem(incoming(), userId, articleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(articleId)
+          && isOwner(userId)
+          && isValidIdeologySavedItem(incoming(), userId, articleId)
+          && incoming().userId == existing().userId
+          && incoming().articleId == existing().articleId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'liked',
+            'saved',
+            'title',
+            'topic',
+            'weekNumber',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId)
+          && isValidId(articleId)
+          && isOwner(userId)
+          && existing().userId == request.auth.uid;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /progress/{progressId}
+    // Contains daily 108 bead completion records scoped to owning user
+    // -------------------------------------------------------------------------
+    match /progress/{progressId} {
+      allow get: if isValidId(progressId)
+        && isSignedIn()
+        && (
+          (resource != null && existing().userId == request.auth.uid)
+          || (resource == null && progressId.matches('^' + request.auth.uid + '_\\d{4}-\\d{2}-\\d{2}$'))
+        );
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isValidId(progressId)
+        && isSignedIn()
+        && isValidDailyProgress(incoming())
+        && progressId == (request.auth.uid + '_' + incoming().date)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().userId));
+
+      allow update: if isValidId(progressId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidDailyProgress(incoming())
+        && incoming().userId == existing().userId
+        && incoming().date == existing().date
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'beadNumber',
+          'beadCompleted',
+          'completedBeads',
+          'streak',
+          'tara',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(progressId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /ideology_articles/{articleId}
+    // Weekly curated 52-article queue (authenticated read, verified admin write)
+    // -------------------------------------------------------------------------
+    match /ideology_articles/{articleId} {
+      allow get: if isValidId(articleId) && isSignedIn();
+      allow list: if isSignedIn() && existing().weekNumber >= 1 && existing().weekNumber <= 52;
+
+      allow create: if isValidId(articleId)
+        && isAdmin()
+        && isValidIdeologyArticle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(articleId)
+        && isAdmin()
+        && isValidIdeologyArticle(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'topic',
+          'content',
+          'publishDate',
+          'weekNumber',
+          'language',
+          'readTime',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+  }
+}

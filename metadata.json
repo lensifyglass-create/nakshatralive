@@ -1,0 +1,6 @@
+{
+  "name": "NakshatraLive — Your Life Firmware",
+  "description": "Precision 27-Nakshatra daily life firmware, live lunar Tara Bala decoding, and 112 Doors / 108 Beads habit architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
