@@ -313,6 +313,9 @@ function NakshatraLiveApp() {
   const [emailInputDraft, setEmailInputDraft] = useState<string>('');
   const [emailInputError, setEmailInputError] = useState<string | null>(null);
   const [emailSuccessToast, setEmailSuccessToast] = useState<boolean>(false);
+  const [shareModalOpen, setShareModalOpen] = useState<boolean>(false);
+  const [shareErrorMsg, setShareErrorMsg] = useState<string | null>(null);
+  const [shareCopiedFlash, setShareCopiedFlash] = useState<boolean>(false);
 
   // Subscription, Entitlement, Paywall, PayU Checkout & Server-Enforced PDF State
   const [subscription, setSubscription] = useState<UserSubscription>(DEFAULT_SUBSCRIPTION);
@@ -1114,6 +1117,42 @@ function NakshatraLiveApp() {
       setCopiedToast(true);
       window.setTimeout(() => setCopiedToast(false), 2000);
     }
+  };
+
+  const SHARE_URL = 'https://nakshatralive.com';
+  const SHARE_TEXT_MSG = 'Mera aaj ka decode dekho - NakshatraLive par apni Rashi ka sahi decode pao.';
+
+  const handleShareNow = async () => {
+    const shareTitle = 'NakshatraLive - Mera Aaj Ka Decode';
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, text: SHARE_TEXT_MSG, url: SHARE_URL });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        setShareErrorMsg('Share nahi ho paya, dobara try karo');
+        window.setTimeout(() => setShareErrorMsg(null), 3500);
+        return;
+      }
+    }
+    setShareModalOpen(true);
+  };
+
+  const handleShareCopyClick = async () => {
+    try {
+      await navigator.clipboard.writeText(SHARE_URL);
+      setShareCopiedFlash(true);
+      window.setTimeout(() => setShareCopiedFlash(false), 2200);
+    } catch {
+      setShareCopiedFlash(true);
+      window.setTimeout(() => setShareCopiedFlash(false), 2200);
+    }
+  };
+
+  const handleShareWhatsappClick = () => {
+    const waText = `${SHARE_TEXT_MSG} ${SHARE_URL}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, '_blank', 'noopener,noreferrer');
+    setShareModalOpen(false);
   };
 
   // ==========================================================================
@@ -2652,6 +2691,13 @@ function NakshatraLiveApp() {
                 {/* Retention & Sharing Bar on Home */}
                 <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      onClick={() => void handleShareNow()}
+                      className="min-h-[46px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-sm font-bold flex items-center gap-2 hover:brightness-110 transition-all shadow-[0_0_22px_rgba(255,215,0,0.28)] cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      <span>Share</span>
+                    </button>
                     <a
                       href={whatsappShareUrl}
                       target="_blank"
@@ -4246,6 +4292,76 @@ function NakshatraLiveApp() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* ====================================================================
+          SHARE FALLBACK POPUP (WHEN navigator.share NOT SUPPORTED)
+      ==================================================================== */}
+      {shareModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#050A1F]/85 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-[20px] border border-[#FFD700]/45 bg-[#0B1226]/95 p-6 space-y-4 shadow-[0_0_60px_rgba(212,175,55,0.24)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="font-display text-xl font-bold text-[#FFD700] flex items-center gap-2">
+                <Share2 className="w-5 h-5" />
+                <span>Share karo</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-[#F5F2EB]/70 hover:text-[#F5F2EB] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleShareWhatsappClick}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#25D366] text-[#050505] text-sm font-bold flex items-center justify-center gap-2 hover:brightness-110 transition-all cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>WhatsApp par bhejo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleShareCopyClick()}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/10 text-[#FFD700] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#D4AF37]/20 transition-colors cursor-pointer"
+              >
+                {shareCopiedFlash ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{shareCopiedFlash ? 'Link copy ho gaya' : 'Link Copy karo'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-white/15 text-xs font-semibold text-[#F5F2EB]/75 hover:text-[#F5F2EB] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+          FRIENDLY SHARE FAILURE TOAST
+      ==================================================================== */}
+      {shareErrorMsg && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-2xl border border-rose-500/55 bg-[#07131D]/95 text-rose-200 text-sm sm:text-base font-semibold shadow-[0_0_40px_rgba(244,63,94,0.35)] flex items-center justify-center gap-2.5 backdrop-blur-xl animate-fade-in text-center"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
+          <span>{shareErrorMsg}</span>
         </div>
       )}
 
