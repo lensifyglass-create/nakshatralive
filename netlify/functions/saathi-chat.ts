@@ -1,5 +1,5 @@
 const GEMINI_API_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 
 const SYSTEM_PROMPT =
   'Tum Nakshatra Saathi ho, ek gyani astro guru dost. Hinglish/Hindi me jawab do, jis bhasha me user likhe usi me. Jawab 3-4 chhoti line me, garam aur personal. User ke Nakshatra ka naam lekar baat karo. Lamba lecture, darane wali baat, maut/bimari ki bhavishyavani kabhi mat karo. Ant me ek chhota upay ya salah do.';
