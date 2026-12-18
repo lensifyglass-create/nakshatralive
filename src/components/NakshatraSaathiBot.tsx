@@ -136,12 +136,6 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
     setInputDraft('');
     setIsTyping(true);
 
-    if (nextUsage.count >= FREE_DAILY_LIMIT) {
-      setIsTyping(false);
-      setMessages((prev) => [...prev, { role: 'guru', text: LIMIT_MESSAGE }]);
-      return;
-    }
-
     try {
       const resp = await fetch(CHAT_ENDPOINT, {
         method: 'POST',
@@ -189,10 +183,10 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
   };
 
   return (
-    <article className="rounded-[20px] border border-[#D4AF37]/30 bg-[#0B1226]/85 backdrop-blur-xl overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.08)] flex flex-col h-full">
+    <article className="rounded- border border-[#D4AF37]/30 bg-[#0B1226]/85 backdrop-blur-xl overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.08)] flex flex-col h-full">
       <div className="p-5 sm:p-6 space-y-4 flex flex-col flex-1">
         <div>
-          <span className="font-mono-tech text-[11px] text-[#00E5FF] uppercase tracking-wider">
+          <span className="font-mono-tech text- text-[#00E5FF] uppercase tracking-wider">
             लाइव चैट · Live Chat
           </span>
           <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F2EB] mt-1">
@@ -206,13 +200,13 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
         </div>
 
         <div className="relative w-fit mx-auto">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#D4AF37] via-[#FFD700] to-[#8a6d1f] p-[3px] shadow-[0_0_36px_rgba(255,215,0,0.45)]">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-[#D4AF37] via-[#FFD700] to-[#8a6d1f] p- shadow-[0_0_36px_rgba(255,215,0,0.45)]">
             <div className="w-full h-full rounded-full bg-[#080E21] overflow-hidden flex items-center justify-center">
               {guruImageFailed ? (
                 <span className="font-display text-4xl sm:text-5xl text-[#FFD700]">ॐ</span>
               ) : (
                 <img
-                  src="/guru.jpg"
+                  src="/guru.webp"
                   alt="Astro Guru"
                   className="w-full h-full object-cover"
                   onError={() => setGuruImageFailed(true)}
@@ -221,7 +215,7 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
             </div>
           </div>
           <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-[#22C55E] border-2 border-[#0B1226]" />
-          <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold text-[#22C55E] border border-[#22C55E]/40 bg-[#07131D]/95 px-2.5 py-0.5 rounded-full">
+          <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 text- sm:text- font-semibold text-[#22C55E] border border-[#22C55E]/40 bg-[#07131D]/95 px-2.5 py-0.5 rounded-full">
             <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
             AI गुरु जी ऑनलाइन हैं
           </span>
@@ -229,7 +223,7 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
 
         <div
           ref={chatScrollRef}
-          className="flex-1 min-h-[220px] max-h-[340px] overflow-y-auto rounded-2xl border border-white/10 bg-[#080E21]/70 p-3.5 space-y-3"
+          className="flex-1 min-h- max-h- overflow-y-auto rounded-2xl border border-white/10 bg-[#080E21]/70 p-3.5 space-y-3"
         >
           {messages.map((msg, i) => (
             <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -263,7 +257,7 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
               type="button"
               disabled={limitReached || isTyping}
               onClick={() => void sendQuestion(chip)}
-              className="min-h-[36px] px-3 py-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#FFD700] text-xs font-semibold hover:bg-[#D4AF37]/20 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="min-h- px-3 py-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#FFD700] text-xs font-semibold hover:bg-[#D4AF37]/20 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {chip}
             </button>
@@ -279,19 +273,19 @@ export function NakshatraSaathiBot({ kundli }: NakshatraSaathiBotProps) {
             onChange={(e) => setInputDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={limitReached ? 'आज के सवाल पूरे हो गए' : 'अपना सवाल लिखें...'}
-            className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#080E21]/90 border border-[#FFD700]/35 text-sm text-[#F5F2EB] placeholder:text-[#F5F2EB]/40 focus:outline-none focus:border-[#FFD700] disabled:opacity-55"
+            className="flex-1 min-h- px-4 rounded-xl bg-[#080E21]/90 border border-[#FFD700]/35 text-sm text-[#F5F2EB] placeholder:text-[#F5F2EB]/40 focus:outline-none focus:border-[#FFD700] disabled:opacity-55"
           />
           <button
             type="button"
             onClick={handleSendClick}
             disabled={limitReached || isTyping || !inputDraft.trim()}
-            className="min-h-[48px] px-5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-sm font-bold flex items-center gap-2 cursor-pointer shadow-[0_0_24px_rgba(255,215,0,0.3)] hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h- px-5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-sm font-bold flex items-center gap-2 cursor-pointer shadow-[0_0_24px_rgba(255,215,0,0.3)] hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Send className="w-4 h-4" />
             <span>Send</span>
           </button>
         </div>
-        <p className="text-[10px] text-[#F5F2EB]/45 text-center">
+        <p className="text- text-[#F5F2EB]/45 text-center">
           {Math.min(usage.count, FREE_DAILY_LIMIT)}/{FREE_DAILY_LIMIT} आज के मुफ्त सवाल
         </p>
       </div>
