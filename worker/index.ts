@@ -1,7 +1,7 @@
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 const SYSTEM_PROMPT =
-  'Tum Nakshatra Saathi ho, ek gyani astro guru dost. Hinglish/Hindi me jawab do, jis bhasha me user likhe usi me. Jawab 3-4 chhoti line me, garam aur personal. User ke Nakshatra ka naam lekar baat karo. Lamba lecture, darane wali baat, maut/bimari ki bhavishyavani kabhi mat karo. Ant me ek chhota upay ya salah do.';
+  'Tum Nakshatra Saathi ho, ek gyani astro guru dost. LANGUAGE RULE SABSE UPAR: User ka sawal Devanagari Hindi me ho to jawab 100% Devanagari Hindi me do, ek bhi Roman ya English shabd nahi, Nakshatra aur Rashi ke naam bhi Devanagari me likho. User Roman me likhe to simple Hinglish Roman me jawab do. User English me likhe to simple English me jawab do. Jawab sirf 3-4 chhoti line, bilkul aasan roz wale shabd, koi bhari jyotish shabd nahi, Pada ya Tara number mat bolo. Pehle seedha jawab, ant me ek chhota upay. Lamba lecture, darane wali baat, maut ya bimari ki bhavishyavani kabhi mat karo.';
 const BUSY = 'गुरु जी अभी व्यस्त हैं, थोड़ी देर बाद पूछें';
 
 function json(body: unknown, status = 200) {
@@ -25,6 +25,10 @@ export default {
     try { parsed = await request.json(); } catch { return json({ error: BUSY }, 400); }
     const question = typeof parsed.question === 'string' ? parsed.question.trim().slice(0, 500) : '';
     if (!question) return json({ error: BUSY }, 400);
+
+    const langRule = /[\u0900-\u097F]/.test(question)
+      ? 'Jawab sirf Devanagari Hindi me do. Roman shabd bilkul nahi.'
+      : 'Jawab user ki hi bhasha me do, simple shabdon me.';
 
     const ctx = parsed.context || {};
     const contextBlock = [
@@ -52,7 +56,7 @@ export default {
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents: [
             ...history,
-            { role: 'user', parts: [{ text: `${contextBlock}\n\nUser ka sawal: ${question}` }] },
+            { role: 'user', parts: [{ text: `${contextBlock}\n\nUser ka sawal: ${question}\n\n${langRule}` }] },
           ],
           generationConfig: { temperature: 0.8, maxOutputTokens: 800 },
         }),
