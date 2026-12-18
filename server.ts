@@ -1881,6 +1881,80 @@ async function startServer() {
     }
   });
 
+  // -------------------------------------------------------------------------
+  // NAKSHATRA SAATHI LIVE CHAT: mirrors netlify/functions/saathi-chat.js for preview
+  // -------------------------------------------------------------------------
+  app.post('/.netlify/functions/saathi-chat', async (req: Request, res: Response) => {
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    const noKeyError = 'गुरु जी अभी व्यस्त हैं, थोड़ी देर बाद पूछें';
+    if (!geminiKey) {
+      res.status(503).json({ error: noKeyError });
+      return;
+    }
+    try {
+      const { question, history, context } = req.body as {
+        question?: string;
+        history?: Array<{ role: string; text: string }>;
+        context?: Record<string, unknown>;
+      };
+      const cleanQuestion = String(question || '').trim().slice(0, 500);
+      if (!cleanQuestion) {
+        res.status(400).json({ error: noKeyError });
+        return;
+      }
+      const ctxLines = context
+        ? Object.entries(context)
+            .filter(([, v]) => v !== undefined && v !== null && v !== '')
+            .map(([k, v]) => `${k}: ${v}`)
+            .join('\n')
+        : '';
+      const contents = [
+        ...(Array.isArray(history) ? history.slice(-6) : []).map((turn) => ({
+          role: turn.role === 'user' ? 'user' : 'model',
+          parts: [{ text: String(turn.text || '').slice(0, 1000) }],
+        })),
+        {
+          role: 'user',
+          parts: [{ text: ctxLines ? `${ctxLines}\n\nUser ka sawal: ${cleanQuestion}` : cleanQuestion }],
+        },
+      ];
+      const geminiResp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [
+                {
+                  text: 'Tum Nakshatra Saathi ho, ek gyani astro guru dost. Hinglish/Hindi me jawab do, jis bhasha me user likhe usi me. Jawab 3-4 chhoti line me, garam aur personal. User ke Nakshatra ka naam lekar baat karo. Lamba lecture, darane wali baat, maut/bimari ki bhavishyavani kabhi mat karo. Ant me ek chhota upay ya salah do.',
+                },
+              ],
+            },
+            contents,
+            generationConfig: { temperature: 0.8, maxOutputTokens: 300 },
+          }),
+        }
+      );
+      if (!geminiResp.ok) {
+        res.status(502).json({ error: noKeyError });
+        return;
+      }
+      const geminiData = (await geminiResp.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const reply =
+        geminiData.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join(' ').trim() || '';
+      if (!reply) {
+        res.status(502).json({ error: noKeyError });
+        return;
+      }
+      res.json({ reply });
+    } catch {
+      res.status(502).json({ error: noKeyError });
+    }
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
