@@ -144,7 +144,12 @@ button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gr
 .strip{margin:44px -12px 0}
 .strip img{width:100%;display:block}
 .glow27{color:#FFD700;font-weight:bold;animation:glow27 2s ease-in-out infinite}
-@keyframes glow27{0%,100%{text-shadow:0 0 4px rgba(255,215,0,.4)}50%{text-shadow:0 0 14px #FFD700,0 0 28px rgba(255,215,0,.8)}}.livewrap{position:relative;z-index:3;text-align:center;margin:-64px 0 0}
+@keyframes glow27{0%,100%{text-shadow:0 0 4px rgba(255,215,0,.4)}50%{text-shadow:0 0 14px #FFD700,0 0 28px rgba(255,215,0,.8)}}.panchstrip{position:relative;z-index:3;margin:14px auto 0;max-width:92%;text-align:center;background:rgba(20,12,40,.72);border:1px solid rgba(255,200,80,.55);border-radius:999px;padding:9px 14px;color:#ffe9b0;font-size:16px;box-shadow:0 0 16px rgba(255,190,60,.25)}
+.panchstrip b{color:#fff}.pts{margin-top:10px;border-top:1px solid rgba(255,200,80,.35);padding-top:10px;text-align:left}
+.pts p{margin:7px 0;font-size:16px;color:#ffe9b0}
+.pts b{color:#fff}
+.meter{display:inline-block;vertical-align:middle;width:42%;height:9px;margin-left:8px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#ff9d00,#ffd700);border-radius:999px}.livewrap{position:relative;z-index:3;text-align:center;margin:-64px 0 0}
 .livepill{display:inline-flex;align-items:center;gap:7px;background:#c40000;color:#fff;font-size:15px;font-weight:bold;letter-spacing:3px;padding:5px 16px;border-radius:999px;box-shadow:0 0 18px rgba(255,0,0,.65);animation:liveblink 1.2s ease-in-out infinite}
 .livepill i{width:9px;height:9px;border-radius:50%;background:#fff;animation:liveblink 1.2s ease-in-out infinite}
 @keyframes liveblink{0%,100%{opacity:1}50%{opacity:.45}}
@@ -155,7 +160,7 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 .tile.big img{width:76px;height:76px}</style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
 <div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
-<div class="livewrap"><span class="livepill"><i></i>LIVE&nbsp;|&nbsp;<span id="livetime">--:--:--</span></span><script>(function(){function t(){var s=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});var e=document.getElementById('livetime');if(e)e.textContent=s.toUpperCase()+' IST';}t();setInterval(t,1000);})();</script></div><h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div>
+<div class="livewrap"><span class="livepill"><i></i>LIVE&nbsp;|&nbsp;<span id="livetime">--:--:--</span></span><script>(function(){function t(){var s=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});var e=document.getElementById('livetime');if(e)e.textContent=s.toUpperCase()+' IST';}t();setInterval(t,1000);})();</script></div><h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div><div class="panchstrip">🌙 अभी का नक्षत्र: <b id="livenak">...</b> • तिथि: <b id="livetithi">...</b></div><script>(function(){var N=['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वा भाद्रपद','उत्तरा भाद्रपद','रेवती'];var T=['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];function r(x){return x*Math.PI/180}function n(x){return ((x%360)+360)%360}function u(){var d=Date.now()/86400000+2440587.5-2451545;var g=n(357.529+0.98560028*d);var q=n(280.459+0.98564736*d);var sun=n(q+1.915*Math.sin(r(g))+0.02*Math.sin(r(2*g)));var L0=n(218.316+13.176396*d);var M=n(134.963+13.064993*d);var D=n(297.85+12.190749*d);var F=n(93.272+13.22935*d);var moon=n(L0+6.289*Math.sin(r(M))+1.274*Math.sin(r(2*D-M))+0.658*Math.sin(r(2*D))+0.214*Math.sin(r(2*M))-0.186*Math.sin(r(g))-0.114*Math.sin(r(2*F)));var ay=23.853+d*0.0000382;var ni=Math.floor(n(moon-ay)/13.333333)%27;var ti=Math.floor(n(moon-sun)/12)%30;var tn=ti<15?'शुक्ल '+T[ti]:(ti===29?'अमावस्या':'कृष्ण '+T[ti-15]);var a=document.getElementById('livenak');var b=document.getElementById('livetithi');if(a)a.textContent=N[ni];if(b)b.textContent=tn;document.body.setAttribute('data-livenak',ni);}u();setInterval(u,60000);})();</script>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
 ${body}
@@ -174,12 +179,26 @@ function publicPage(path: string): Response | null {
   const todayNak = NAKSHATRA[todayIdx];
 
   if (path === '/aaj-ka-rashifal') {
-    const cards = RASHI.map((r, i) => {
-      const start = Math.floor(i * 30 / (360 / 27));
-      const count = ((todayIdx - start + 27) % 27) + 1;
-      const t = (count - 1) % 9;
-      return `<div class="card"><h2>${RASHI_HI[i]} (${r})</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
-    }).join('');
+    const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
+const ist = new Date(now.getTime() + 19800000);
+const rahuSeg = [8,2,7,5,6,4,3][ist.getUTCDay()];
+const rahuStart = 6 + (rahuSeg - 1) * 1.5;
+const rahuTxt = Math.floor(rahuStart) + ':' + (rahuStart % 1 ? '30' : '00') + ' - ' + Math.floor(rahuStart + 1.5) + ':' + ((rahuStart + 1.5) % 1 ? '30' : '00');
+const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
+const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
+const TS = [55,82,48,78,45,85,42,88,80];
+const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
+const cards = RASHI.map((r, i) => {
+  const start = Math.floor(i * 30 / (360 / 27));
+  const count = ((todayIdx - start + 27) % 27) + 1;
+  const t = (count - 1) % 9;
+  const bhav = ((moonSign - i + 12) % 12) + 1;
+  const base = (TS[t] + BS[bhav - 1]) / 2;
+  const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
+  const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
+  const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
+  return `<div class="card"><h2>${RASHI_HI[i]} (${r})</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>⭐ <b>आज का तारा:</b> ${TARA_NAMES[t]} Tara</p><p>🌙 <b>चंद्र गोचर:</b> ${bhav}वें भाव में (${RASHI_HI[moonSign]})</p><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤️ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ANK[i]} • <b>शुभ रंग:</b> ${RANG[i]}</p><p>⚠️ <b>सावधानी:</b> राहु काल ${rahuTxt} में नया काम न शुरू करें</p></div><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
+}).join('');
     return page('आज का राशिफल - सभी 12 राशियों का दैनिक राशिफल | NakshatraLive',
       'आज का राशिफल सभी 12 राशियों के लिए, आज के चंद्रमा की तारा के हिसाब से। मेष से मीन तक आज का दिन आसान भाषा में।',
       path, `<h1>आज का राशिफल</h1><p>आज चंद्रमा <b>${todayNak[2]} नक्षत्र</b> में हैं। हर राशि का हाल आज की तारा से निकाला गया है, तैयारशुदा नहीं है।</p>${cards}`);
