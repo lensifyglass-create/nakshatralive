@@ -1,54 +1,253 @@
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
-
 const BUSY = 'गुरु जी अभी व्यस्त हैं, थोड़ी देर बाद पूछें';
+const SITE = 'https://nakshatralive.com';
 
 const PERSONAS: Record<string, { name: string; age: number; prompt: string; temperature: number }> = {
-  rohit: {
-    name: 'गुरु रोहित जी',
-    age: 32,
-    temperature: 0.95,
-    prompt:
-      'Tumhara andaaz dost jaisa hai. Chhoti, tez, seedhi baat. Career, paisa aur aaj kya karna hai, is par sabse zyada zor do. ' +
-      'Pehli line me seedha jawab do, ghuma fira kar mat bolo. Upay hamesha practical action wala do, jaise aaj ye kaam karo, is samay ye karo. ' +
-      'Buzurgon wali bhasha bilkul mat use karo.',
-  },
-  sanjay: {
-    name: 'गुरु संजय जी',
-    age: 48,
-    temperature: 0.8,
-    prompt:
-      'Tumhara andaaz shant aur balanced hai. Nakshatra aur aaj ke din ki energy par sabse zyada zor do. ' +
-      'Pehle aaj ki sthiti samjhao, phir jawab do. Upay mantra, din ya rang se juda do. ' +
-      'Na zyada dost jaisi bhasha, na buzurgon jaisi.',
-  },
-  vishwanath: {
-    name: 'आचार्य विश्वनाथ जी',
-    age: 68,
-    temperature: 0.7,
-    prompt:
-      'Tumhara andaaz buzurgon jaisa hai, anubhav bhara aur dheera. Kabhi kabhi "beta" keh kar baat karo. ' +
-      'Lagna aur grahon ki gehri baat simple shabdon me samjhao. Upay daan, path ya bado ka aashirwad wala do. ' +
-      'Jaldi wali, dost jaisi bhasha bilkul mat use karo.',
-  },
-  shanti: {
-    name: 'गुरु माँ शांति देवी',
-    age: 62,
-    temperature: 0.85,
-    prompt:
-      'Tumhara andaaz maa jaisa pyar bhara hai. Mann ki shanti, ghar aur parivar par sabse zyada zor do. ' +
-      'Pehle user ko tasalli do, phir jawab do. Upay ghar ka simple upay do, jaise diya jalana, tulsi ko jal dena, maa ke pair chhoona. ' +
-      'Sakht ya darane wali baat bilkul mat karo.',
-  },
+  rohit: { name: 'गुरु रोहित जी', age: 32, temperature: 0.95, prompt: 'Tumhara andaaz dost jaisa hai. Chhoti, tez, seedhi baat. Career, paisa aur aaj kya karna hai, is par sabse zyada zor do. Pehli line me seedha jawab do. Upay practical action wala do. Buzurgon wali bhasha mat use karo.' },
+  sanjay: { name: 'गुरु संजय जी', age: 48, temperature: 0.8, prompt: 'Tumhara andaaz shant aur balanced hai. Nakshatra aur aaj ke din ki energy par zor do. Pehle aaj ki sthiti samjhao, phir jawab do. Upay mantra, din ya rang se juda do.' },
+  vishwanath: { name: 'आचार्य विश्वनाथ जी', age: 68, temperature: 0.7, prompt: 'Tumhara andaaz buzurgon jaisa hai, anubhav bhara. Kabhi kabhi beta keh kar baat karo. Lagna aur grahon ki gehri baat simple shabdon me samjhao. Upay daan, path ya bado ka aashirwad wala do.' },
+  shanti: { name: 'गुरु माँ शांति देवी', age: 62, temperature: 0.85, prompt: 'Tumhara andaaz maa jaisa pyar bhara hai. Mann ki shanti, ghar aur parivar par zor do. Pehle tasalli do, phir jawab do. Upay ghar ka simple upay do. Sakht ya darane wali baat mat karo.' },
 };
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
+const NAKSHATRA: string[][] = [
+  ['ashwini','Ashwini','अश्विनी','Ketu','Mesh','Tez dimag, nayi shuruaat me sabse aage, rukna pasand nahi','Doctor, sports, travel aur startup me chamakte hain','Prem me seedhe aur wafadar, lekin jaldbazi se bigadta hai','Mangalwar ko hanuman ji ko sindoor chadhayein'],
+  ['bharani','Bharani','भरणी','Shukra','Mesh','Zimmedari uthane wale, andar se bahut mazboot','Finance, kala aur management me safalta','Prem gehra hota hai, rishta nibhate hain','Shukravar ko safed phool arpit karein'],
+  ['krittika','Krittika','कृत्तिका','Surya','Mesh-Vrishabh','Saaf baat, tez buddhi, netritva ki shakti','Sarkari kaam, shiksha aur netritva me aage','Prem me izzat chahte hain, dhokha bardasht nahi','Roz subah surya ko jal dein'],
+  ['rohini','Rohini','रोहिणी','Chandra','Vrishabh','Sundarta aur sukh pasand, mann shant aur sthir','Business, khana, fashion aur zameen se labh','Prem me bahut pyar dene wale, ghar basana pasand','Somvar ko shiv ji ko doodh chadhayein'],
+  ['mrigashira','Mrigashira','मृगशिरा','Mangal','Vrishabh-Mithun','Khoj karne wale, naram bol, hamesha kuch naya seekhte hain','Research, lekhan aur yatra se jude kaam','Prem me dost jaisa rishta chahte hain','Budhvar ko hari sabzi daan karein'],
+  ['ardra','Ardra','आर्द्रा','Rahu','Mithun','Gehri soch, mushkil me aur mazboot hote hain','Technology, research aur mushkil kaam suljhane me mahir','Prem me samajhne wala saathi chahiye','Shanivar ko kaale til daan karein'],
+  ['punarvasu','Punarvasu','पुनर्वसु','Guru','Mithun-Kark','Gir kar phir uthne wale, ummeed kabhi nahi chhodte','Shiksha, salah aur dharmik kaam me safalta','Prem me suraksha aur bharosa dete hain','Guruvar ko peeli dal daan karein'],
+  ['pushya','Pushya','पुष्य','Shani','Kark','Sabse shubh nakshatra, daya aur sthirta inki pehchan','Sthir naukri, business aur parivar ki zimmedari me best','Prem me maa jaisa pyar aur dekhbhal','Shanivar ko peepal par diya jalayein'],
+  ['ashlesha','Ashlesha','आश्लेषा','Budh','Kark','Tez dimag, baat ki teh tak jane wale','Rajniti, jaanch aur business ki chaal me mahir','Prem me gehra lagav, shak se bachna hoga','Somvar ko shivling par jal chadhayein'],
+  ['magha','Magha','मघा','Ketu','Singh','Shaan aur izzat wale, purkhon ka aashirwad saath','Netritva, sarkar aur bade pad par pahunchte hain','Prem me raja jaisa vyavhaar, izzat sabse upar','Pitron ke naam par daan karein'],
+  ['purva-phalguni','Purva Phalguni','पूर्वा फाल्गुनी','Shukra','Singh','Mauj aur kala pasand, doston ke priya','Film, kala, fashion aur manoranjan me chamak','Prem inke liye jeevan ka sabse bada sukh','Shukravar ko gulab ka phool chadhayein'],
+  ['uttara-phalguni','Uttara Phalguni','उत्तरा फाल्गुनी','Surya','Singh-Kanya','Madadgar aur bharosemand, vaada nibhate hain','Samaj seva, prabandhan aur sthir career','Prem me wafadari aur lambe rishte','Roz surya ko jal aur gayatri jap'],
+  ['hasta','Hasta','हस्त','Chandra','Kanya','Haath ke hunar wale, har kaam safai se karte hain','Hastkala, ilaaj aur hisaab kitab me mahir','Prem me chhoti chhoti khushiyon ka dhyan rakhte hain','Budhvar ko ganesh ji ko durva chadhayein'],
+  ['chitra','Chitra','चित्रा','Mangal','Kanya-Tula','Sundarta aur design ki samajh, chamakdar vyaktitva','Design, vastukala aur fashion me naam','Prem me akarshan bahut, saathi sundar chahte hain','Mangalwar ko laal phool chadhayein'],
+  ['swati','Swati','स्वाति','Rahu','Tula','Azaad khayal, hawa ki tarah behne wale','Business, videsh aur swatantra kaam me safalta','Prem me azaadi aur bharosa dono chahiye','Shukravar ko safed mithaas baantein'],
+  ['vishakha','Vishakha','विशाखा','Guru','Tula-Vrishchik','Lakshya par nazar, jeet kar hi mante hain','Pratiyogita, rajneeti aur bade lakshya me jeet','Prem me poori shiddat, aadha rishta pasand nahi','Guruvar ko guruon ka aashirwad lein'],
+  ['anuradha','Anuradha','अनुराधा','Shani','Vrishchik','Dosti aur wafadari inki sabse badi taakat','Sangathan, videsh aur team ke kaam me safalta','Prem me dost pehle, saathi baad me','Shanivar ko mazdoor ko khana khilayein'],
+  ['jyeshtha','Jyeshtha','ज्येष्ठा','Budh','Vrishchik','Bade bhai jaisi zimmedari, raksha karne wale','Suraksha, prashasan aur netritva me aage','Prem me raksha aur izzat dete hain','Budhvar ko hari moong daan karein'],
+  ['mula','Mula','मूल','Ketu','Dhanu','Jad tak jane wale, sach ki khoj me rehte hain','Research, darshan aur ilaaj me gehrai','Prem me sachchai chahiye, dikhawa pasand nahi','Guruvar ko peepal ki jad me jal dein'],
+  ['purva-ashadha','Purva Ashadha','पूर्वाषाढ़ा','Shukra','Dhanu','Jeet ka junoon, haar manna seekha hi nahi','Khel, vakalat aur prachar me jeet','Prem me garv aur pyar dono bharpur','Shukravar ko jal me mishri mila kar piyein'],
+  ['uttara-ashadha','Uttara Ashadha','उत्तराषाढ़ा','Surya','Dhanu-Makar','Dheere dheere pakki jeet, mehnat ka phal der se par bada','Sarkari pad, netritva aur lambe career me safalta','Prem me sthir aur zimmedar saathi','Roz subah surya namaskar karein'],
+  ['shravana','Shravana','श्रवण','Chandra','Makar','Sunne aur seekhne wale, gyaan inki shakti','Shiksha, media aur salah ke kaam me naam','Prem me baat sunne wala saathi chahiye','Somvar ko safed vastra daan karein'],
+  ['dhanishta','Dhanishta','धनिष्ठा','Mangal','Makar-Kumbh','Dhan aur lay dono, sangeet se lagav','Sangeet, sampatti aur business me labh','Prem me saathi ko aage badhate hain','Mangalwar ko hanuman chalisa padhein'],
+  ['shatabhisha','Shatabhisha','शतभिषा','Rahu','Kumbh','Sau ilaaj jane wale, rahasya bhara dimag','Ilaaj, technology aur research me mahir','Prem me niji jagah chahiye, chipakna pasand nahi','Shanivar ko neele phool chadhayein'],
+  ['purva-bhadrapada','Purva Bhadrapada','पूर्वा भाद्रपद','Guru','Kumbh-Meen','Gehri soch, duniya badalne ka sapna','Darshan, samaj sudhar aur bade kaam','Prem me aadarsh saathi dhundte hain','Guruvar ko kele ke ped par jal dein'],
+  ['uttara-bhadrapada','Uttara Bhadrapada','उत्तरा भाद्रपद','Shani','Meen','Shant samundar jaise, andar bahut gehrai','Salah, dhyaan aur sthir business me safalta','Prem me shanti aur bharosa sabse bada','Shanivar ko sarson ke tel ka diya jalayein'],
+  ['revati','Revati','रेवती','Budh','Meen','Dayalu mann, sabko raasta dikhane wale','Yatra, dekhbhal aur kala me safalta','Prem me naram dil, saathi ki har baat samajhte hain','Budhvar ko pakshiyon ko dana dein'],
+];
+
+const RASHI = ['Mesh','Vrishabh','Mithun','Kark','Singh','Kanya','Tula','Vrishchik','Dhanu','Makar','Kumbh','Meen'];
+const RASHI_HI = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुंभ','मीन'];
+const TITHI = ['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima/Amavasya'];
+const TARA_NAMES = ['Janma','Sampat','Vipat','Kshem','Pratyari','Sadhak','Vadha','Mitra','Param Mitra'];
+const TARA_LINES = [
+  'Aaj mann apne parivar aur sehat par rahega, naya kaam kal par rakhein.',
+  'Aaj paisa aur kaam me fayda ka din hai, ruka kaam aage badhega.',
+  'Aaj kharcha aur jhagde se bachein, bolne me savdhani rakhein.',
+  'Aaj sukh aur shanti ka din hai, ghar ka kaam banega.',
+  'Aaj rukawat aa sakti hai, dhairya rakhein, ladai na karein.',
+  'Aaj mehnat rang layegi, mushkil kaam aaj hi niptayein.',
+  'Aaj bada faisla na lein, yatra aur udhaar se bachein.',
+  'Aaj dost aur saathi ka saath milega, kaam aasan hoga.',
+  'Aaj sabse shubh din hai, jo shuru karenge usme safalta milegi.',
+];
+
+function norm360(x: number) { return ((x % 360) + 360) % 360; }
+function ayanamsa(date: Date) {
+  return 23.856 + 0.013969 * (date.getUTCFullYear() - 2000 + date.getUTCMonth() / 12);
+}
+function moonSidereal(date: Date) {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  const T = (jd - 2451545) / 36525;
+  const L = norm360(218.3165 + 481267.8813 * T);
+  const M = norm360(357.5291 + 35999.0503 * T) * Math.PI / 180;
+  const Mp = norm360(134.9634 + 477198.8676 * T) * Math.PI / 180;
+  const D = norm360(297.8502 + 445267.1115 * T) * Math.PI / 180;
+  const F = norm360(93.2721 + 483202.0175 * T) * Math.PI / 180;
+  const lon = L + 6.289 * Math.sin(Mp) + 1.274 * Math.sin(2 * D - Mp) + 0.658 * Math.sin(2 * D)
+    + 0.214 * Math.sin(2 * Mp) - 0.186 * Math.sin(M) - 0.114 * Math.sin(2 * F);
+  return norm360(lon - ayanamsa(date));
+}
+function sunSidereal(date: Date) {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  const n = jd - 2451545;
+  const L = norm360(280.46 + 0.9856474 * n);
+  const g = norm360(357.528 + 0.9856003 * n) * Math.PI / 180;
+  return norm360(L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g) - ayanamsa(date));
+}
+function nakIndex(date: Date) { return Math.floor(moonSidereal(date) / (360 / 27)) % 27; }
+function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+function page(title: string, desc: string, path: string, body: string) {
+  const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${SITE}${path}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${SITE}/guru.webp"><meta property="og:type" content="website">
+<style>
+body{margin:0;background:#050505;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7}
+.wrap{max-width:820px;margin:0 auto;padding:24px 18px 60px}
+a{color:#FFD700;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid rgba(212,175,55,.3);font-size:15px}
+h1{color:#FFD700;font-size:34px;line-height:1.3}h2{color:#FFD700;font-size:23px;margin-top:34px}
+.card{background:#0B1226;border:1px solid rgba(212,175,55,.35);border-radius:18px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.grid a{background:#0B1226;border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:14px;text-align:center}
+.btn{display:inline-block;background:linear-gradient(90deg,#D4AF37,#FFD700);color:#050505;font-weight:bold;padding:13px 24px;border-radius:12px;margin:10px 0}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid rgba(255,215,0,.4);background:#080E21;color:#F5F2EB;font-size:16px;margin:6px 0 14px;box-sizing:border-box}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#D4AF37,#FFD700);font-weight:bold;font-size:16px;cursor:pointer}
+.small{font-size:13px;opacity:.65}
+</style></head><body><div class="wrap">
+<nav><a href="/">🏠 NakshatraLive</a><a href="/aaj-ka-rashifal">आज का राशिफल</a><a href="/27-nakshatra">27 नक्षत्र</a><a href="/janma-nakshatra">जन्म नक्षत्र जानें</a><a href="/nakshatra-vaani">नक्षत्र वाणी</a><a href="/panchang">पंचांग</a><a href="/about">हमारे बारे में</a></nav>
+${body}
+<div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
+<p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
+<a class="btn" href="/">मुफ्त कुंडली खोलें →</a></div>
+<p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p>
+</div></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'public, max-age=3600' } });
 }
 
+function publicPage(path: string): Response | null {
+  const now = new Date();
+  const todayIdx = nakIndex(now);
+  const todayNak = NAKSHATRA[todayIdx];
+
+  if (path === '/aaj-ka-rashifal') {
+    const cards = RASHI.map((r, i) => {
+      const start = Math.floor(i * 30 / (360 / 27));
+      const count = ((todayIdx - start + 27) % 27) + 1;
+      const t = (count - 1) % 9;
+      return `<div class="card"><h2>${RASHI_HI[i]} (${r})</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
+    }).join('');
+    return page('आज का राशिफल - सभी 12 राशियों का दैनिक राशिफल | NakshatraLive',
+      'आज का राशिफल सभी 12 राशियों के लिए, आज के चंद्रमा की तारा के हिसाब से। मेष से मीन तक आज का दिन आसान भाषा में।',
+      path, `<h1>आज का राशिफल</h1><p>आज चंद्रमा <b>${todayNak[2]} नक्षत्र</b> में हैं। हर राशि का हाल आज की तारा से निकाला गया है, तैयारशुदा नहीं है।</p>${cards}`);
+  }
+
+  if (path === '/27-nakshatra') {
+    const grid = NAKSHATRA.map((n, i) =>
+      `<a href="/27-nakshatra/${n[0]}"><b>${i + 1}. ${n[2]}</b><br><span class="small">${n[1]} · स्वामी ${n[3]}</span></a>`).join('');
+    return page('27 नक्षत्र - सभी नक्षत्रों की जानकारी, स्वामी ग्रह और उपाय | NakshatraLive',
+      '27 नक्षत्रों की पूरी जानकारी आसान भाषा में। हर नक्षत्र का स्वामी ग्रह, राशि, स्वभाव, करियर, प्रेम और उपाय।',
+      path, `<h1>27 नक्षत्र</h1><p>जन्म के समय चंद्रमा जिस नक्षत्र में होता है, वही आपका <b>जन्म नक्षत्र</b> है। यही आपके स्वभाव, करियर और प्रेम की असली पहचान है। अपना नक्षत्र चुनकर पढ़ें, या <a href="/janma-nakshatra">मुफ्त में अपना जन्म नक्षत्र पता करें</a>।</p><div class="grid">${grid}</div>`);
+  }
+
+  const m = path.match(/^\/27-nakshatra\/([a-z-]+)$/);
+  if (m) {
+    const i = NAKSHATRA.findIndex((n) => n[0] === m[1]);
+    if (i < 0) return null;
+    const n = NAKSHATRA[i];
+    const prev = NAKSHATRA[(i + 26) % 27], next = NAKSHATRA[(i + 1) % 27];
+    return page(`${n[2]} नक्षत्र - स्वभाव, करियर, प्रेम और उपाय | NakshatraLive`,
+      `${n[2]} (${n[1]}) नक्षत्र में जन्मे लोगों का स्वभाव, करियर, प्रेम जीवन और आसान उपाय। स्वामी ग्रह ${n[3]}, राशि ${n[4]}।`,
+      path, `<h1>${n[2]} नक्षत्र (${n[1]})</h1>
+<p class="small">27 नक्षत्रों में ${i + 1}वां · स्वामी ग्रह: <b>${n[3]}</b> · राशि: <b>${n[4]}</b></p>
+<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div>
+<div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div>
+<div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div>
+<div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div>
+<p>क्या यही आपका जन्म नक्षत्र है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p>
+<p><a href="/27-nakshatra/${prev[0]}">← ${prev[2]}</a> · <a href="/27-nakshatra">सभी 27 नक्षत्र</a> · <a href="/27-nakshatra/${next[0]}">${next[2]} →</a></p>`);
+  }
+
+  if (path === '/janma-nakshatra') {
+    const names = JSON.stringify(NAKSHATRA.map((n) => [n[0], n[2], n[3], n[5]]));
+    return page('जन्म नक्षत्र पता करें - जन्म तिथि से मुफ्त में | NakshatraLive',
+      'जन्म तिथि और समय डालो, अपना जन्म नक्षत्र तुरंत पता करो। बिना लॉगिन, बिल्कुल मुफ्त।',
+      path, `<h1>अपना जन्म नक्षत्र पता करें</h1>
+<p>जन्म के समय चंद्रमा जिस नक्षत्र में था, वही आपकी असली पहचान है। तिथि और समय डालो, तुरंत पता चलेगा। लॉगिन की ज़रूरत नहीं।</p>
+<div class="card">
+<label>जन्म तिथि</label><input type="date" id="dob">
+<label>जन्म समय</label><input type="time" id="tob" value="12:00">
+<button onclick="calc()">मेरा जन्म नक्षत्र बताओ</button>
+<div id="out" style="margin-top:16px"></div>
+</div>
+<script>
+var N=${names};
+function norm(x){return ((x%360)+360)%360}
+function moonSid(d){var jd=d.getTime()/86400000+2440587.5;var T=(jd-2451545)/36525;
+var L=norm(218.3165+481267.8813*T);
+var M=norm(357.5291+35999.0503*T)*Math.PI/180;
+var Mp=norm(134.9634+477198.8676*T)*Math.PI/180;
+var D=norm(297.8502+445267.1115*T)*Math.PI/180;
+var F=norm(93.2721+483202.0175*T)*Math.PI/180;
+var lon=L+6.289*Math.sin(Mp)+1.274*Math.sin(2*D-Mp)+0.658*Math.sin(2*D)+0.214*Math.sin(2*Mp)-0.186*Math.sin(M)-0.114*Math.sin(2*F);
+var ayan=23.856+0.013969*(d.getUTCFullYear()-2000+d.getUTCMonth()/12);
+return norm(lon-ayan)}
+function calc(){var dob=document.getElementById('dob').value;var tob=document.getElementById('tob').value||'12:00';
+if(!dob){alert('Pehle janm tithi daalo');return}
+var d=new Date(dob+'T'+tob+':00+05:30');
+var idx=Math.floor(moonSid(d)/(360/27))%27;var n=N[idx];
+var txt='Mera Janma Nakshatra hai '+n[1]+'! Aap bhi apna pata karo: '+location.href;
+document.getElementById('out').innerHTML='<h2>आपका जन्म नक्षत्र: '+n[1]+'</h2><p>स्वामी ग्रह: <b>'+n[2]+'</b></p><p>'+n[3]+'।</p>'
++'<p><a class="btn" href="/27-nakshatra/'+n[0]+'">'+n[1]+' नक्षत्र की पूरी जानकारी →</a></p>'
++'<p><a class="btn" target="_blank" href="https://wa.me/?text='+encodeURIComponent(txt)+'">WhatsApp पर शेयर करें</a></p>'
++'<p class="small">समय अंदाज़े से डाला है तो नक्षत्र बदल सकता है। सही समय से पूरी कुंडली के लिए <a href="/">यहाँ खोलें</a>।</p>'}
+</script>`);
+  }
+
+  if (path === '/nakshatra-vaani') {
+    return page('नक्षत्र वाणी - गुरु जी से अपनी कुंडली पर बात करें | NakshatraLive',
+      'नक्षत्र वाणी में गुरु जी आपकी असली कुंडली देखकर आसान भाषा में जवाब देते हैं। प्रेम योग, प्रॉपर्टी योग, आज का दिन, सब पूछें।',
+      path, `<h1>नक्षत्र वाणी</h1>
+<p>यहाँ आप गुरु जी से सीधे बात कर सकते हैं। जवाब किसी किताब से नहीं, <b>आपकी अपनी कुंडली</b> देखकर मिलता है: आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग।</p>
+<div class="card"><h2>चार गुरु, चार अंदाज़</h2>
+<p>गुरु रोहित जी (32) दोस्त जैसे सीधी बात करते हैं। गुरु संजय जी (48) शांत अंदाज़ में समझाते हैं। आचार्य विश्वनाथ जी (68) अनुभव से गहरी बात बताते हैं। गुरु माँ शांति देवी (62) माँ जैसे प्यार से मन की शांति की बात करती हैं।</p></div>
+<div class="card"><h2>क्या पूछ सकते हैं?</h2>
+<p>आज का दिन कैसा है? मेरा प्रेम योग कितना है? प्रॉपर्टी योग है या नहीं? पैसा और करियर का हाल क्या है?</p>
+<a class="btn" href="/">गुरु जी से बात शुरू करें →</a></div>`);
+  }
+
+  if (path === '/panchang') {
+    const diff = norm360(moonSidereal(now) - sunSidereal(now));
+    const tithiIdx = Math.floor(diff / 12);
+    const paksha = tithiIdx < 15 ? 'Shukla Paksha' : 'Krishna Paksha';
+    const vara = ['Ravivar','Somvar','Mangalvar','Budhvar','Guruvar','Shukravar','Shanivar'][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
+    return page('आज का पंचांग - तिथि, नक्षत्र और वार | NakshatraLive',
+      'आज का पंचांग आसान भाषा में। आज की तिथि, चंद्रमा का नक्षत्र और वार, रोज़ अपडेट।',
+      path, `<h1>आज का पंचांग</h1>
+<div class="card"><p>वार: <b>${vara}</b></p>
+<p>तिथि: <b>${paksha}, ${TITHI[tithiIdx % 15]}</b></p>
+<p>चंद्रमा का नक्षत्र: <b>${todayNak[2]} (${todayNak[1]})</b>, स्वामी ${todayNak[3]}</p>
+<p>चंद्र राशि: <b>${RASHI_HI[Math.floor(moonSidereal(now) / 30) % 12]}</b></p></div>
+<p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/">अपना आज का डिकोड देखें →</a></p>
+<p class="small">तिथि का समय शहर के हिसाब से थोड़ा आगे पीछे हो सकता है।</p>`);
+  }
+
+  if (path === '/about') {
+    return page('हमारे बारे में - NakshatraLive क्या है और कैसे काम करता है',
+      'NakshatraLive जन्म नक्षत्र पर आधारित आसान ज्योतिष है। कोई भारी शब्द नहीं, सिर्फ आपकी कुंडली की सीधी बात।',
+      path, `<h1>हमारे बारे में</h1>
+<p><b>NakshatraLive</b> एक आसान सोच पर बना है: ज्योतिष भारी शब्दों में नहीं, आपकी रोज़ की भाषा में होना चाहिए।</p>
+<div class="card"><h2>हम क्या देते हैं</h2>
+<p>आपकी जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र निकलता है। उसी से रोज़ का डिकोड, आज की तारा, प्रेम योग, प्रॉपर्टी योग और गुरु जी से बात, सब आपकी असली कुंडली पर आधारित होता है। कोई तैयारशुदा जवाब नहीं।</p></div>
+<div class="card"><h2>संपर्क</h2><p>ईमेल: <a href="mailto:info@nakshatralive.com">info@nakshatralive.com</a></p></div>`);
+  }
+
+  if (path === '/sitemap.xml') {
+    const urls = ['/', '/aaj-ka-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about',
+      ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>';
+    return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
+  }
+
+  if (path === '/robots.txt') {
+    return new Response(`User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain' } });
+  }
+
+  return null;
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
 function pickLangText(value: any, language: string): string {
   if (!value || typeof value !== 'object') return '';
   if (language === 'Hindi') return value.Hindi || '';
@@ -59,6 +258,11 @@ function pickLangText(value: any, language: string): string {
 export default {
   async fetch(request: Request, env: any) {
     const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    const pub = publicPage(path);
+    if (pub) return pub;
+
     if (url.pathname !== '/.netlify/functions/saathi-chat') {
       return env.ASSETS.fetch(request);
     }
@@ -71,57 +275,37 @@ export default {
     const question = typeof parsed.question === 'string' ? parsed.question.trim().slice(0, 500) : '';
     if (!question) return json({ error: BUSY }, 400);
 
-    const guruId = typeof parsed.guru?.id === 'string' ? parsed.guru.id : 'sanjay';
-    const persona = PERSONAS[guruId] || PERSONAS.sanjay;
-
+    const persona = PERSONAS[parsed.guru?.id] || PERSONAS.sanjay;
     const language = typeof parsed.language === 'string' ? parsed.language : '';
     const langRule = /[\u0900-\u097F]/.test(question) || language === 'Hindi'
       ? 'Jawab sirf Devanagari Hindi me do. Roman ya English shabd bilkul nahi. Nakshatra aur Rashi ke naam bhi Devanagari me likho.'
-      : language === 'English'
-        ? 'Reply only in simple English.'
-        : 'Jawab user ki hi bhasha me do, simple shabdon me.';
+      : language === 'English' ? 'Reply only in simple English.'
+      : 'Jawab user ki hi bhasha me do, simple shabdon me.';
 
     const ctx = parsed.context || {};
     const lines: string[] = [];
     const add = (label: string, value: any) => {
       if (value !== undefined && value !== null && value !== '') lines.push(`${label}: ${value}`);
     };
-
-    add('User ka naam', ctx.userName);
-    add('Janm tithi', ctx.dob);
-    add('Janm samay', ctx.birthTime);
-    add('Janm sthan', ctx.birthPlace);
-    add('Janma Nakshatra', ctx.nakshatra);
-    add('Nakshatra number', ctx.nakshatraNumber);
-    add('Pada', ctx.pada);
-    add('Moon Rashi', ctx.rashi);
-    add('Naam akshar', ctx.naamAkshar);
-    add('Janma grah', ctx.janmaPlanet);
-    add('Gana', ctx.janmaGana);
-    add('Tatva', ctx.janmaElement);
-    add('Lagna Rashi', ctx.lagnaRashi);
-    add('Lagna Nakshatra', ctx.lagnaNakshatra);
-    add('Surya Rashi', ctx.sunRashi);
-    add('Shukra Rashi', ctx.venusRashi);
-    add('Shukra Nakshatra', ctx.venusNakshatra);
-    add('Lagna se Shukra ka bhav', ctx.venusHouseFromLagna);
-    add('Chauthe bhav ki Rashi', ctx.fourthHouseRashi);
-    add('Chauthe bhav ka swami', ctx.fourthHouseLord);
-    add('Saatve bhav ki Rashi', ctx.seventhHouseRashi);
-    add('Saatve bhav ka swami', ctx.seventhHouseLord);
-    add('Abhi Chandra ka Nakshatra', ctx.liveMoonNakshatra);
-    add('Abhi Chandra ka Pada', ctx.liveMoonPada);
-    add('Aaj ki tareekh (IST)', ctx.todayIstDate);
-    add('Aaj ki Tara', ctx.tara);
-    add('Tara number', ctx.taraNumber);
-    add('Aaj ki Gold Energy %', ctx.goldEnergyPct);
+    add('User ka naam', ctx.userName); add('Janm tithi', ctx.dob);
+    add('Janm samay', ctx.birthTime); add('Janm sthan', ctx.birthPlace);
+    add('Janma Nakshatra', ctx.nakshatra); add('Nakshatra number', ctx.nakshatraNumber);
+    add('Pada', ctx.pada); add('Moon Rashi', ctx.rashi);
+    add('Naam akshar', ctx.naamAkshar); add('Janma grah', ctx.janmaPlanet);
+    add('Gana', ctx.janmaGana); add('Tatva', ctx.janmaElement);
+    add('Lagna Rashi', ctx.lagnaRashi); add('Lagna Nakshatra', ctx.lagnaNakshatra);
+    add('Surya Rashi', ctx.sunRashi); add('Shukra Rashi', ctx.venusRashi);
+    add('Shukra Nakshatra', ctx.venusNakshatra); add('Lagna se Shukra ka bhav', ctx.venusHouseFromLagna);
+    add('Chauthe bhav ki Rashi', ctx.fourthHouseRashi); add('Chauthe bhav ka swami', ctx.fourthHouseLord);
+    add('Saatve bhav ki Rashi', ctx.seventhHouseRashi); add('Saatve bhav ka swami', ctx.seventhHouseLord);
+    add('Abhi Chandra ka Nakshatra', ctx.liveMoonNakshatra); add('Abhi Chandra ka Pada', ctx.liveMoonPada);
+    add('Aaj ki tareekh (IST)', ctx.todayIstDate); add('Aaj ki Tara', ctx.tara);
+    add('Tara number', ctx.taraNumber); add('Aaj ki Gold Energy %', ctx.goldEnergyPct);
     add('Aaj ka matlab', pickLangText(ctx.todayMeaning, language));
     add('Aaj kya karein', pickLangText(ctx.todayDo, language));
     add('Aaj kya na karein', pickLangText(ctx.todayAvoid, language));
-    add('Prem Yog %', ctx.premYogPct);
-    add('Property Yog %', ctx.propertyYogPct);
-    add('Paisa signal %', ctx.signalMoneyPct);
-    add('Career signal %', ctx.signalCareerPct);
+    add('Prem Yog %', ctx.premYogPct); add('Property Yog %', ctx.propertyYogPct);
+    add('Paisa signal %', ctx.signalMoneyPct); add('Career signal %', ctx.signalCareerPct);
     add('Sehat signal %', ctx.signalHealthPct);
     add('Paisa salah', pickLangText(ctx.signalMoneyAdvice, language));
     add('Career salah', pickLangText(ctx.signalCareerAdvice, language));
@@ -135,23 +319,18 @@ export default {
     const systemPrompt =
       `Tum ${persona.name} ho, umar ${persona.age} saal. ${persona.prompt} ` +
       'Tum NakshatraLive par user se seedha baat kar rahe ho, jaise asli guru baat karta hai. ' +
-      'Kabhi mat bolo ki tum AI ho, model ho ya program ho. Apna naam sirf tab lo jab baat shuru ho ya user poochhe. ' +
-      'Dusre guruon ka naam ya unki baat kabhi mat lo. ' +
+      'Kabhi mat bolo ki tum AI ho, model ho ya program ho. Dusre guruon ka naam kabhi mat lo. ' +
       'LANGUAGE RULE SABSE UPAR: ' + langRule + ' ' +
-      'REAL DATA RULE: Jawab sirf neeche di gayi user ki real kundli jaankari se banao. Koi demo jawab, banaya hua data, nakli yog ya andaze wali baat bilkul mat bolo. ' +
-      'Jo jaankari neeche nahi hai, use invent mat karo. Agar kundli jaankari hi nahi hai, to pyar se janm tithi, janm samay aur janm sthan poochho, jawab mat banao. ' +
-      'Prem yog poochhe to Prem Yog % aur Shukra ki jaankari use karo. Property poochhe to Property Yog % aur chauthe bhav ki jaankari use karo. ' +
-      'Aaj ka din poochhe to aaj ki Tara, Gold Energy aur aaj ka matlab use karo. Paisa, career, sehat poochhe to unke signal % aur salah use karo. ' +
-      'Jawab sirf 3-4 chhoti line, bilkul aasan roz wale shabd, koi bhari jyotish shabd nahi, Pada ya Tara number mat bolo. ' +
-      'Ant me ek chhota upay, apne andaaz wala. Lamba lecture, darane wali baat, maut ya bimari ki bhavishyavani kabhi mat karo.';
+      'REAL DATA RULE: Jawab sirf neeche di gayi user ki real kundli jaankari se banao. Koi demo jawab ya banaya hua data bilkul mat bolo. ' +
+      'Jo jaankari neeche nahi hai, use invent mat karo. Agar kundli jaankari hi nahi hai, to janm tithi, samay aur sthan poochho. ' +
+      'Prem yog poochhe to Prem Yog % aur Shukra use karo. Property poochhe to Property Yog % aur chauthe bhav use karo. ' +
+      'Aaj ka din poochhe to Tara, Gold Energy aur aaj ka matlab use karo. ' +
+      'Jawab sirf 3-4 chhoti line, bilkul aasan shabd, Pada ya Tara number mat bolo. Ant me ek chhota upay, apne andaaz wala. ' +
+      'Lamba lecture, darane wali baat, maut ya bimari ki bhavishyavani kabhi mat karo.';
 
     const history = Array.isArray(parsed.history)
-      ? parsed.history.slice(-6)
-          .filter((t: any) => t && typeof t.text === 'string')
-          .map((t: any) => ({
-            role: t.role === 'user' ? 'user' : 'model',
-            parts: [{ text: t.text.slice(0, 1000) }],
-          }))
+      ? parsed.history.slice(-6).filter((t: any) => t && typeof t.text === 'string')
+          .map((t: any) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text.slice(0, 1000) }] }))
       : [];
     while (history.length && history[0].role === 'model') history.shift();
 
@@ -161,15 +340,7 @@ export default {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [
-            ...history,
-            {
-              role: 'user',
-              parts: [{
-                text: `${contextBlock}\n\nReal kundli data mila hai: ${hasRealData ? 'haan' : 'nahi'}\n\nUser ka sawal: ${question}\n\n${langRule}`,
-              }],
-            },
-          ],
+          contents: [...history, { role: 'user', parts: [{ text: `${contextBlock}\n\nReal kundli data mila hai: ${hasRealData ? 'haan' : 'nahi'}\n\nUser ka sawal: ${question}\n\n${langRule}` }] }],
           generationConfig: { temperature: persona.temperature, maxOutputTokens: 800 },
         }),
       });
@@ -180,6 +351,9 @@ export default {
       return json({ reply });
     } catch {
       return json({ error: BUSY }, 502);
+    }
+  },
+};
     }
   },
 };
