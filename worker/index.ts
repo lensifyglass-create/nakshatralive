@@ -1,7 +1,6 @@
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
-const SYSTEM_PROMPT =
-  'Tum Nakshatra Saathi ho, ek gyani astro guru dost. LANGUAGE RULE SABSE UPAR: User ka sawal Devanagari Hindi me ho to jawab 100% Devanagari Hindi me do, ek bhi Roman ya English shabd nahi, Nakshatra aur Rashi ke naam bhi Devanagari me likho. User Roman me likhe to simple Hinglish Roman me jawab do. User English me likhe to simple English me jawab do. Jawab sirf 3-4 chhoti line, bilkul aasan roz wale shabd, koi bhari jyotish shabd nahi, Pada ya Tara number mat bolo. Pehle seedha jawab, ant me ek chhota upay. Lamba lecture, darane wali baat, maut ya bimari ki bhavishyavani kabhi mat karo.';
+
 const BUSY = 'गुरु जी अभी व्यस्त हैं, थोड़ी देर बाद पूछें';
 
 function json(body: unknown, status = 200) {
@@ -9,6 +8,13 @@ function json(body: unknown, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+function pickLangText(value: any, language: string): string {
+  if (!value || typeof value !== 'object') return '';
+  if (language === 'Hindi') return value.Hindi || '';
+  if (language === 'Hinglish') return value.Hinglish || '';
+  return value.English || '';
 }
 
 export default {
@@ -26,17 +32,80 @@ export default {
     const question = typeof parsed.question === 'string' ? parsed.question.trim().slice(0, 500) : '';
     if (!question) return json({ error: BUSY }, 400);
 
-    const langRule = /[\u0900-\u097F]/.test(question)
-      ? 'Jawab sirf Devanagari Hindi me do. Roman shabd bilkul nahi.'
-      : 'Jawab user ki hi bhasha me do, simple shabdon me.';
+    const guru = parsed.guru || {};
+    const guruName = typeof guru.name === 'string' && guru.name ? guru.name : 'गुरु संजय जी';
+    const guruAge = typeof guru.age === 'number' ? guru.age : 48;
+    const guruStyle = typeof guru.style === 'string' && guru.style ? guru.style : 'shant, samjhane wala andaaz';
+
+    const language = typeof parsed.language === 'string' ? parsed.language : '';
+    const langRule = /[\u0900-\u097F]/.test(question) || language === 'Hindi'
+      ? 'Jawab sirf Devanagari Hindi me do. Roman ya English shabd bilkul nahi. Nakshatra aur Rashi ke naam bhi Devanagari me likho.'
+      : language === 'English'
+        ? 'Reply only in simple English.'
+        : 'Jawab user ki hi bhasha me do, simple shabdon me.';
 
     const ctx = parsed.context || {};
-    const contextBlock = [
-      `Janma Nakshatra: ${ctx.nakshatra || ''}`,
-      `Pada: ${ctx.pada || ''}`,
-      `Moon Rashi: ${ctx.rashi || ''}`,
-      `Aaj ki Tara: ${ctx.tara || ''} (Tara #${ctx.taraNumber || ''})`,
-    ].join('\n');
+    const lines: string[] = [];
+    const add = (label: string, value: any) => {
+      if (value !== undefined && value !== null && value !== '') lines.push(`${label}: ${value}`);
+    };
+
+    add('User ka naam', ctx.userName);
+    add('Janm tithi', ctx.dob);
+    add('Janm samay', ctx.birthTime);
+    add('Janm sthan', ctx.birthPlace);
+    add('Janma Nakshatra', ctx.nakshatra);
+    add('Nakshatra number', ctx.nakshatraNumber);
+    add('Pada', ctx.pada);
+    add('Moon Rashi', ctx.rashi);
+    add('Naam akshar', ctx.naamAkshar);
+    add('Janma grah', ctx.janmaPlanet);
+    add('Gana', ctx.janmaGana);
+    add('Tatva', ctx.janmaElement);
+    add('Lagna Rashi', ctx.lagnaRashi);
+    add('Lagna Nakshatra', ctx.lagnaNakshatra);
+    add('Surya Rashi', ctx.sunRashi);
+    add('Shukra Rashi', ctx.venusRashi);
+    add('Shukra Nakshatra', ctx.venusNakshatra);
+    add('Lagna se Shukra ka bhav', ctx.venusHouseFromLagna);
+    add('Chauthe bhav ki Rashi', ctx.fourthHouseRashi);
+    add('Chauthe bhav ka swami', ctx.fourthHouseLord);
+    add('Saatve bhav ki Rashi', ctx.seventhHouseRashi);
+    add('Saatve bhav ka swami', ctx.seventhHouseLord);
+    add('Abhi Chandra ka Nakshatra', ctx.liveMoonNakshatra);
+    add('Abhi Chandra ka Pada', ctx.liveMoonPada);
+    add('Aaj ki tareekh (IST)', ctx.todayIstDate);
+    add('Aaj ki Tara', ctx.tara);
+    add('Tara number', ctx.taraNumber);
+    add('Aaj ki Gold Energy %', ctx.goldEnergyPct);
+    add('Aaj ka matlab', pickLangText(ctx.todayMeaning, language));
+    add('Aaj kya karein', pickLangText(ctx.todayDo, language));
+    add('Aaj kya na karein', pickLangText(ctx.todayAvoid, language));
+    add('Prem Yog %', ctx.premYogPct);
+    add('Property Yog %', ctx.propertyYogPct);
+    add('Paisa signal %', ctx.signalMoneyPct);
+    add('Career signal %', ctx.signalCareerPct);
+    add('Sehat signal %', ctx.signalHealthPct);
+    add('Paisa salah', pickLangText(ctx.signalMoneyAdvice, language));
+    add('Career salah', pickLangText(ctx.signalCareerAdvice, language));
+    add('Sehat salah', pickLangText(ctx.signalHealthAdvice, language));
+
+    const hasRealData = Boolean(ctx.nakshatra && ctx.rashi);
+    const contextBlock = lines.length
+      ? `User ki REAL kundli jaankari (jawab sirf isi par based ho):\n${lines.join('\n')}`
+      : 'User ki kundli jaankari abhi nahi mili hai.';
+
+    const systemPrompt =
+      `Tum ${guruName} ho, umar ${guruAge} saal. Tumhara andaaz: ${guruStyle}. ` +
+      'Tum NakshatraLive par user se seedha baat kar rahe ho, jaise asli guru baat karta hai. ' +
+      'Kabhi mat bolo ki tum AI ho, model ho ya program ho. Apna naam sirf tab lo jab baat shuru ho ya user poochhe. ' +
+      'LANGUAGE RULE SABSE UPAR: ' + langRule + ' ' +
+      'REAL DATA RULE: Jawab sirf neeche di gayi user ki real kundli jaankari se banao. Koi demo jawab, banaya hua data, nakli yog ya andaze wali baat bilkul mat bolo. ' +
+      'Jo jaankari neeche nahi hai, use invent mat karo. Agar kundli jaankari hi nahi hai, to pyar se janm tithi, janm samay aur janm sthan poochho, jawab mat banao. ' +
+      'Prem yog poochhe to Prem Yog % aur Shukra ki jaankari use karo. Property poochhe to Property Yog % aur chauthe bhav ki jaankari use karo. ' +
+      'Aaj ka din poochhe to aaj ki Tara, Gold Energy aur aaj ka matlab use karo. Paisa, career, sehat poochhe to unke signal % aur salah use karo. ' +
+      'Jawab sirf 3-4 chhoti line, bilkul aasan roz wale shabd, koi bhari jyotish shabd nahi, Pada ya Tara number mat bolo. ' +
+      'Pehle seedha jawab, ant me ek chhota upay. Lamba lecture, darane wali baat, maut ya bimari ki bhavishyavani kabhi mat karo.';
 
     const history = Array.isArray(parsed.history)
       ? parsed.history.slice(-6)
@@ -53,10 +122,15 @@ export default {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [
             ...history,
-            { role: 'user', parts: [{ text: `${contextBlock}\n\nUser ka sawal: ${question}\n\n${langRule}` }] },
+            {
+              role: 'user',
+              parts: [{
+                text: `${contextBlock}\n\nReal kundli data mila hai: ${hasRealData ? 'haan' : 'nahi'}\n\nUser ka sawal: ${question}\n\n${langRule}`,
+              }],
+            },
           ],
           generationConfig: { temperature: 0.8, maxOutputTokens: 800 },
         }),
