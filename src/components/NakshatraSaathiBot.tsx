@@ -324,7 +324,7 @@ export function NakshatraSaathiBot({ uiLang, kundli }: NakshatraSaathiBotProps) 
 
         <div
           ref={chatScrollRef}
-          className="flex-1 min-h- max-h- overflow-y-auto rounded-2xl border border-white/10 bg-[#080E21]/70 p-3.5 space-y-3"
+          className="h-80 shrink-0 overflow-y-auto rounded-2xl border border-white/10 bg-[#080E21]/70 p-3.5 space-y-3"
         >
           {messages.map((msg, i) => (
             <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
