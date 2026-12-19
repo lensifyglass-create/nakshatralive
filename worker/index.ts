@@ -284,13 +284,22 @@ document.getElementById('out').innerHTML='<h2>आपका जन्म नक�
     const tithiIdx = Math.floor(diff / 12);
     const paksha = tithiIdx < 15 ? 'Shukla Paksha' : 'Krishna Paksha';
     const vara = ['Ravivar','Somvar','Mangalvar','Budhvar','Guruvar','Shukravar','Shanivar'][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
-    return page('आज का पंचांग - तिथि, नक्षत्र और वार | NakshatraLive',
+    const YOGA = ['विष्कुम्भ','प्रीति','आयुष्मान','सौभाग्य','शोभन','अतिगण्ड','सुकर्मा','धृति','शूल','गण्ड','वृद्धि','ध्रुव','व्याघात','हर्षण','वज्र','सिद्धि','व्यतीपात','वरीयान','परिघ','शिव','सिद्ध','साध्य','शुभ','शुक्ल','ब्रह्म','इन्द्र','वैधृति'];
+const yoga = YOGA[Math.floor(norm360(moonSidereal(now) + sunSidereal(now)) / (360 / 27)) % 27];
+const karIdx = Math.floor(diff / 6) % 60;
+const karana = karIdx === 0 ? 'किंस्तुघ्न' : karIdx === 57 ? 'शकुनि' : karIdx === 58 ? 'चतुष्पद' : karIdx === 59 ? 'नाग' : ['बव','बालव','कौलव','तैतिल','गर','वणिज','विष्टि'][(karIdx - 1) % 7];
+const rahuSeg2 = [8,2,7,5,6,4,3][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
+const rahuStart2 = 6 + (rahuSeg2 - 1) * 1.5;
+const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') + ' - ' + Math.floor(rahuStart2 + 1.5) + ':' + ((rahuStart2 + 1.5) % 1 ? '30' : '00');return page('आज का पंचांग - तिथि, नक्षत्र और वार | NakshatraLive',
       'आज का पंचांग आसान भाषा में। आज की तिथि, चंद्रमा का नक्षत्र और वार, रोज़ अपडेट।',
       path, `<h1>आज का पंचांग</h1>
 <div class="card"><p>वार: <b>${vara}</b></p>
 <p>तिथि: <b>${paksha}, ${TITHI[tithiIdx % 15]}</b></p>
 <p>चंद्रमा का नक्षत्र: <b>${todayNak[2]} (${todayNak[1]})</b>, स्वामी ${todayNak[3]}</p>
-<p>चंद्र राशि: <b>${RASHI_HI[Math.floor(moonSidereal(now) / 30) % 12]}</b></p></div>
+<p>चंद्र राशि: <b>${RASHI_HI[Math.floor(moonSidereal(now) / 30) % 12]}</b></p><p>योग: <b>${yoga}</b></p>
+<p>करण: <b>${karana}</b></p>
+<p>⚠️ राहु काल: <b>${rahuTxt2}</b> (इस समय नया काम न शुरू करें)</p>
+<p>🍀 अभिजित मुहूर्त: <b>11:48 - 12:36</b> (शुभ काम के लिए अच्छा समय)</p></div>
 <p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/">अपना आज का डिकोड देखें →</a></p>
 <p class="small">तिथि का समय शहर के हिसाब से थोड़ा आगे पीछे हो सकता है।</p>`);
   }
