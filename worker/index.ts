@@ -145,7 +145,8 @@ button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gr
 .strip img{width:100%;display:block}
 .glow27{color:#FFD700;font-weight:bold;animation:glow27 2s ease-in-out infinite}
 @keyframes glow27{0%,100%{text-shadow:0 0 4px rgba(255,215,0,.4)}50%{text-shadow:0 0 14px #FFD700,0 0 28px rgba(255,215,0,.8)}}.panchstrip{position:relative;z-index:3;margin:14px auto 0;max-width:92%;text-align:center;background:rgba(20,12,40,.72);border:1px solid rgba(255,200,80,.55);border-radius:999px;padding:9px 14px;color:#ffe9b0;font-size:16px;box-shadow:0 0 16px rgba(255,190,60,.25)}
-.panchstrip b{color:#fff}.pts{margin-top:10px;border-top:1px solid rgba(255,200,80,.35);padding-top:10px;text-align:left}
+.panchstrip b{color:#fff}.grid a.livecard{position:relative;border:2px solid #ff2a2a!important;box-shadow:0 0 22px rgba(255,40,40,.55);background:rgba(90,10,20,.55)!important;animation:liveblink 1.6s ease-in-out infinite}
+.livebadge{display:inline-block;background:#c40000;color:#fff;font-size:12px;font-weight:bold;letter-spacing:2px;padding:3px 10px;border-radius:999px;margin-bottom:6px;box-shadow:0 0 14px rgba(255,0,0,.7)}.pts{margin-top:10px;border-top:1px solid rgba(255,200,80,.35);padding-top:10px;text-align:left}
 .pts p{margin:7px 0;font-size:16px;color:#ffe9b0}
 .pts b{color:#fff}
 .meter{display:inline-block;vertical-align:middle;width:42%;height:9px;margin-left:8px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden}
@@ -205,8 +206,8 @@ const cards = RASHI.map((r, i) => {
   }
 
   if (path === '/27-nakshatra') {
-    const grid = NAKSHATRA.map((n, i) =>
-      `<a href="/27-nakshatra/${n[0]}"><b>${i + 1}. ${n[2]}</b><br><span class="small">${n[1]} · स्वामी ${n[3]}</span></a>`).join('');
+   const grid = NAKSHATRA.map((n, i) =>
+  `<a class="${i === todayIdx ? 'livecard' : ''}" href="/27-nakshatra/${n[0]}">${i === todayIdx ? '<span class="livebadge">● LIVE</span>' : ''}<b>${i + 1}. ${n[2]}</b><br><span class="small">${n[1]} · स्वामी ${n[3]}</span></a>`).join('');
     return page('27 नक्षत्र - सभी नक्षत्रों की जानकारी, स्वामी ग्रह और उपाय | NakshatraLive',
       '27 नक्षत्रों की पूरी जानकारी आसान भाषा में। हर नक्षत्र का स्वामी ग्रह, राशि, स्वभाव, करियर, प्रेम और उपाय।',
       path, `<h1>27 नक्षत्र</h1><p>जन्म के समय चंद्रमा जिस नक्षत्र में होता है, वही आपका <b>जन्म नक्षत्र</b> है। यही आपके स्वभाव, करियर और प्रेम की असली पहचान है। अपना नक्षत्र चुनकर पढ़ें, या <a href="/janma-nakshatra">मुफ्त में अपना जन्म नक्षत्र पता करें</a>।</p><div class="grid">${grid}</div>`);
