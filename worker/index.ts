@@ -143,15 +143,15 @@ button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gr
 .small{font-size:13px;opacity:.65;text-align:center}
 .strip{margin:44px -12px 0}
 .strip img{width:100%;display:block}
-html,body{overflow-x:hidden;max-width:100%}
-.tile{min-width:0;padding:12px 10px}
+.glow27{color:#FFD700;font-weight:bold;animation:glow27 2s ease-in-out infinite}
+@keyframes glow27{0%,100%{text-shadow:0 0 4px rgba(255,215,0,.4)}50%{text-shadow:0 0 14px #FFD700,0 0 28px rgba(255,215,0,.8)}}html,body{overflow-x:hidden;max-width:100%}.tile{min-width:0;padding:12px 10px}
 .tt{min-width:0}
 .tt b{font-size:17px;line-height:1.3}
 .tile img{width:50px;height:50px}
 .tile.big img{width:76px;height:76px}</style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
 <div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
-<h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag">27 NAKSHATRA SYSTEM • YOUR LIFE FIRMWARE</div>
+<h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
 ${body}
