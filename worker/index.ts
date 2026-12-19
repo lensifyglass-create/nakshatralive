@@ -144,14 +144,18 @@ button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gr
 .strip{margin:44px -12px 0}
 .strip img{width:100%;display:block}
 .glow27{color:#FFD700;font-weight:bold;animation:glow27 2s ease-in-out infinite}
-@keyframes glow27{0%,100%{text-shadow:0 0 4px rgba(255,215,0,.4)}50%{text-shadow:0 0 14px #FFD700,0 0 28px rgba(255,215,0,.8)}}html,body{overflow-x:hidden;max-width:100%}.tile{min-width:0;padding:12px 10px}
+@keyframes glow27{0%,100%{text-shadow:0 0 4px rgba(255,215,0,.4)}50%{text-shadow:0 0 14px #FFD700,0 0 28px rgba(255,215,0,.8)}}.livewrap{position:relative;z-index:3;text-align:center;margin:-64px 0 0}
+.livepill{display:inline-flex;align-items:center;gap:7px;background:#c40000;color:#fff;font-size:15px;font-weight:bold;letter-spacing:3px;padding:5px 16px;border-radius:999px;box-shadow:0 0 18px rgba(255,0,0,.65);animation:liveblink 1.2s ease-in-out infinite}
+.livepill i{width:9px;height:9px;border-radius:50%;background:#fff;animation:liveblink 1.2s ease-in-out infinite}
+@keyframes liveblink{0%,100%{opacity:1}50%{opacity:.45}}
+h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-width:0;padding:12px 10px}
 .tt{min-width:0}
 .tt b{font-size:17px;line-height:1.3}
 .tile img{width:50px;height:50px}
 .tile.big img{width:76px;height:76px}</style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
 <div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
-<h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div>
+<div class="livewrap"><span class="livepill"><i></i>LIVE</span></div><h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
 ${body}
