@@ -83,6 +83,14 @@ function nakIndex(date: Date) { return Math.floor(moonSidereal(date) / (360 / 27
 function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 
 function page(title: string, desc: string, path: string, body: string) {
+  const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']
+    .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(-124px) rotate(${-i * 30}deg)">${s}</span>`).join('');
+  const tiles: [string, string][] = [
+    ['/aaj-ka-rashifal', 'आज का राशिफल'], ['/27-nakshatra', '27 नक्षत्र'],
+    ['/nakshatra-vaani', 'नक्षत्र वाणी'], ['/panchang', 'आज का पंचांग'], ['/about', 'हमारे बारे में'],
+  ];
+  const tileHtml = tiles.map(([href, label]) =>
+    `<a class="tile${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}">${label}<span>›</span></a>`).join('');
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
@@ -90,25 +98,58 @@ function page(title: string, desc: string, path: string, body: string) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${SITE}/guru.webp"><meta property="og:type" content="website">
 <style>
-body{margin:0;background:#050505;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7}
-.wrap{max-width:820px;margin:0 auto;padding:24px 18px 60px}
+*{box-sizing:border-box}
+body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:
+radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),
+radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),
+radial-gradient(1px 1px at 20% 78%,#FFD700,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),
+linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 0}
 a{color:#FFD700;text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0;border-bottom:1px solid rgba(212,175,55,.3);font-size:15px}
-h1{color:#FFD700;font-size:34px;line-height:1.3}h2{color:#FFD700;font-size:23px;margin-top:34px}
-.card{background:#0B1226;border:1px solid rgba(212,175,55,.35);border-radius:18px;padding:18px;margin:14px 0}
+.logo{text-align:center;font-size:30px;color:#FFD700;letter-spacing:1px}
+.logo small{display:block;font-size:11px;letter-spacing:5px;color:#7FD4E6;margin-top:2px}
+.sky{position:relative;width:300px;height:300px;margin:26px auto 6px}
+.ring{position:absolute;inset:14px;border:1px solid rgba(212,175,55,.45);border-radius:50%;animation:spin 90s linear infinite}
+.moon{position:absolute;left:50%;top:50%;width:172px;height:172px;margin:-86px;border-radius:50%;
+background:radial-gradient(circle at 34% 32%,rgba(160,120,40,.35) 0 9%,transparent 10%),
+radial-gradient(circle at 62% 58%,rgba(160,120,40,.30) 0 12%,transparent 13%),
+radial-gradient(circle at 48% 74%,rgba(160,120,40,.25) 0 7%,transparent 8%),
+radial-gradient(circle at 38% 34%,#FFF6C9,#F5C542 55%,#C98A1B);
+box-shadow:0 0 70px 18px rgba(255,205,60,.45);animation:spin 70s linear infinite,pulse 5s ease-in-out infinite}
+.sign{position:absolute;left:50%;top:50%;margin:-13px;width:26px;height:26px;text-align:center;font-size:19px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 55px 12px rgba(255,205,60,.35)}50%{box-shadow:0 0 85px 24px rgba(255,205,60,.55)}}
+@keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
+.tiles{max-width:520px;margin:18px auto 8px;display:grid;gap:12px}
+.tile{display:flex;justify-content:space-between;align-items:center;padding:17px 22px;border-radius:16px;
+background:linear-gradient(160deg,rgba(18,28,66,.9),rgba(7,12,30,.95));border:1px solid rgba(212,175,55,.5);
+color:#F5F2EB;font-size:19px;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.tile span{color:#FFD700;font-size:24px}
+.tile:active{transform:scale(.98)}
+.tile.on{background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0);color:#111;font-weight:bold}
+.tile.on span{color:#111}
+h1{font-size:38px;line-height:1.3;text-align:center;margin:34px 0 12px;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{color:#FFD700;font-size:23px;margin-top:6px}
+p{font-size:17px}
+.card{background:linear-gradient(160deg,rgba(18,28,66,.85),rgba(7,12,30,.92));border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.grid a{background:#0B1226;border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:14px;text-align:center}
-.btn{display:inline-block;background:linear-gradient(90deg,#D4AF37,#FFD700);color:#050505;font-weight:bold;padding:13px 24px;border-radius:12px;margin:10px 0}
-input{width:100%;padding:13px;border-radius:10px;border:1px solid rgba(255,215,0,.4);background:#080E21;color:#F5F2EB;font-size:16px;margin:6px 0 14px;box-sizing:border-box}
-button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(90deg,#D4AF37,#FFD700);font-weight:bold;font-size:16px;cursor:pointer}
-.small{font-size:13px;opacity:.65}
+.grid a{background:linear-gradient(160deg,rgba(18,28,66,.85),rgba(7,12,30,.92));border:1px solid rgba(212,175,55,.35);border-radius:18px;padding:18px 12px;text-align:center}
+.btn{display:inline-block;background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0);color:#050505;font-weight:bold;padding:14px 28px;border-radius:999px;margin:10px 0;box-shadow:0 10px 30px rgba(255,215,0,.3)}
+input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,215,0,.45);background:#080E21;color:#F5F2EB;font-size:16px;margin:6px 0 14px}
+button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0);font-weight:bold;font-size:16px;cursor:pointer}
+.small{font-size:13px;opacity:.65;text-align:center}
+.strip{margin:44px -18px 0}
+.strip img{width:100%;display:block}
 </style></head><body><div class="wrap">
-<nav><a href="/">🏠 NakshatraLive</a><a href="/aaj-ka-rashifal">आज का राशिफल</a><a href="/27-nakshatra">27 नक्षत्र</a><a href="/janma-nakshatra">जन्म नक्षत्र जानें</a><a href="/nakshatra-vaani">नक्षत्र वाणी</a><a href="/panchang">पंचांग</a><a href="/about">हमारे बारे में</a></nav>
+<div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
+<div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
+<div class="tiles">${tileHtml}</div>
 ${body}
 <div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
 <a class="btn" href="/">मुफ्त कुंडली खोलें →</a></div>
 <p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p>
+<div class="strip"><img src="/footer-strip.webp" alt="NakshatraLive"></div>
 </div></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'public, max-age=3600' } });
 }
