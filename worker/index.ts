@@ -84,13 +84,16 @@ function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 function page(title: string, desc: string, path: string, body: string) {
   const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']
-    .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(-124px) rotate(${-i * 30}deg)">${s}</span>`).join('');
-  const tiles: [string, string][] = [
-    ['/aaj-ka-rashifal', 'आज का राशिफल'], ['/27-nakshatra', '27 नक्षत्र'],
-    ['/nakshatra-vaani', 'नक्षत्र वाणी'], ['/panchang', 'आज का पंचांग'], ['/about', 'हमारे बारे में'],
+    .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(calc(-1 * min(45vw,225px))) rotate(${-i * 30}deg)">${s}</span>`).join('');
+    const tiles: [string, string, string, string, string][] = [
+    ['/aaj-ka-rashifal', 'आज का राशिफल', '/icon-rashifal.webp', '12 राशियों का दैनिक भविष्य • DAILY HOROSCOPE', 'मेष से मीन तक — आज का संकेत'],
+    ['/27-nakshatra', '27 नक्षत्र', '/icon-nakshatra.webp', '27 NAKSHATRA SYSTEM', 'चंद्रमा की 27 यात्राएँ'],
+    ['/nakshatra-vaani', 'नक्षत्र वाणी', '/icon-vaani.webp', 'NAKSHATRA VAANI', 'आज का मार्गदर्शन'],
+    ['/panchang', 'आज का पंचांग', '/icon-panchang.webp', 'AAJ KA PANCHANG', 'तिथि • वार • शुभ मुहूर्त'],
+    ['/about', 'हमारे बारे में', '/icon-about.webp', 'ABOUT US', 'हमारी कहानी व उद्देश्य'],
   ];
-  const tileHtml = tiles.map(([href, label]) =>
-    `<a class="tile${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}">${label}<span>›</span></a>`).join('');
+  const tileHtml = tiles.map(([href, label, icon, sub, sub2], i) =>
+    `<a class="tile${i === 0 ? ' big' : ''}${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}"><img src="${icon}" style="animation-delay:${i * 0.5}s" alt="${label}"><span class="tt"><b>${label}</b><small>${sub}</small><small class="s2">${sub2}</small></span><span class="arr">${i === 0 ? '→' : '›'}</span></a>`).join('');
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
@@ -99,36 +102,36 @@ function page(title: string, desc: string, path: string, body: string) {
 <meta property="og:image" content="${SITE}/guru.webp"><meta property="og:type" content="website">
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:
-radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),
-radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),
-radial-gradient(1px 1px at 20% 78%,#FFD700,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),
-linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
-.wrap{max-width:860px;margin:0 auto;padding:20px 18px 0}
+body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
+.wrap{max-width:560px;margin:0 auto;padding:0 12px}
 a{color:#FFD700;text-decoration:none}
-.logo{text-align:center;font-size:30px;color:#FFD700;letter-spacing:1px}
-.logo small{display:block;font-size:11px;letter-spacing:5px;color:#7FD4E6;margin-top:2px}
-.sky{position:relative;width:300px;height:300px;margin:26px auto 6px}
-.ring{position:absolute;inset:14px;border:1px solid rgba(212,175,55,.45);border-radius:50%;animation:spin 90s linear infinite}
-.moon{position:absolute;left:50%;top:50%;width:172px;height:172px;margin:-86px;border-radius:50%;
-background:radial-gradient(circle at 34% 32%,rgba(160,120,40,.35) 0 9%,transparent 10%),
-radial-gradient(circle at 62% 58%,rgba(160,120,40,.30) 0 12%,transparent 13%),
-radial-gradient(circle at 48% 74%,rgba(160,120,40,.25) 0 7%,transparent 8%),
-radial-gradient(circle at 38% 34%,#FFF6C9,#F5C542 55%,#C98A1B);
-box-shadow:0 0 70px 18px rgba(255,205,60,.45);animation:spin 70s linear infinite,pulse 5s ease-in-out infinite}
-.sign{position:absolute;left:50%;top:50%;margin:-13px;width:26px;height:26px;text-align:center;font-size:19px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
+.logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}
+.sky{position:relative;width:min(96vw,480px);height:min(96vw,480px);margin:4px auto 0}
+.ring{position:absolute;inset:0;border:1px solid rgba(212,175,55,.35);border-radius:50%;animation:spin 90s linear infinite}
+.moon{position:absolute;left:5%;top:5%;width:90%;height:90%;border-radius:50%;background:url('/moon.webp') center/cover;box-shadow:0 0 70px rgba(255,190,60,.45);animation:spin 90s linear infinite}
+.sign{position:absolute;left:50%;top:50%;margin:-17px;width:34px;height:34px;text-align:center;font-size:27px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{0%,100%{box-shadow:0 0 55px 12px rgba(255,205,60,.35)}50%{box-shadow:0 0 85px 24px rgba(255,205,60,.55)}}
 @keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
-.tiles{max-width:520px;margin:18px auto 8px;display:grid;gap:12px}
-.tile{display:flex;justify-content:space-between;align-items:center;padding:17px 22px;border-radius:16px;
-background:linear-gradient(160deg,rgba(18,28,66,.9),rgba(7,12,30,.95));border:1px solid rgba(212,175,55,.5);
-color:#F5F2EB;font-size:19px;box-shadow:0 12px 28px rgba(0,0,0,.5)}
-.tile span{color:#FFD700;font-size:24px}
+@keyframes beat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 2px #d4af37)}12%{transform:scale(1.1);filter:drop-shadow(0 0 16px #ffd76a)}24%{transform:scale(1)}36%{transform:scale(1.06);filter:drop-shadow(0 0 12px #ffd76a)}}
+h1{font-size:54px;line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
+h1 .w{background:none;-webkit-background-clip:initial;color:#fff}
+.tag{text-align:center;color:#7db8ff;letter-spacing:3px;font-size:13px;margin-top:10px}
+.sub{text-align:center;color:#e8d9a8;font-size:16px;margin:8px 18px 18px;line-height:1.5}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:540px;margin:0 auto 8px}
+.tile{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(24,34,72,.92),rgba(8,12,34,.95));border:1px solid rgba(212,175,55,.5);color:#F5F2EB;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.tile.big{grid-column:1/-1;background:linear-gradient(90deg,#8a5a12,#e9b93c 45%,#fff0b3 70%,#c98f1d);color:#2a1a02}
+.tile img{width:62px;height:62px;border-radius:50%;flex:none;animation:beat 2.5s ease-in-out infinite}
+.tile.big img{width:86px;height:86px}
+.tt{display:flex;flex-direction:column;gap:2px;flex:1;text-align:left}
+.tt b{font-size:20px;color:#f5d67b}
+.tile.big .tt b{font-size:27px;color:#2a1a02}
+.tt small{font-size:11px;letter-spacing:1px;color:#9db8e8}
+.tt .s2{font-size:13px;letter-spacing:0;color:#cbb26a}
+.tile.big .tt small{color:#5a3d08}
+.arr{font-size:26px;color:#f5d67b}
+.tile.big .arr{color:#2a1a02;font-size:34px}
 .tile:active{transform:scale(.98)}
-.tile.on{background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0);color:#111;font-weight:bold}
-.tile.on span{color:#111}
-h1{font-size:38px;line-height:1.3;text-align:center;margin:34px 0 12px;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{color:#FFD700;font-size:23px;margin-top:6px}
 p{font-size:17px}
 .card{background:linear-gradient(160deg,rgba(18,28,66,.85),rgba(7,12,30,.92));border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.5)}
@@ -138,11 +141,14 @@ p{font-size:17px}
 input{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,215,0,.45);background:#080E21;color:#F5F2EB;font-size:16px;margin:6px 0 14px}
 button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0);font-weight:bold;font-size:16px;cursor:pointer}
 .small{font-size:13px;opacity:.65;text-align:center}
-.strip{margin:44px -18px 0}
+.strip{margin:44px -12px 0}
 .strip img{width:100%;display:block}
 </style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
 <div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
+<h1>${title.startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.slice(6))}` : esc(title)}</h1>
+<div class="tag">27 NAKSHATRA SYSTEM • YOUR LIFE FIRMWARE</div>
+<p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
 ${body}
 <div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
