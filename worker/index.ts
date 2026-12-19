@@ -114,8 +114,8 @@ a{color:#FFD700;text-decoration:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
 @keyframes beat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 2px #d4af37)}12%{transform:scale(1.1);filter:drop-shadow(0 0 16px #ffd76a)}24%{transform:scale(1)}36%{transform:scale(1.06);filter:drop-shadow(0 0 12px #ffd76a)}}
-h1{font-size:54px;line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
-h1 .w{background:none;-webkit-background-clip:initial;color:#fff}
+h1.hero{font-size:54px;line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
+h1.hero .w{background:none;...webkit-background-clip:initial;color:#fff}
 .tag{text-align:center;color:#7db8ff;letter-spacing:3px;font-size:13px;margin-top:10px}
 .sub{text-align:center;color:#e8d9a8;font-size:16px;margin:8px 18px 18px;line-height:1.5}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:540px;margin:0 auto 8px}
@@ -143,11 +143,15 @@ button{width:100%;padding:15px;border:0;border-radius:999px;background:linear-gr
 .small{font-size:13px;opacity:.65;text-align:center}
 .strip{margin:44px -12px 0}
 .strip img{width:100%;display:block}
-</style></head><body><div class="wrap">
+html,body{overflow-x:hidden;max-width:100%}
+.tile{min-width:0;padding:12px 10px}
+.tt{min-width:0}
+.tt b{font-size:17px;line-height:1.3}
+.tile img{width:50px;height:50px}
+.tile.big img{width:76px;height:76px}</style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
 <div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
-<h1>${title.startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.slice(6))}` : esc(title)}</h1>
-<div class="tag">27 NAKSHATRA SYSTEM • YOUR LIFE FIRMWARE</div>
+<h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag">27 NAKSHATRA SYSTEM • YOUR LIFE FIRMWARE</div>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
 ${body}
