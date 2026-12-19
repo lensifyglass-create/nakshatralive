@@ -66,23 +66,19 @@ interface Guru {
   shortName: string;
   age: number;
   image: string;
-  style: string;
 }
 
 const GURUS: Guru[] = [
-  { id: 'rohit', name: 'गुरु रोहित जी', shortName: 'रोहित जी', age: 32, image: '/guru-rohit.webp', style: 'dost jaisa, simple aur seedha andaaz' },
-  { id: 'sanjay', name: 'गुरु संजय जी', shortName: 'संजय जी', age: 48, image: '/guru.webp', style: 'shant, samjhane wala andaaz' },
-  { id: 'vishwanath', name: 'आचार्य विश्वनाथ जी', shortName: 'विश्वनाथ जी', age: 68, image: '/guru-vishwanath.webp', style: 'buzurgon jaisa anubhav bhara, shant andaaz' },
-  { id: 'shanti', name: 'गुरु माँ शांति देवी', shortName: 'शांति देवी', age: 62, image: '/guru-shanti.webp', style: 'maa jaisa pyar bhara, naram andaaz' },
+  { id: 'rohit', name: 'गुरु रोहित जी', shortName: 'रोहित जी', age: 32, image: '/guru-rohit.webp' },
+  { id: 'sanjay', name: 'गुरु संजय जी', shortName: 'संजय जी', age: 48, image: '/guru.webp' },
+  { id: 'vishwanath', name: 'आचार्य विश्वनाथ जी', shortName: 'विश्वनाथ जी', age: 68, image: '/guru-vishwanath.webp' },
+  { id: 'shanti', name: 'गुरु माँ शांति देवी', shortName: 'शांति देवी', age: 62, image: '/guru-shanti.webp' },
 ];
 
 const CHAT_ENDPOINT = '/.netlify/functions/saathi-chat';
 const FREE_DAILY_LIMIT = 5;
 const USAGE_STORAGE_KEY = 'nakshatralive_saathi_chat_usage_v1';
-
-const LIMIT_MESSAGE = 'आज के 5 सवाल पूरे हो गए 🙏 कल फिर बात करते हैं, या प्रीमियम लेकर बिना रुके पूछें।';
 const NETWORK_ERROR_MESSAGE = 'माफ़ कीजिए, अभी संपर्क नहीं हो पा रहा। एक बार फिर भेजें।';
-
 const CHIPS = ['आज का दिन कैसा है?', 'मेरा प्रेम योग?', 'प्रॉपर्टी योग है?'];
 
 function welcomeMessage(guru: Guru): string {
@@ -103,9 +99,7 @@ function loadUsage(): StoredUsage {
     const raw = localStorage.getItem(USAGE_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as StoredUsage;
-      if (parsed.date === getTodayIstDate() && typeof parsed.count === 'number') {
-        return parsed;
-      }
+      if (parsed.date === getTodayIstDate() && typeof parsed.count === 'number') return parsed;
     }
   } catch {
     // ignore
@@ -123,9 +117,9 @@ function saveUsage(usage: StoredUsage): void {
 
 export function NakshatraSaathiBot({ uiLang, kundli }: NakshatraSaathiBotProps) {
   const [selectedGuru, setSelectedGuru] = useState<Guru>(GURUS[1]);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'guru', text: welcomeMessage(GURUS[1]) },
-  ]);
+  const [chats, setChats] = useState<Record<string, ChatMessage[]>>({
+    sanjay: [{ role: 'guru', text: welcomeMessage(GURUS[1]) }],
+  });
   const [inputDraft, setInputDraft] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [usage, setUsage] = useState<StoredUsage>(() => loadUsage());
@@ -134,31 +128,41 @@ export function NakshatraSaathiBot({ uiLang, kundli }: NakshatraSaathiBotProps) 
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const messages = chats[selectedGuru.id] || [];
   const limitReached = usage.count >= FREE_DAILY_LIMIT;
 
   useEffect(() => {
     if (chatScrollRef.current) {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
-  }, [messages, isTyping]);
+  }, [messages, isTyping, selectedGuru.id]);
 
   const chooseGuru = (guru: Guru) => {
     if (guru.id === selectedGuru.id || isTyping) return;
     setSelectedGuru(guru);
-    setMessages((prev) => [...prev, { role: 'guru', text: welcomeMessage(guru) }]);
+    setChats((prev) =>
+      prev[guru.id]
+        ? prev
+        : { ...prev, [guru.id]: [{ role: 'guru', text: welcomeMessage(guru) }] },
+    );
+  };
+
+  const addMessage = (guruId: string, msg: ChatMessage) => {
+    setChats((prev) => ({ ...prev, [guruId]: [...(prev[guruId] || []), msg] }));
   };
 
   const sendQuestion = async (rawQuestion: string) => {
     const question = rawQuestion.trim();
     if (!question || isTyping || limitReached) return;
 
+    const guru = selectedGuru;
     const nextUsage: StoredUsage = { date: getTodayIstDate(), count: usage.count + 1 };
     setUsage(nextUsage);
     saveUsage(nextUsage);
 
     const userMsg: ChatMessage = { role: 'user', text: question };
     const history = [...messages, userMsg].slice(-7);
-    setMessages((prev) => [...prev, userMsg]);
+    addMessage(guru.id, userMsg);
     setInputDraft('');
     setIsTyping(true);
 
@@ -170,11 +174,7 @@ export function NakshatraSaathiBot({ uiLang, kundli }: NakshatraSaathiBotProps) 
           question,
           history,
           language: uiLang,
-          guru: {
-            name: selectedGuru.name,
-            age: selectedGuru.age,
-            style: selectedGuru.style,
-          },
+          guru: { id: guru.id, name: guru.name, age: guru.age },
           context: {
             userName: kundli.userName,
             dob: kundli.dob,
@@ -222,22 +222,18 @@ export function NakshatraSaathiBot({ uiLang, kundli }: NakshatraSaathiBotProps) 
       const data = (await resp.json().catch(() => null)) as { reply?: string; error?: string } | null;
 
       if (resp.ok && data && typeof data.reply === 'string' && data.reply.trim()) {
-        setMessages((prev) => [...prev, { role: 'guru', text: data.reply!.trim() }]);
+        addMessage(guru.id, { role: 'guru', text: data.reply.trim() });
       } else if (data && typeof data.error === 'string' && data.error.trim()) {
-        setMessages((prev) => [...prev, { role: 'guru', text: data.error!.trim() }]);
+        addMessage(guru.id, { role: 'guru', text: data.error.trim() });
       } else {
-        setMessages((prev) => [...prev, { role: 'guru', text: NETWORK_ERROR_MESSAGE }]);
+        addMessage(guru.id, { role: 'guru', text: NETWORK_ERROR_MESSAGE });
       }
     } catch {
-      setMessages((prev) => [...prev, { role: 'guru', text: NETWORK_ERROR_MESSAGE }]);
+      addMessage(guru.id, { role: 'guru', text: NETWORK_ERROR_MESSAGE });
     } finally {
       setIsTyping(false);
       window.setTimeout(() => inputRef.current?.focus(), 100);
     }
-  };
-
-  const handleSendClick = () => {
-    void sendQuestion(inputDraft);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -382,7 +378,7 @@ export function NakshatraSaathiBot({ uiLang, kundli }: NakshatraSaathiBotProps) 
           />
           <button
             type="button"
-            onClick={handleSendClick}
+            onClick={() => void sendQuestion(inputDraft)}
             disabled={limitReached || isTyping || !inputDraft.trim()}
             className="min-h- px-5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-sm font-bold flex items-center gap-2 cursor-pointer shadow-[0_0_24px_rgba(255,215,0,0.3)] hover:brightness-110 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
