@@ -441,10 +441,11 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
   }
 
   if (path === '/sitemap.xml') {
-        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
+        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/kal-ka-rashifal/' + r.toLowerCase()),
-                      ...RASHI.map((r) => '/saptahik-rashifal/' + r.toLowerCase()),
+                 ...RASHI.map((r) => '/saptahik-rashifal/' + r.toLowerCase()),
+                                  ...RASHI.map((r) => '/2027-rashifal/' + r.toLowerCase()),
             ...'abcdefghijklmnopqrstuvwxyz'.split('').map((l) => '/naam-akshar/' + l),
      ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
                   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
