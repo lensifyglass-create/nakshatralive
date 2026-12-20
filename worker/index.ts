@@ -475,9 +475,80 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
       `${RASHI[i]} rashi 2027 rashifal. Saal 2027 ke 12 mahine ka haal, sabse achha mahina, paisa prem aur kaam aasan bhasha me.`,
       path, `<h1>${RASHI_HI[i]} राशि 2027 राशिफल</h1><p>साल 2027 का औसत <b>${avg}%</b> रहेगा। सबसे अच्छा महीना <b>${bestMah}</b> रहेगा।</p><div class="card"><h2>महीने के हिसाब से हाल</h2>${rows}</div><p>रोज का हाल: <a href="/aaj-ka-rashifal/${RASHI[i].toLowerCase()}">आज का राशिफल →</a> · <a href="/saptahik-rashifal/${RASHI[i].toLowerCase()}">साप्ताहिक राशिफल →</a></p><h2>दूसरी राशियों का 2027 राशिफल</h2><div class="grid">${others}</div>`);
   }
+  if (path === '/masik-rashifal') {
+    const grid = RASHI.map((r, i) => `<a href="/masik-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि</b><br><span class="small">${r} masik rashifal</span></a>`).join('');
+    return page('मासिक राशिफल - इस महीने सभी 12 राशियों का हाल | NakshatraLive',
+      'Masik rashifal is mahine ke liye sabhi 12 rashiyon ka. Mesh se Meen tak paisa, prem aur kaam ka haal aasan bhasha me.',
+      path, `<h1>मासिक राशिफल</h1><p>Ye mahina kaisa rahega, apni rashi chunnkar jaano. Hisaab is mahine ke chandrama ki tara se nikala gaya hai.</p><div class="grid">${grid}</div><p>Roz ka haal: <a href="/aaj-ka-rashifal">आज का राशिफल →</a> · <a href="/2027-rashifal">2027 राशिफल →</a></p>`);
+  }
+
+  const mm = path.match(/^\/masik-rashifal\/([a-z]+)$/);
+  if (mm) {
+    const i = RASHI.findIndex((r) => r.toLowerCase() === mm[1]);
+    if (i < 0) return null;
+    const TS = [55,82,48,78,45,85,42,88,80];
+    const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
+    const MAH = ['जनवरी','फरवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+    const ist = new Date(now.getTime() + 19800000);
+    const mah = MAH[ist.getUTCMonth()];
+    const saal = ist.getUTCFullYear();
+    const start = Math.floor(i * 30 / (360 / 27));
+    let total = 0;
+    let bestScore = 0;
+    let bestDin = 1;
+    const rows = [1,5,9,13,17,21,25].map((din) => {
+      const date = new Date(Date.UTC(saal, ist.getUTCMonth(), din, 6, 0, 0));
+      const idx = nakIndex(date);
+      const sign = Math.floor(moonSidereal(date) / 30) % 12;
+      const t = (((idx - start + 27) % 27)) % 9;
+      const bhav = ((sign - i + 12) % 12) + 1;
+      const score = Math.max(35, Math.min(95, Math.round((TS[t] + BS[bhav - 1]) / 2)));
+      total += score;
+      if (score > bestScore) { bestScore = score; bestDin = din; }
+      return `<p><b>${din} ${mah} ke aas paas:</b> ${TARA_NAMES[t]} Tara · <b>${score}%</b> <span class="meter"><i style="width:${score}%"></i></span></p>`;
+    }).join('');
+    const avg = Math.round(total / 7);
+    const others = RASHI.map((r, j) => j === i ? '' : `<a href="/masik-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[j]} राशि</b></a>`).join('');
+    return page(`${RASHI_HI[i]} राशि मासिक राशिफल - ${mah} ${saal} कैसा रहेगा | NakshatraLive`,
+      `${RASHI[i]} rashi masik rashifal ${mah} ${saal}. Is mahine ka haal, sabse achha samay, paisa prem aur kaam aasan bhasha me.`,
+      path, `<h1>${RASHI_HI[i]} राशि मासिक राशिफल</h1><p>${mah} ${saal} ka ausat <b>${avg}%</b> rahega. Sabse achha samay <b>${bestDin} ${mah} ke aas paas</b> rahega.</p><div class="card"><h2>Mahine ke hisaab se haal</h2>${rows}</div><p>Roz ka haal: <a href="/aaj-ka-rashifal/${RASHI[i].toLowerCase()}">आज का राशिफल →</a> · <a href="/saptahik-rashifal/${RASHI[i].toLowerCase()}">साप्ताहिक राशिफल →</a></p><h2>Dusri rashiyon ka masik rashifal</h2><div class="grid">${others}</div>`);
+  }
 
   if (path === '/sitemap.xml') {
-        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
+        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal','/masik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
+                      ...RASHI.map((r) => '/mas
+518
+519
+520
+521
+522
+523
+524
+525
+526
+527
+528
+529
+530
+531
+532
+533
+534
+535
+536
+537
+538
+539
+540
+541
+542
+543
+544
+545
+546
+547
+548
+ik-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/kal-ka-rashifal/' + r.toLowerCase()),
                  ...RASHI.map((r) => '/saptahik-rashifal/' + r.toLowerCase()),
