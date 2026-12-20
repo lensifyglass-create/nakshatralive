@@ -177,6 +177,7 @@ ${body}
 function publicPage(path: string): Response | null {
   const now = new Date();
   const todayIdx = nakIndex(now);
+    const todayNak = NAKSHATRA[todayIdx];
     if (path === '/') {
     const body = `<div class="card" style="text-align:center">
       <p style="font-size:18px;line-height:1.7">आज चंद्रमा <b>${todayNak[2]}</b> नक्षत्र में है।<br>अपनी राशि का आज का संकेत, अभी का पंचांग और अपने जन्म नक्षत्र की जानकारी, सब यहाँ मिलेगा।</p>
