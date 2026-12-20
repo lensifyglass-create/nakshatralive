@@ -183,6 +183,7 @@ function publicPage(path: string): Response | null {
       <p style="margin:10px 0"><a href="/naam-akshar" style="color:#ffd97a;font-weight:700">नाम के पहले अक्षर से स्वभाव जानो →</a></p>
       <p style="margin:10px 0"><a href="/kal-ka-rashifal" style="color:#ffd97a;font-weight:700">कल का राशिफल देखें →</a></p>
       <p style="margin:10px 0"><a href="/saptahik-rashifal" style="color:#ffd97a;font-weight:700">साप्ताहिक राशिफल देखें →</a></p>
+      <p style="margin:10px 0"><a href="/2027-rashifal" style="color:#ffd97a;font-weight:700">2027 का राशिफल देखें →</a></p>
       <p style="margin:16px 0 2px"><a href="/?app=1" style="display:inline-block;border:1px solid #d4af37;color:#ffd97a;padding:11px 24px;border-radius:999px;text-decoration:none;font-weight:700">Login / App खोलें</a></p>
     </div>`;
     return page('NakshatraLive - आज का राशिफल, पंचांग और 27 नक्षत्र', '27 Nakshatra System par aadharit aaj ka rashifal, live panchang, janma nakshatra aur Nakshatra Vaani. Aapka Nakshatra, Aapka Bhagya.', '/', body);
