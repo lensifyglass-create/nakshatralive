@@ -97,6 +97,7 @@ function page(title: string, desc: string, path: string, body: string) {
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${SITE}/guru.webp"><meta property="og:type" content="website">
