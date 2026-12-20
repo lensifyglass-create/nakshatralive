@@ -348,11 +348,32 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
 <div class="card"><h2>संपर्क</h2><p>ईमेल: <a href="mailto:info@nakshatralive.com">info@nakshatralive.com</a></p></div>`);
   }
 
+    if (path === '/naam-akshar') {
+    const grid = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((L) => `<a href="/naam-akshar/${L.toLowerCase()}"><b>${L} नाम वाले</b><br><span class="small">${L} naam wale log</span></a>`).join('');
+    return page('नाम के पहले अक्षर से स्वभाव - A से Z तक | NakshatraLive',
+      'Naam ke pehle akshar se jaano swabhav, prem aur paisa. A se Z tak har akshar ka nakshatra aur upay, आसान भाषा में।',
+      path, `<h1>नाम के पहले अक्षर से स्वभाव</h1><p>नाम का पहला अक्षर आपके <b>जन्म नक्षत्र</b> से जुड़ा होता है। अपना अक्षर चुनो और जानो अपना स्वभाव, प्रेम और पैसा।</p><div class="grid">${grid}</div>`);
+  }
+
+  const nm = path.match(/^\/naam-akshar\/([a-z])$/);
+  if (nm) {
+    const L = nm[1].toUpperCase();
+    const MAP = [2,18,0,7,2,19,5,6,2,20,4,0,9,12,3,11,2,13,12,10,2,3,3,22,17,17];
+    const ni = MAP[L.charCodeAt(0) - 65];
+    const n = NAKSHATRA[ni];
+    const count = ((todayIdx - ni + 27) % 27) + 1;
+    const t = (count - 1) % 9;
+    const others = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((x) => x !== L).map((x) => `<a href="/naam-akshar/${x.toLowerCase()}"><b>${x} नाम वाले</b></a>`).join('');
+    return page(`${L} नाम वाले लोग कैसे होते हैं - स्वभाव, प्रेम और पैसा | NakshatraLive`,
+      `${L} naam wale log kaise hote hain? ${L} akshar ka nakshatra ${n[2]} hai. Swabhav, prem, career aur upay आसान भाषा में।`,
+      path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1><p>${L} अक्षर <b>${n[2]} नक्षत्र</b> से जुड़ा है, जिसके स्वामी <b>${n[3]}</b> हैं और राशि <b>${n[4]}</b> है।</p><div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div>`);
+  }
   if (path === '/sitemap.xml') {
-    const urls = ['/', '/aaj-ka-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about',
+    const urls = ['/', '/aaj-ka-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
-     ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
-    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            ...'abcdefghijklmnopqrstuvwxyz'.split('').map((l) => '/naam-akshar/' + l),
+         ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
+                  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>';
     return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
   }
