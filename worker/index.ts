@@ -103,7 +103,7 @@ function page(title: string, desc: string, path: string, body: string) {
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
-.wrap{width:100%;max-width:560px;margin:0 auto;padding:0 12px;box-sizing:border-box}@media(min-width:900px){.wrap{max-width:1080px;padding:0 32px}body{font-size:18px}.grid{grid-template-columns:repeat(4,1fr)!important}.tiles{grid-template-columns:repeat(4,1fr)!important}h1{font-size:44px}}
+.wrap{width:100%;max-width:560px;margin:0 auto;padding:0 12px;box-sizing:border-box}@media(min-width:900px){.wrap{max-width:1080px;padding:0 32px}body{font-size:18px}.grid{grid-template-columns:repeat(4,1fr)!important}.tiles{grid-template-columns:repeat(4,1fr)!important}h1{font-size:44px}.sky{max-width:520px;margin-left:auto;margin-right:auto}}
 a{color:#FFD700;text-decoration:none}
 .logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
 .logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}
