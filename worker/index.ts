@@ -177,7 +177,15 @@ ${body}
 function publicPage(path: string): Response | null {
   const now = new Date();
   const todayIdx = nakIndex(now);
-  const todayNak = NAKSHATRA[todayIdx];
+    if (path === '/') {
+    const body = `<div class="card" style="text-align:center">
+      <p style="font-size:18px;line-height:1.7">आज चंद्रमा <b>${todayNak[2]}</b> नक्षत्र में है।<br>अपनी राशि का आज का संकेत, अभी का पंचांग और अपने जन्म नक्षत्र की जानकारी, सब यहाँ मिलेगा।</p>
+      <p style="margin:18px 0 6px"><a href="/aaj-ka-rashifal" style="display:inline-block;background:linear-gradient(180deg,#ffe9a8,#d4af37);color:#1a1205;font-weight:800;padding:14px 28px;border-radius:999px;text-decoration:none;font-size:17px">🌙 आज का राशिफल देखें</a></p>
+      <p style="margin:10px 0"><a href="/janma-nakshatra" style="color:#ffd97a;font-weight:700">मेरा जन्म नक्षत्र कौन सा है?</a></p>
+      <p style="margin:16px 0 2px"><a href="/?app=1" style="display:inline-block;border:1px solid #d4af37;color:#ffd97a;padding:11px 24px;border-radius:999px;text-decoration:none;font-weight:700">Login / App खोलें</a></p>
+    </div>`;
+    return page('NakshatraLive - आज का राशिफल, पंचांग और 27 नक्षत्र', '27 Nakshatra System par aadharit aaj ka rashifal, live panchang, janma nakshatra aur Nakshatra Vaani. Aapka Nakshatra, Aapka Bhagya.', '/', body);
+  }
 
   if (path === '/aaj-ka-rashifal') {
     const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
@@ -343,8 +351,7 @@ export default {
   async fetch(request: Request, env: any) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
-
-    const pub = publicPage(path);
+const pub = url.searchParams.has('app') ? null : publicPage(path);
     if (pub) return pub;
 
     if (url.pathname !== '/.netlify/functions/saathi-chat') {
