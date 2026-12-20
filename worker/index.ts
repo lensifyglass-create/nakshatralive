@@ -105,7 +105,7 @@ function page(title: string, desc: string, path: string, body: string) {
 body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
 .wrap{max-width:560px;margin:0 auto;padding:0 12px}a{color:#FFD700;text-decoration:none}
 .logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
-.logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}.sky{position:relative;width:min(96vw,480px);height:min(96vw,480px);margin:4px auto 0}
 .sign{position:absolute;left:50%;top:50%;margin:-17px;width:34px;height:34px;text-align:center;font-size:27px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
