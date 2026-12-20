@@ -107,9 +107,7 @@ body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background
 a{color:#FFD700;text-decoration:none}
 .logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
 .logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}
-.sky{float:left;width:380px;height:380px;margin:10px 44px 10px 0}.logo,.livewrap,h1.hero,.tag,.panchstrip,.sub{text-align:left!important}.tiles,.grid{clear:both}
-.ring{position:absolute;inset:0;border:1px solid rgba(212,175,55,.35);border-radius:50%;animation:spin 90s linear infinite}
-.moon{position:absolute;left:5%;top:5%;width:90%;height:90%;border-radius:50%;background:url('/moon.webp') center/cover;box-shadow:0 0 70px rgba(255,190,60,.45);animation:spin 90s linear infinite}
+.sky{max-width:520px;margin-left:auto;margin-right:auto}
 .sign{position:absolute;left:50%;top:50%;margin:-17px;width:34px;height:34px;text-align:center;font-size:27px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
