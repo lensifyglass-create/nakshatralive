@@ -369,11 +369,45 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
       `${L} naam wale log kaise hote hain? ${L} akshar ka nakshatra ${n[2]} hai. Swabhav, prem, career aur upay आसान भाषा में।`,
       path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1><p>${L} अक्षर <b>${n[2]} नक्षत्र</b> से जुड़ा है, जिसके स्वामी <b>${n[3]}</b> हैं और राशि <b>${n[4]}</b> है।</p><div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div>`);
   }
+    if (path === '/kal-ka-rashifal') {
+    const grid = RASHI.map((r, i) => `<a href="/kal-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि</b><br><span class="small">${r} kal ka rashifal</span></a>`).join('');
+    return page('कल का राशिफल - सभी 12 राशियों का कल का हाल | NakshatraLive',
+      'Kal ka rashifal sabhi 12 rashiyon ke liye, kal ke chandrama ki tara ke hisaab se. Mesh se Meen tak kal ka din aasan bhasha me.',
+      path, `<h1>कल का राशिफल</h1><p>कल का दिन कैसा रहेगा, अपनी राशि चुनकर जानो। हिसाब कल के चंद्रमा की तारा से निकाला गया है।</p><div class="grid">${grid}</div><p>आज का हाल देखना है? <a href="/aaj-ka-rashifal">आज का राशिफल →</a></p>`);
+  }
+
+  const km = path.match(/^\/kal-ka-rashifal\/([a-z]+)$/);
+  if (km) {
+    const i = RASHI.findIndex((r) => r.toLowerCase() === km[1]);
+    if (i < 0) return null;
+    const kal = new Date(now.getTime() + 86400000);
+    const kalIdx = nakIndex(kal);
+    const kalNak = NAKSHATRA[kalIdx];
+    const moonSign = Math.floor(moonSidereal(kal) / 30) % 12;
+    const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
+    const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
+    const TS = [55,82,48,78,45,85,42,88,80];
+    const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
+    const start = Math.floor(i * 30 / (360 / 27));
+    const count = ((kalIdx - start + 27) % 27) + 1;
+    const t = (count - 1) % 9;
+    const bhav = ((moonSign - i + 12) % 12) + 1;
+    const base = (TS[t] + BS[bhav - 1]) / 2;
+    const paisa = Math.max(35, Math.min(95, Math.round(base + ((kalIdx + i) % 5) - 2)));
+    const prem = Math.max(35, Math.min(95, Math.round(base + ((kalIdx + i * 2) % 7) - 3)));
+    const kaam = Math.max(35, Math.min(95, Math.round(base + ((kalIdx + i * 3) % 5) - 2)));
+    const others = RASHI.map((r, j) => j === i ? '' : `<a href="/kal-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[j]} राशि</b></a>`).join('');
+    return page(`${RASHI_HI[i]} राशि कल का राशिफल - पैसा, प्रेम और काम | NakshatraLive`,
+      `${RASHI[i]} rashi kal ka rashifal. Kal chandrama ${kalNak[2]} nakshatra me honge. Paisa, prem aur kaam ka haal aasan bhasha me.`,
+      path, `<h1>${RASHI_HI[i]} राशि कल का राशिफल</h1><p>कल चंद्रमा <b>${kalNak[2]} नक्षत्र</b> में होंगे और चंद्र गोचर आपकी राशि से <b>${bhav}वें भाव</b> में रहेगा।</p><div class="card"><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ANK[i]} • <b>शुभ रंग:</b> ${RANG[i]}</p></div></div><p>आज का हाल: <a href="/aaj-ka-rashifal/${RASHI[i].toLowerCase()}">${RASHI_HI[i]} राशि आज का राशिफल →</a></p><h2>दूसरी राशियों का कल का राशिफल</h2><div class="grid">${others}</div>`);
+  }
+
   if (path === '/sitemap.xml') {
-    const urls = ['/', '/aaj-ka-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
+        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
+            ...RASHI.map((r) => '/kal-ka-rashifal/' + r.toLowerCase()),
             ...'abcdefghijklmnopqrstuvwxyz'.split('').map((l) => '/naam-akshar/' + l),
-         ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
+     ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
                   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>';
     return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
