@@ -107,7 +107,8 @@ body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background
 .logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
 .logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}.sky{position:relative;width:min(96vw,480px);height:min(96vw,480px);margin:4px auto 0}
 .sign{position:absolute;left:50%;top:50%;margin:-17px;width:34px;height:34px;text-align:center;font-size:27px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
-@keyframes spin{to{transform:rotate(360deg)}}
+.ring{position:absolute;inset:7%;border:1px dashed rgba(212,175,55,.4);border-radius:50%;animation:spin 70s linear infinite}
+.moon{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 32%,#fff8dc,#f5d67b 45%,#d4af37 75%,#9a7b24);box-shadow:0 0 60px 18px rgba(245,214,123,.45),0 0 140px 50px rgba(212,175,55,.18)}@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
 @keyframes beat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 2px #d4af37)}12%{transform:scale(1.1);filter:drop-shadow(0 0 16px #ffd76a)}24%{transform:scale(1)}36%{transform:scale(1.06);filter:drop-shadow(0 0 12px #ffd76a)}}
 h1.hero{font-size:clamp(34px,11vw,54px);line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
