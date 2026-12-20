@@ -42,7 +42,7 @@ const NAKSHATRA: string[][] = [
 
 const RASHI = ['Mesh','Vrishabh','Mithun','Kark','Singh','Kanya','Tula','Vrishchik','Dhanu','Makar','Kumbh','Meen'];
 const RASHI_HI = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुंभ','मीन'];
-const TITHI = ['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima/Amavasya'];
+const TITHI = ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा/अमावस्या'];
 const TARA_NAMES = ['Janma','Sampat','Vipat','Kshem','Pratyari','Sadhak','Vadha','Mitra','Param Mitra'];
 const TARA_LINES = [
   'Aaj mann apne parivar aur sehat par rahega, naya kaam kal par rakhein.',
@@ -114,7 +114,7 @@ a{color:#FFD700;text-decoration:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
 @keyframes beat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 2px #d4af37)}12%{transform:scale(1.1);filter:drop-shadow(0 0 16px #ffd76a)}24%{transform:scale(1)}36%{transform:scale(1.06);filter:drop-shadow(0 0 12px #ffd76a)}}
-h1.hero{font-size:54px;line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
+h1.hero{font-size:clamp(34px,11vw,54px);line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
 h1.hero .w{background:none;...webkit-background-clip:initial;color:#fff}
 .tag{text-align:center;color:#7db8ff;letter-spacing:3px;font-size:13px;margin-top:10px}
 .sub{text-align:center;color:#e8d9a8;font-size:16px;margin:8px 18px 18px;line-height:1.5}
@@ -167,7 +167,7 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 ${body}
 <div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
-<a class="btn" href="/">मुफ्त कुंडली खोलें →</a></div>
+<a class="btn" href="/?app=1">मुफ्त कुंडली खोलें →</a></div>
 <p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p>
 <div class="strip"><img src="/footer-strip.webp" alt="NakshatraLive"></div>
 </div></body></html>`;
@@ -207,11 +207,39 @@ const cards = RASHI.map((r, i) => {
   const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
   const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
   const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
-  return `<div class="card"><h2>${RASHI_HI[i]} (${r})</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>⭐ <b>आज का तारा:</b> ${TARA_NAMES[t]} Tara</p><p>🌙 <b>चंद्र गोचर:</b> ${bhav}वें भाव में (${RASHI_HI[moonSign]})</p><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤️ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ANK[i]} • <b>शुभ रंग:</b> ${RANG[i]}</p><p>⚠️ <b>सावधानी:</b> राहु काल ${rahuTxt} में नया काम न शुरू करें</p></div><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
+  return `<div class="card"><h2><a href="/aaj-ka-rashifal/${r.toLowerCase()}">${RASHI_HI[i]} (${r}) राशिफल →</a></h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>⭐ <b>आज का तारा:</b> ${TARA_NAMES[t]} Tara</p><p>🌙 <b>चंद्र गोचर:</b> ${bhav}वें भाव में (${RASHI_HI[moonSign]})</p><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤️ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ANK[i]} • <b>शुभ रंग:</b> ${RANG[i]}</p><p>⚠️ <b>सावधानी:</b> राहु काल ${rahuTxt} में नया काम न शुरू करें</p></div><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
 }).join('');
     return page('आज का राशिफल - सभी 12 राशियों का दैनिक राशिफल | NakshatraLive',
       'आज का राशिफल सभी 12 राशियों के लिए, आज के चंद्रमा की तारा के हिसाब से। मेष से मीन तक आज का दिन आसान भाषा में।',
       path, `<h1>आज का राशिफल</h1><p>आज चंद्रमा <b>${todayNak[2]} नक्षत्र</b> में हैं। हर राशि का हाल आज की तारा से निकाला गया है, तैयारशुदा नहीं है।</p>${cards}`);
+  }
+
+    const rm = path.match(/^\/aaj-ka-rashifal\/([a-z]+)$/);
+  if (rm) {
+    const i = RASHI.findIndex((r) => r.toLowerCase() === rm[1]);
+    if (i < 0) return null;
+    const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
+    const ist = new Date(now.getTime() + 19800000);
+    const rahuSeg = [8,2,7,5,6,4,3][ist.getUTCDay()];
+    const rahuStart = 6 + (rahuSeg - 1) * 1.5;
+    const rahuTxt = Math.floor(rahuStart) + ':' + (rahuStart % 1 ? '30' : '00') + ' - ' + Math.floor(rahuStart + 1.5) + ':' + ((rahuStart + 1.5) % 1 ? '30' : '00');
+    const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
+    const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
+    const TS = [55,82,48,78,45,85,42,88,80];
+    const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
+    const start = Math.floor(i * 30 / (360 / 27));
+    const count = ((todayIdx - start + 27) % 27) + 1;
+    const t = (count - 1) % 9;
+    const bhav = ((moonSign - i + 12) % 12) + 1;
+    const base = (TS[t] + BS[bhav - 1]) / 2;
+    const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
+    const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
+    const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
+    const prev = (i + 11) % 12, next = (i + 1) % 12;
+    const others = RASHI.map((r, j) => j === i ? '' : `<a href="/aaj-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[j]}</b><br><span class="small">${r} राशिफल</span></a>`).join('');
+    return page(`${RASHI_HI[i]} राशिफल आज का - ${RASHI[i]} Daily Horoscope | NakshatraLive`,
+      `आज का ${RASHI_HI[i]} राशिफल आज के चंद्रमा की तारा के हिसाब से। पैसा, प्रेम, काम, शुभ अंक और सावधानी, आसान भाषा में।`,
+      path, `<h1>${RASHI_HI[i]} राशिफल आज का</h1><p>आज चंद्रमा <b>${todayNak[2]} नक्षत्र</b> में हैं। ${RASHI_HI[i]} राशि का हाल आज की तारा से निकाला गया है, तैयारशुदा नहीं है।</p><div class="card"><h2>${RASHI_HI[i]} (${RASHI[i]})</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>⭐ <b>आज का तारा:</b> ${TARA_NAMES[t]} Tara</p><p>🌙 <b>चंद्र गोचर:</b> ${bhav}वें भाव में (${RASHI_HI[moonSign]})</p><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ANK[i]} • <b>शुभ रंग:</b> ${RANG[i]}</p><p>⚠ <b>सावधानी:</b> राहु काल ${rahuTxt} में नया काम न शुरू करें</p></div><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div><p><a href="/aaj-ka-rashifal/${RASHI[prev].toLowerCase()}">← ${RASHI_HI[prev]} राशिफल</a> · <a href="/aaj-ka-rashifal">सभी 12 राशियाँ</a> · <a href="/aaj-ka-rashifal/${RASHI[next].toLowerCase()}">${RASHI_HI[next]} राशिफल →</a></p><h2>दूसरी राशियों का आज का राशिफल</h2><div class="grid">${others}</div>`);
   }
 
   if (path === '/27-nakshatra') {
@@ -272,7 +300,7 @@ var txt='Mera Janma Nakshatra hai '+n[1]+'! Aap bhi apna pata karo: '+location.h
 document.getElementById('out').innerHTML='<h2>आपका जन्म नक्षत्र: '+n[1]+'</h2><p>स्वामी ग्रह: <b>'+n[2]+'</b></p><p>'+n[3]+'।</p>'
 +'<p><a class="btn" href="/27-nakshatra/'+n[0]+'">'+n[1]+' नक्षत्र की पूरी जानकारी →</a></p>'
 +'<p><a class="btn" target="_blank" href="https://wa.me/?text='+encodeURIComponent(txt)+'">WhatsApp पर शेयर करें</a></p>'
-+'<p class="small">समय अंदाज़े से डाला है तो नक्षत्र बदल सकता है। सही समय से पूरी कुंडली के लिए <a href="/">यहाँ खोलें</a>।</p>'}
++'<p class="small">समय अंदाज़े से डाला है तो नक्षत्र बदल सकता है। सही समय से पूरी कुंडली के लिए <a href="/?app=1">यहाँ खोलें</a>।</p>'}
 </script>`);
   }
 
@@ -285,14 +313,14 @@ document.getElementById('out').innerHTML='<h2>आपका जन्म नक�
 <p>गुरु रोहित जी (32) दोस्त जैसे सीधी बात करते हैं। गुरु संजय जी (48) शांत अंदाज़ में समझाते हैं। आचार्य विश्वनाथ जी (68) अनुभव से गहरी बात बताते हैं। गुरु माँ शांति देवी (62) माँ जैसे प्यार से मन की शांति की बात करती हैं।</p></div>
 <div class="card"><h2>क्या पूछ सकते हैं?</h2>
 <p>आज का दिन कैसा है? मेरा प्रेम योग कितना है? प्रॉपर्टी योग है या नहीं? पैसा और करियर का हाल क्या है?</p>
-<a class="btn" href="/">गुरु जी से बात शुरू करें →</a></div>`);
+<a class="btn" href="/?app=1">गुरु जी से बात शुरू करें →</a></div>`);
   }
 
   if (path === '/panchang') {
     const diff = norm360(moonSidereal(now) - sunSidereal(now));
     const tithiIdx = Math.floor(diff / 12);
-    const paksha = tithiIdx < 15 ? 'Shukla Paksha' : 'Krishna Paksha';
-    const vara = ['Ravivar','Somvar','Mangalvar','Budhvar','Guruvar','Shukravar','Shanivar'][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
+       const paksha = tithiIdx < 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
+    const vara = ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
     const YOGA = ['विष्कुम्भ','प्रीति','आयुष्मान','सौभाग्य','शोभन','अतिगण्ड','सुकर्मा','धृति','शूल','गण्ड','वृद्धि','ध्रुव','व्याघात','हर्षण','वज्र','सिद्धि','व्यतीपात','वरीयान','परिघ','शिव','सिद्ध','साध्य','शुभ','शुक्ल','ब्रह्म','इन्द्र','वैधृति'];
 const yoga = YOGA[Math.floor(norm360(moonSidereal(now) + sunSidereal(now)) / (360 / 27)) % 27];
 const karIdx = Math.floor(diff / 6) % 60;
@@ -309,7 +337,7 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
 <p>करण: <b>${karana}</b></p>
 <p>⚠️ राहु काल: <b>${rahuTxt2}</b> (इस समय नया काम न शुरू करें)</p>
 <p>🍀 अभिजित मुहूर्त: <b>11:48 - 12:36</b> (शुभ काम के लिए अच्छा समय)</p></div>
-<p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/">अपना आज का डिकोड देखें →</a></p>
+<p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/?app=1">अपना आज का डिकोड देखें →</a></p>
 <p class="small">तिथि का समय शहर के हिसाब से थोड़ा आगे पीछे हो सकता है।</p>`);
   }
 
@@ -325,7 +353,8 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
 
   if (path === '/sitemap.xml') {
     const urls = ['/', '/aaj-ka-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about',
-      ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
+            ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
+     ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>';
     return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
