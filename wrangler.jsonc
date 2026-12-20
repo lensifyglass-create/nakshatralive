@@ -9,7 +9,8 @@
     "run_worker_first": [
       "/",
       "/.netlify/functions/*",
-      "/aaj-ka-rashifal",
+            "/aaj-ka-rashifal",
+      "/aaj-ka-rashifal/*",
       "/27-nakshatra",
       "/27-nakshatra/*",
       "/janma-nakshatra",
