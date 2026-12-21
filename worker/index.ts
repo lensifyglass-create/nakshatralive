@@ -516,39 +516,7 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
 
   if (path === '/sitemap.xml') {
         const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal','/masik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
-                      ...RASHI.map((r) => '/mas
-518
-519
-520
-521
-522
-523
-524
-525
-526
-527
-528
-529
-530
-531
-532
-533
-534
-535
-536
-537
-538
-539
-540
-541
-542
-543
-544
-545
-546
-547
-548
-ik-rashifal/' + r.toLowerCase()),
+                      ...RASHI.map((r) => '/masik-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/kal-ka-rashifal/' + r.toLowerCase()),
                  ...RASHI.map((r) => '/saptahik-rashifal/' + r.toLowerCase()),
