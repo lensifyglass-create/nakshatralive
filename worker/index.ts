@@ -591,7 +591,55 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 const pub = url.searchParams.has('app') ? null : publicPage(path);
     if (pub) return pub;
+    if (path === '/pay' || path === '/payu/callback') {
+      const PLANS: any = { pdf: 29, monthly: 99, yearly: 299 };
+      const sha512 = async (s: string) => {
+        const buf = await crypto.subtle.digest('SHA-512', new TextEncoder().encode(s));
+        return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      };
+      const page = (title: string, body: string) => new Response(
+        `<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="background:#0b1026;color:#f5d67b;font-family:sans-serif;text-align:center;padding:40px 16px">${body}</body></html>`,
+        { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 
+      if (path === '/pay') {
+        const plan = url.searchParams.get('plan') || '';
+        const amount = PLANS[plan];
+        if (!amount) return page('Galat plan', '<h2>Galat plan hai</h2><p><a style="color:#00e5ff" href="/">Wapas jao</a></p>');
+        const key = (env.PAYU_KEY || '').trim();
+        const salt = (env.PAYU_SALT || '').trim();
+        if (!key || !salt) return page('Payment band hai', '<h2>Payment abhi band hai</h2>');
+        const txnid = 'NL' + Date.now();
+        const amt = amount.toFixed(2);
+        const productinfo = 'NakshatraLive ' + plan;
+        const firstname = 'Guest';
+        const email = 'guest@nakshatralive.com';
+        const hash = await sha512(`${key}|${txnid}|${amt}|${productinfo}|${firstname}|${email}|${plan}||||||||||${salt}`);
+        const f = (n: string, v: string) => `<input type="hidden" name="${n}" value="${v}">`;
+        return page('PayU par ja rahe hain',
+          `<h2>₹${amount} ka payment</h2><p>PayU khul raha hai, ruko...</p>
+           <form id="p" method="post" action="https://secure.payu.in/_payment">
+           ${f('key', key)}${f('txnid', txnid)}${f('amount', amt)}${f('productinfo', productinfo)}
+           ${f('firstname', firstname)}${f('email', email)}${f('phone', '9999999999')}${f('udf1', plan)}
+           ${f('surl', 'https://nakshatralive.com/payu/callback')}${f('furl', 'https://nakshatralive.com/payu/callback')}
+           ${f('hash', hash)}</form><script>document.getElementById('p').submit()</script>`);
+      }
+
+      const form = await request.formData().catch(() => null);
+      const g = (n: string) => String(form?.get(n) || '');
+      const plan = g('udf1');
+      const amount = PLANS[plan];
+      const salt = (env.PAYU_SALT || '').trim();
+      const expected = await sha512(`${salt}|${g('status')}||||||||||${plan}|${g('email')}|${g('firstname')}|${g('productinfo')}|${g('amount')}|${g('txnid')}|${g('key')}`);
+      const ok = g('status') === 'success' && amount && g('amount') === amount.toFixed(2)
+        && expected.toLowerCase() === g('hash').toLowerCase();
+      if (!ok) return page('Payment nahi hua',
+        '<h2>Payment nahi hua</h2><p>Paisa kata ho to bank se wapas aa jayega.</p><p><a style="color:#00e5ff" href="/">Wapas jao</a></p>');
+      const days = plan === 'monthly' ? 30 : plan === 'yearly' ? 365 : 1;
+      return page('Payment ho gaya',
+        `<h2>Payment ho gaya ✓</h2><p>₹${amount} mil gaya.</p>
+         <script>localStorage.setItem('nakshatra_paid', JSON.stringify({plan:'${plan}',txnid:'${g('txnid')}',till:Date.now()+${days}*86400000}));
+         setTimeout(()=>location.href='/?app=1&paid=${plan}',1500)</script>`);
+    }
     if (url.pathname !== '/.netlify/functions/saathi-chat') {
       return env.ASSETS.fetch(request);
     }
