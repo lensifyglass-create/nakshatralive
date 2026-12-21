@@ -81,7 +81,47 @@ function sunSidereal(date: Date) {
 }
 function nakIndex(date: Date) { return Math.floor(moonSidereal(date) / (360 / 27)) % 27; }
 function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-
+function liveExtra(path: string) {
+  const now = new Date();
+  const ist = new Date(now.getTime() + 19800000);
+  const MAH = ['जनवरी','फरवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+  const DIN = ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+  const dateTxt = DIN[ist.getUTCDay()] + ', ' + ist.getUTCDate() + ' ' + MAH[ist.getUTCMonth()] + ' ' + ist.getUTCFullYear();
+  const ni = nakIndex(now);
+  const nak = NAKSHATRA[ni][2];
+  const slug = path.split('/').pop() || '';
+  const ri = RASHI.findIndex((r) => r.toLowerCase() === slug);
+  const TARA = ['जन्म','संपत','विपत','क्षेम','प्रत्यरि','साधक','वध','मित्र','परम मित्र'];
+  const SCORE = [55,82,48,78,45,85,42,88,80];
+  let rashiHtml = '';
+  if (ri >= 0) {
+    const start = Math.floor(ri * 30 / (360 / 27));
+    const tara = ((ni - start) % 9 + 9) % 9;
+    const sc = SCORE[tara];
+    const paisa = Math.min(95, sc + ((ni + ri) % 7) - 3);
+    const prem = Math.min(95, sc + ((ni * 2 + ri) % 9) - 4);
+    const kaam = Math.min(95, sc + ((ni + ri * 3) % 8) - 3);
+    const sehat = Math.min(95, sc + ((ni * 3 + ri) % 6) - 2);
+    const line = sc >= 80 ? 'Aaj ka din aapke paksh me hai. Ruka hua kaam aage badhane aur bade faisle lene ke liye samay achha hai.'
+      : sc >= 65 ? 'Din mila-jula lekin sambhala hua rahega. Mehnat ka phal milega, bas jaldbazi se bachein.'
+      : sc >= 50 ? 'Din aam rahega. Naya bada kadam lene se pehle soch lein, purane kaam niptana zyada faydemand rahega.'
+      : 'Aaj savdhani wala din hai. Bade kharch, behes aur jaldi ke faislon ko kal par taal dein.';
+    rashiHtml = `<p>🌙 <b>${RASHI_HI[ri]} राशि</b> ke liye abhi <b>${TARA[tara]} तारा</b> chal rahi hai, iska score <b>${sc}%</b> hai.</p>
+    <p>${line}</p>
+    <div class="pts">
+    <p>💰 <b>पैसा ${paisa}%</b><span class="meter"><i style="width:${paisa}%"></i></span></p>
+    <p>❤️ <b>प्रेम ${prem}%</b><span class="meter"><i style="width:${prem}%"></i></span></p>
+    <p>💼 <b>काम ${kaam}%</b><span class="meter"><i style="width:${kaam}%"></i></span></p>
+    <p>🌿 <b>सेहत ${sehat}%</b><span class="meter"><i style="width:${sehat}%"></i></span></p>
+    </div>`;
+  }
+  return `<div class="card"><h2>🔴 Live हिसाब: ${dateTxt}</h2>
+  <p>Abhi chandrama <b>${nak}</b> nakshatra me hai. Ye hisaab page khulte hi live nikala gaya hai, isliye kal ye badal jayega.</p>
+  ${rashiHtml}
+  <p><b>Isse fayda kaise lein:</b> Score zyada ho to paisa, prem aur kaam ke bade kadam aaj lein. Score kam ho to din aaram, purane kaam aur sochne me lagayein. Roz subah apni rashi ka live score dekhna sabse achhi aadat hai.</p>
+  <p><b>27 Nakshatra System kya hai:</b> Chandrama har din ek naye nakshatra me jata hai. Aapke janma nakshatra se abhi ke nakshatra tak ginne par 9 tara banti hain: Janma, Sampat, Vipat, Kshem, Pratyari, Sadhak, Vadh, Mitra aur Param Mitra. Yahi tara batati hai ki din aapke liye kaisa rahega.</p>
+  <p>Apna sahi janma nakshatra jaanna hai to <a href="/janma-nakshatra">जन्म नक्षत्र →</a> dekhein. Roz ka haal: <a href="/aaj-ka-rashifal">आज का राशिफल →</a> · <a href="/masik-rashifal">मासिक राशिफल →</a></p></div>`;
+}
 function page(title: string, desc: string, path: string, body: string) {
   const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']
     .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(calc(-1 * min(45vw,225px))) rotate(${-i * 30}deg)">${s}</span>`).join('');
@@ -161,8 +201,7 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 <div class="livewrap"><span class="livepill"><i></i>LIVE&nbsp;|&nbsp;<span id="livetime">--:--:--</span></span><script>(function(){function t(){var s=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});var e=document.getElementById('livetime');if(e)e.textContent=s.toUpperCase()+' IST';}t();setInterval(t,1000);})();</script></div><h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div><div class="panchstrip">🌙 अभी का नक्षत्र: <b id="livenak">...</b> • तिथि: <b id="livetithi">...</b></div><script>(function(){var N=['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वा भाद्रपद','उत्तरा भाद्रपद','रेवती'];var T=['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];function r(x){return x*Math.PI/180}function n(x){return ((x%360)+360)%360}function u(){var d=Date.now()/86400000+2440587.5-2451545;var g=n(357.529+0.98560028*d);var q=n(280.459+0.98564736*d);var sun=n(q+1.915*Math.sin(r(g))+0.02*Math.sin(r(2*g)));var L0=n(218.316+13.176396*d);var M=n(134.963+13.064993*d);var D=n(297.85+12.190749*d);var F=n(93.272+13.22935*d);var moon=n(L0+6.289*Math.sin(r(M))+1.274*Math.sin(r(2*D-M))+0.658*Math.sin(r(2*D))+0.214*Math.sin(r(2*M))-0.186*Math.sin(r(g))-0.114*Math.sin(r(2*F)));var ay=23.853+d*0.0000382;var ni=Math.floor(n(moon-ay)/13.333333)%27;var ti=Math.floor(n(moon-sun)/12)%30;var tn=ti<15?'शुक्ल '+T[ti]:(ti===29?'अमावस्या':'कृष्ण '+T[ti-15]);var a=document.getElementById('livenak');var b=document.getElementById('livetithi');if(a)a.textContent=N[ni];if(b)b.textContent=tn;document.body.setAttribute('data-livenak',ni);}u();setInterval(u,60000);})();</script>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
-${body}
-<div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
+${body}${liveExtra(path)}<div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
 <a class="btn" href="/?app=1">मुफ्त कुंडली खोलें →</a></div>
 <p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p>
