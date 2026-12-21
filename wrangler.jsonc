@@ -27,8 +27,10 @@
       "/nakshatra-vaani",
       "/panchang",
       "/about",
-      "/sitemap.xml",
-      "/robots.txt"
+            "/sitemap.xml",
+      "/robots.txt",
+      "/pay",
+      "/payu/*"
     ]
   }
 }
