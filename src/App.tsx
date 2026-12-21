@@ -4129,9 +4129,11 @@ function NakshatraLiveApp() {
           hasValidFirestoreEntitlement && entitlement ? entitlement.oneTimeDownloadsUsed ?? 0 : 0
         }
         onClose={() => setPaywallReportType(null)}
-        onChoosePlan={(pid) => {
+                onChoosePlan={(pid) => {
+          localStorage.setItem('nakshatra_pending_report', paywallReportType || 'kundli');
           setPaywallReportType(null);
-          setCheckoutPlanId(pid);
+          const payPlan = pid === 'one_time' ? 'pdf' : pid;
+          window.location.href = '/pay?plan=' + payPlan;
         }}
       />
 
