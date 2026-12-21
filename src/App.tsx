@@ -3606,12 +3606,14 @@ function NakshatraLiveApp() {
               isSignedIn={Boolean(firebaseUser)}
               downloadingReport={downloadingPdfReport}
               billingError={billingErrorMsg}
-              onSelectPlanForCheckout={(pid) => {
+                            onSelectPlanForCheckout={(pid) => {
                 setBillingErrorMsg(null);
-                setPendingReportAfterCheckout(
+                localStorage.setItem(
+                  'nakshatra_pending_report',
                   pid === 'yearly' ? 'yearly' : pid === 'monthly' ? '30day' : 'kundli'
                 );
-                setCheckoutPlanId(pid);
+                const payPlan = pid === 'one_time' ? 'pdf' : pid;
+                window.location.href = '/pay?plan=' + payPlan;
               }}
               onRequestPdfDownload={handleRequestPdfDownload}
             />
