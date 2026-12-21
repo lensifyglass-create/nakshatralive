@@ -169,7 +169,7 @@ h1.hero .w{background:none;...webkit-background-clip:initial;color:#fff}
 .arr{font-size:26px;color:#f5d67b}
 .tile.big .arr{color:#2a1a02;font-size:34px}
 .tile:active{transform:scale(.98)}
-h2{color:#FFD700;font-size:23px;margin-top:6px}
+h1{color:#FFD700;text-align:center}h2{color:#FFD700;font-size:23px;margin-top:6px}
 p{font-size:17px}
 .card{background:linear-gradient(160deg,rgba(18,28,66,.85),rgba(7,12,30,.92));border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
