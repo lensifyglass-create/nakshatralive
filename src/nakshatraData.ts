@@ -28,7 +28,7 @@ export type VoiceGender = 'female' | 'male';
 export type AudioEngineMode = 'webspeech' | 'gemini';
 export type MatchContextType = 'Romantic' | 'Co-Founder' | 'Friendship' | 'Property';
 export type ReminderTime = '07:00' | '08:00' | '09:00';
-export type PlanId = 'free' | 'one_time' | 'monthly' | 'yearly';
+export type PlanId = 'free' | 'monthly' | 'yearly' | 'lifetime';
 export type PdfReportType = 'kundli' | '30day' | '365day' | 'yearly';
 export type PaymentMethodId = 'payu_upi' | 'payu_card' | 'payu_nb' | 'payu';
 
@@ -58,6 +58,15 @@ export interface UserEntitlement {
   expiresAt?: string | null;
   oneTimeDownloadsUsed: number;
   verifiedAt: string;
+}
+
+export interface SignedWorkerEntitlement {
+  uid: string;
+  planId: Exclude<PlanId, 'free'>;
+  txnid: string;
+  amountInr: number;
+  expiresAt: string | null;
+  issuedAt: string;
 }
 
 export interface NakshatraInfo {

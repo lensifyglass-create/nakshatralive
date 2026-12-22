@@ -70,54 +70,9 @@ export const PLAN_CATALOG: Record<PlanId, PlanDefinition> = {
       Hinglish: 'Current Free Plan',
     },
   },
-  one_time: {
-    id: 'one_time',
-    priceInr: 29,
-    durationDays: null,
-    name: {
-      English: 'One-Time Kundli PDF',
-      Hindi: 'वन-टाइम कुंडली PDF',
-      Hinglish: 'One-Time Kundli PDF',
-    },
-    priceBadge: {
-      English: '₹29 · Single Download',
-      Hindi: '₹29 · 1 बार डाउनलोड',
-      Hinglish: '₹29 · 1 Time Download',
-    },
-    subtitle: {
-      English: 'Personal Nakshatra Kundli + Full Life Summary PDF',
-      Hindi: 'व्यक्तिगत नक्षत्र कुंडली + संपूर्ण जीवन सारांश PDF',
-      Hinglish: 'Personal Nakshatra Kundli + Full Life Summary PDF',
-    },
-    features: {
-      English: [
-        '1 Complete Unicode PDF Download',
-        'Full Birth Details + Lahiri Ayanamsa Table',
-        '1,300-Word 8-Section Life Summary',
-        'Instant Download + Email & WhatsApp Link',
-      ],
-      Hindi: [
-        '1 संपूर्ण यूनिकोड PDF डाउनलोड',
-        'जन्म विवरण + लहरी अयनांश तालिका',
-        '1,300 शब्दों का 8-खंड जीवन सारांश',
-        'तुरंत डाउनलोड + ईमेल व व्हाट्सएप लिंक',
-      ],
-      Hinglish: [
-        '1 Complete Unicode PDF Download',
-        'Full Birth Details + Lahiri Ayanamsa Table',
-        '1,300-Word 8-Section Life Summary',
-        'Instant Download + Email & WhatsApp Link',
-      ],
-    },
-    ctaLabel: {
-      English: 'Unlock PDF for ₹29',
-      Hindi: '₹29 में PDF अनलॉक करें',
-      Hinglish: '₹29 mein PDF Unlock Karo',
-    },
-  },
   monthly: {
     id: 'monthly',
-    priceInr: 99,
+    priceInr: 29,
     durationDays: 30,
     name: {
       English: 'Monthly Pro',
@@ -125,9 +80,9 @@ export const PLAN_CATALOG: Record<PlanId, PlanDefinition> = {
       Hinglish: 'Monthly Pro',
     },
     priceBadge: {
-      English: '₹99 / month',
-      Hindi: '₹99 / माह',
-      Hinglish: '₹99 / month',
+      English: '₹29 / month',
+      Hindi: '₹29 / माह',
+      Hinglish: '₹29 / month',
     },
     subtitle: {
       English: 'Unlimited PDFs + 30-Day Day-Wise Forecast Report',
@@ -155,14 +110,14 @@ export const PLAN_CATALOG: Record<PlanId, PlanDefinition> = {
       ],
     },
     ctaLabel: {
-      English: 'Start Monthly Pro · ₹99',
-      Hindi: 'मंथली प्रो लें · ₹99',
-      Hinglish: 'Monthly Pro Lo · ₹99',
+      English: 'Start Monthly Pro · ₹29',
+      Hindi: 'मंथली प्रो लें · ₹29',
+      Hinglish: 'Monthly Pro Lo · ₹29',
     },
   },
   yearly: {
     id: 'yearly',
-    priceInr: 299,
+    priceInr: 99,
     durationDays: 365,
     popular: true,
     name: {
@@ -171,9 +126,9 @@ export const PLAN_CATALOG: Record<PlanId, PlanDefinition> = {
       Hinglish: 'Yearly Pro',
     },
     priceBadge: {
-      English: '₹299 / year',
-      Hindi: '₹299 / वर्ष',
-      Hinglish: '₹299 / year',
+      English: '₹99 / year',
+      Hindi: '₹99 / वर्ष',
+      Hinglish: '₹99 / year',
     },
     subtitle: {
       English: 'Full 365-Day Calendar + 12-Month Yearly Forecast PDF',
@@ -201,9 +156,54 @@ export const PLAN_CATALOG: Record<PlanId, PlanDefinition> = {
       ],
     },
     ctaLabel: {
-      English: 'Get Yearly Pro · ₹299',
-      Hindi: 'वार्षिक प्रो लें · ₹299',
-      Hinglish: 'Yearly Pro Lo · ₹299',
+      English: 'Get Yearly Pro · ₹99',
+      Hindi: 'वार्षिक प्रो लें · ₹99',
+      Hinglish: 'Yearly Pro Lo · ₹99',
+    },
+  },
+  lifetime: {
+    id: 'lifetime',
+    priceInr: 299,
+    durationDays: null,
+    name: {
+      English: 'Lifetime Pro',
+      Hindi: 'लाइफटाइम प्रो प्लान',
+      Hinglish: 'Lifetime Pro',
+    },
+    priceBadge: {
+      English: '₹299 · Lifetime',
+      Hindi: '₹299 · हमेशा के लिए',
+      Hinglish: '₹299 · Lifetime',
+    },
+    subtitle: {
+      English: 'Unlimited access to every report, forever',
+      Hindi: 'हर रिपोर्ट का असीमित उपयोग, हमेशा के लिए',
+      Hinglish: 'Har report ka unlimited access, hamesha',
+    },
+    features: {
+      English: [
+        'Unlimited Kundli + 30-Day + 365-Day + Yearly PDFs',
+        'Full 365-Day Tara & Gold Energy Forecast Table',
+        '12-Month Best Dates & Careful Dates Guide',
+        'Lifetime access with no renewal',
+      ],
+      Hindi: [
+        'कुंडली + 30-दिन + 365-दिन + वार्षिक PDF असीमित',
+        'पूरे 365 दिनों की Tara और स्वर्ण ऊर्जा तालिका',
+        '12 महीनों की शुभ व सावधान तिथियां',
+        'बिना नवीनीकरण हमेशा के लिए उपयोग',
+      ],
+      Hinglish: [
+        'Unlimited Kundli + 30-Day + 365-Day + Yearly PDFs',
+        'Full 365-Day Tara & Gold Energy Table',
+        '12-Month Best Dates & Careful Dates Guide',
+        'Lifetime access, no renewal needed',
+      ],
+    },
+    ctaLabel: {
+      English: 'Get Lifetime Pro · ₹299',
+      Hindi: 'लाइफटाइम प्रो लें · ₹299',
+      Hinglish: 'Lifetime Pro Lo · ₹299',
     },
   },
 };
@@ -212,9 +212,8 @@ export function canPlanDownloadReport(
   planId: PlanId,
   status: 'active' | 'expired',
   reportType: PdfReportType,
-  oneTimeDownloadsUsed = 0,
   expiresAt?: string | null
-): { allowed: boolean; reason: 'free' | 'one_time_exhausted' | 'upgrade_needed' | 'expired' | 'ok' } {
+): { allowed: boolean; reason: 'free' | 'upgrade_needed' | 'expired' | 'ok' } {
   if (planId === 'free' || status !== 'active') {
     return { allowed: false, reason: 'free' };
   }
@@ -224,22 +223,14 @@ export function canPlanDownloadReport(
       return { allowed: false, reason: 'expired' };
     }
   }
-  if (planId === 'one_time') {
-    if (reportType !== 'kundli') {
-      return { allowed: false, reason: 'upgrade_needed' };
-    }
-    if (oneTimeDownloadsUsed >= 1) {
-      return { allowed: false, reason: 'one_time_exhausted' };
-    }
-    return { allowed: true, reason: 'ok' };
-  }
   if (planId === 'monthly') {
     if (reportType === '365day' || reportType === 'yearly') {
       return { allowed: false, reason: 'upgrade_needed' };
     }
     return { allowed: true, reason: 'ok' };
   }
-  // yearly
+
+  // Yearly and lifetime plans include every report.
   return { allowed: true, reason: 'ok' };
 }
 

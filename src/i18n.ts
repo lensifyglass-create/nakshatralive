@@ -393,7 +393,6 @@ export interface Translations {
     reportYearlyDesc: string;
     downloadPdfBtn: string;
     downloadingPdfBtn: string;
-    alreadyDownloadedBadge: string;
     upgradeToUnlockBtn: string;
     lockedBadge: string;
     unlockedBadge: string;
@@ -424,7 +423,6 @@ export interface Translations {
     retryPayBtn: string;
     closeBtn: string;
     wordCountNote: string;
-    oneTimeExhaustedMsg: string;
     signInRequiredForBilling: string;
     useTestCardTitle: string;
     useTestCardBtn: string;
@@ -876,7 +874,6 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       reportYearlyDesc: 'Month-by-month best Sampat/Atimitra dates, low-risk dates, and average Gold Energy breakdown.',
       downloadPdfBtn: 'Download PDF',
       downloadingPdfBtn: 'Generating PDF...',
-      alreadyDownloadedBadge: 'Already Downloaded (1/1 Used)',
       upgradeToUnlockBtn: 'Unlock with Plan',
       lockedBadge: 'PAID PDF',
       unlockedBadge: 'UNLOCKED',
@@ -907,7 +904,6 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       retryPayBtn: 'Retry Payment',
       closeBtn: 'Close',
       wordCountNote: '1,300+ words · Full Unicode Devanagari & English',
-      oneTimeExhaustedMsg: 'Your 1-time Kundli PDF download has already been used. Upgrade to Monthly Pro or Yearly Pro for unlimited PDFs.',
       signInRequiredForBilling: 'Please sign in with Google or Email to unlock verified cloud PDF downloads and subscription sync.',
       useTestCardTitle: 'Use Test Card',
       useTestCardBtn: 'Use Test Card',
@@ -1357,7 +1353,6 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       reportYearlyDesc: 'माह-दर-माह शुभ संपत व अतिमित्र तिथियां, सावधानी की तिथियां और औसत स्वर्ण ऊर्जा।',
       downloadPdfBtn: 'PDF डाउनलोड करें',
       downloadingPdfBtn: 'PDF तैयार हो रहा है...',
-      alreadyDownloadedBadge: 'पहले ही डाउनलोड हो चुका (1/1 उपयोग)',
       upgradeToUnlockBtn: 'प्लान से अनलॉक करें',
       lockedBadge: 'पेड PDF',
       unlockedBadge: 'अनलॉक',
@@ -1388,7 +1383,6 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       retryPayBtn: 'पुनः भुगतान करें',
       closeBtn: 'बंद करें',
       wordCountNote: '1,300+ शब्द · शुद्ध हिन्दी देवनागरी और अंग्रेज़ी PDF',
-      oneTimeExhaustedMsg: 'आपका 1-बार का कुंडली PDF डाउनलोड उपयोग हो चुका है। असीमित PDF के लिए मंथली या वार्षिक प्रो चुनें।',
       signInRequiredForBilling: 'सत्यापित क्लाउड PDF और सदस्यता सहेजने के लिए कृपया गूगल या ईमेल से साइन-इन करें।',
       useTestCardTitle: 'Use Test Card (टेस्ट कार्ड विवरण)',
       useTestCardBtn: 'Use Test Card',
@@ -1838,7 +1832,6 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       reportYearlyDesc: 'Har mahine ki best Sampat/Atimitra dates, careful dates aur average Gold Energy breakdown.',
       downloadPdfBtn: 'PDF Download Karo',
       downloadingPdfBtn: 'PDF Ban Raha Hai...',
-      alreadyDownloadedBadge: 'Already Downloaded (1/1 Used)',
       upgradeToUnlockBtn: 'Plan se Unlock Karo',
       lockedBadge: 'PAID PDF',
       unlockedBadge: 'UNLOCKED',
@@ -1869,7 +1862,6 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       retryPayBtn: 'Dobara Payment Karo',
       closeBtn: 'Band Karo',
       wordCountNote: '1,300+ words · Full Unicode Hindi & Hinglish PDF',
-      oneTimeExhaustedMsg: 'Tumhara 1-time Kundli PDF download use ho chuka hai. Unlimited PDFs ke liye Monthly ya Yearly Pro lo.',
       signInRequiredForBilling: 'Verified cloud PDF downloads aur subscription save karne ke liye Google ya Email se sign in karo.',
       useTestCardTitle: 'Use Test Card',
       useTestCardBtn: 'Use Test Card',

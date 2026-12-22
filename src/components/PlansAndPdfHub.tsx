@@ -61,9 +61,6 @@ export function PlansAndPdfHub({
 
   const effectivePlanId: PlanId = hasVerifiedEntitlement ? entitlement.planId : 'free';
   const activePlanDef = PLAN_CATALOG[effectivePlanId] || PLAN_CATALOG.free;
-  const oneTimeUsed = hasVerifiedEntitlement
-    ? entitlement.oneTimeDownloadsUsed ?? 0
-    : subscription.oneTimeDownloadsUsed ?? 0;
   const effectiveExpiresAt = hasVerifiedEntitlement ? entitlement.expiresAt : subscription.expiresAt;
 
   const formattedExpiry = effectiveExpiresAt
@@ -84,7 +81,7 @@ export function PlansAndPdfHub({
       type: 'kundli',
       title: b.reportKundliTitle,
       desc: b.reportKundliDesc,
-      minPlan: 'one_time',
+      minPlan: 'monthly',
     },
     {
       type: '30day',
@@ -106,7 +103,7 @@ export function PlansAndPdfHub({
     },
   ];
 
-  const planIds: PlanId[] = ['free', 'one_time', 'monthly', 'yearly'];
+  const planIds: PlanId[] = ['free', 'monthly', 'yearly', 'lifetime'];
 
   return (
     <div className="rounded-[20px] border border-[#D4AF37]/35 bg-[#0B1226]/88 backdrop-blur-xl p-6 sm:p-8 space-y-8 shadow-[0_0_48px_rgba(212,175,55,0.08)]">
@@ -132,8 +129,6 @@ export function PlansAndPdfHub({
           <div className="text-[11px] font-mono-tech text-[#F5F2EB]/70">
             {effectivePlanId === 'monthly' || effectivePlanId === 'yearly'
               ? `${b.expiresOnLabel}: ${formattedExpiry}`
-              : effectivePlanId === 'one_time'
-              ? `${oneTimeUsed}/1 · ${formattedExpiry}`
               : b.noExpiryLabel}
           </div>
         </div>
@@ -149,7 +144,7 @@ export function PlansAndPdfHub({
         </div>
       )}
 
-      {/* 4 Pricing Plan Cards */}
+      {/* Free tier plus the three paid plans */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {planIds.map((pid) => {
           const plan = PLAN_CATALOG[pid];
@@ -158,8 +153,6 @@ export function PlansAndPdfHub({
               ? effectivePlanId === 'free'
               : hasVerifiedEntitlement && effectivePlanId === pid;
           const isYearly = Boolean(plan.popular);
-          const isOneTimeExhausted = pid === 'one_time' && isCurrent && oneTimeUsed >= 1;
-
           return (
             <div
               key={pid}
@@ -216,16 +209,16 @@ export function PlansAndPdfHub({
                 <button
                   type="button"
                   onClick={() => onSelectPlanForCheckout(pid)}
-                  disabled={isCurrent && !isOneTimeExhausted}
+                  disabled={isCurrent}
                   className={`min-h-[44px] w-full px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    isCurrent && !isOneTimeExhausted
+                    isCurrent
                       ? 'border border-[#00E5FF]/50 bg-[#00E5FF]/15 text-[#00E5FF] cursor-default'
                       : isYearly
                       ? 'bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] shadow-[0_0_24px_rgba(255,215,0,0.3)] hover:brightness-110'
                       : 'border border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#FFD700] hover:bg-[#D4AF37]/25'
                   }`}
                 >
-                  {isCurrent && !isOneTimeExhausted ? b.currentPlanBadge : plan.ctaLabel[language]}
+                  {isCurrent ? b.currentPlanBadge : plan.ctaLabel[language]}
                 </button>
               )}
             </div>
@@ -253,13 +246,10 @@ export function PlansAndPdfHub({
                   effectivePlanId,
                   'active',
                   rc.type,
-                  oneTimeUsed,
                   effectiveExpiresAt
                 )
               : { allowed: false, reason: 'free' as const };
             const isBusy = downloadingReport === rc.type;
-            const isOneTimeUsedForThis = access.reason === 'one_time_exhausted';
-
             return (
               <div
                 key={rc.type}
@@ -275,10 +265,6 @@ export function PlansAndPdfHub({
                     {access.allowed ? (
                       <span className="px-2 py-0.5 rounded-md border border-[#00E5FF]/40 bg-[#00E5FF]/10 text-[#00E5FF] text-[10px] font-bold shrink-0">
                         {b.unlockedBadge}
-                      </span>
-                    ) : isOneTimeUsedForThis ? (
-                      <span className="px-2 py-0.5 rounded-md border border-amber-400/40 bg-amber-400/10 text-amber-300 text-[10px] font-bold shrink-0">
-                        {b.alreadyDownloadedBadge}
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded-md border border-white/15 bg-white/5 text-[#F5F2EB]/60 text-[10px] font-bold flex items-center gap-1 shrink-0">
@@ -330,8 +316,6 @@ interface PaywallModalProps {
   open: boolean;
   language: LanguageMode;
   requestedReport: PdfReportType;
-  currentPlanId: PlanId;
-  oneTimeUsed: number;
   onClose: () => void;
   onChoosePlan: (planId: Exclude<PlanId, 'free'>) => void;
 }
@@ -340,8 +324,6 @@ export function PaywallModal({
   open,
   language,
   requestedReport,
-  currentPlanId,
-  oneTimeUsed,
   onClose,
   onChoosePlan,
 }: PaywallModalProps) {
@@ -349,11 +331,9 @@ export function PaywallModal({
   const b = TRANSLATIONS[language].billing;
 
   const eligiblePlans: Exclude<PlanId, 'free'>[] =
-    requestedReport === 'kundli' && !(currentPlanId === 'one_time' && oneTimeUsed >= 1)
-      ? ['one_time', 'monthly', 'yearly']
-      : requestedReport === '30day' || requestedReport === 'kundli'
-      ? ['monthly', 'yearly']
-      : ['yearly'];
+    requestedReport === '30day' || requestedReport === 'kundli'
+      ? ['monthly', 'yearly', 'lifetime']
+      : ['yearly', 'lifetime'];
 
   return (
     <div className="fixed inset-0 z-50 bg-[#050A1F]/82 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
@@ -366,9 +346,7 @@ export function PaywallModal({
             </div>
             <h2 className="font-display text-2xl font-bold text-[#F5F2EB]">{b.paywallTitle}</h2>
             <p className="text-xs sm:text-sm text-[#F5F2EB]/70 leading-relaxed">
-              {currentPlanId === 'one_time' && oneTimeUsed >= 1 && requestedReport === 'kundli'
-                ? b.oneTimeExhaustedMsg
-                : b.paywallSubtitle}
+              {b.paywallSubtitle}
             </p>
           </div>
           <button

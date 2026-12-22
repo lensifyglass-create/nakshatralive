@@ -373,7 +373,7 @@
         },
         "planId": {
           "type": "string",
-          "enum": ["free", "one_time", "monthly", "yearly"],
+          "enum": ["free", "monthly", "yearly", "lifetime"],
           "description": "Activated plan identifier."
         },
         "txnid": {
@@ -409,7 +409,7 @@
         },
         "oneTimeDownloadsUsed": {
           "type": "integer",
-          "description": "Number of single-download PDFs consumed for one_time plan."
+          "description": "Legacy download counter retained during migration."
         },
         "verifiedAt": {
           "type": "string",

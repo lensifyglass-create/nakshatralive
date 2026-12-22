@@ -3,6 +3,444 @@ const GEMINI_API_URL =
 const BUSY = 'गुरु जी अभी व्यस्त हैं, थोड़ी देर बाद पूछें';
 const SITE = 'https://nakshatralive.com';
 
+const PLANS: Record<string, { amount: number; durationDays: number | null }> = {
+  monthly: { amount: 29, durationDays: 30 },
+  yearly: { amount: 99, durationDays: 365 },
+  lifetime: { amount: 299, durationDays: null },
+};
+
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlDecode(value: string): Uint8Array {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+}
+
+async function hmacHex(secret: string, payload: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return base64UrlEncode(new Uint8Array(signature));
+}
+
+async function safeEqual(a: string, b: string): Promise<boolean> {
+  if (!a || !b || a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
+async function verifyFirebaseIdToken(request: Request, env: any): Promise<{ uid: string } | null> {
+  const authorization = request.headers.get('authorization') || '';
+  if (!authorization.startsWith('Bearer ')) return null;
+  const idToken = authorization.slice('Bearer '.length).trim();
+  if (!idToken) return null;
+
+  const apiKey =
+    String(env.FIREBASE_API_KEY || '').trim() ||
+    'AIzaSyCrJ2kzZ0iKgQJIeL-UVceP40xTBsl1JeY';
+  const lookup = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    }
+  );
+  if (!lookup.ok) return null;
+  const data: any = await lookup.json();
+  const uid = String(data.users?.[0]?.localId || '').trim();
+  return uid ? { uid } : null;
+}
+
+async function signCheckoutState(
+  secret: string,
+  uid: string,
+  planId: string,
+  txnid: string,
+  amount: number,
+  expiresAt: number
+): Promise<string> {
+  const canonical = `checkout|${uid}|${planId}|${txnid}|${amount}|${expiresAt}`;
+  return hmacHex(secret, canonical);
+}
+
+async function createCheckoutToken(
+  secret: string,
+  state: { uid: string; planId: string; txnid: string; amountInr: number; expiresAt: number }
+): Promise<string> {
+  const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(state)));
+  const signature = await signCheckoutState(
+    secret,
+    state.uid,
+    state.planId,
+    state.txnid,
+    state.amountInr,
+    state.expiresAt
+  );
+  return `${encoded}.${signature}`;
+}
+
+async function verifyCheckoutToken(
+  secret: string,
+  token: string
+): Promise<
+  | { ok: true; state: { uid: string; planId: string; txnid: string; amountInr: number; expiresAt: number } }
+  | { ok: false }
+> {
+  const [encoded, suppliedSignature, extra] = token.split('.');
+  if (!encoded || !suppliedSignature || extra !== undefined) return { ok: false };
+  try {
+    const state = JSON.parse(new TextDecoder().decode(base64UrlDecode(encoded))) as {
+      uid?: unknown;
+      planId?: unknown;
+      txnid?: unknown;
+      amountInr?: unknown;
+      expiresAt?: unknown;
+    };
+    if (
+      typeof state.uid !== 'string' ||
+      typeof state.planId !== 'string' ||
+      typeof state.txnid !== 'string' ||
+      typeof state.amountInr !== 'number' ||
+      typeof state.expiresAt !== 'number'
+    ) {
+      return { ok: false };
+    }
+    const expectedSignature = await signCheckoutState(
+      secret,
+      state.uid,
+      state.planId,
+      state.txnid,
+      state.amountInr,
+      state.expiresAt
+    );
+    if (!(await safeEqual(expectedSignature, suppliedSignature))) return { ok: false };
+    if (Date.now() >= state.expiresAt) return { ok: false };
+    return {
+      ok: true,
+      state: {
+        uid: state.uid,
+        planId: state.planId,
+        txnid: state.txnid,
+        amountInr: state.amountInr,
+        expiresAt: state.expiresAt,
+      },
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
+async function signEntitlement(
+  secret: string,
+  uid: string,
+  planId: string,
+  txnid: string,
+  amount: number,
+  entitlementExpiresAt: string | null,
+  issuedAt: string
+): Promise<string> {
+  const canonical = `entitlement|${uid}|${planId}|${txnid}|${amount}|${entitlementExpiresAt || ''}|${issuedAt}`;
+  return hmacHex(secret, canonical);
+}
+
+function base64Hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifySignedEntitlement(
+  secret: string,
+  uid: string,
+  entitlement: any,
+  signature: string
+): Promise<
+  | { ok: true; entitlement: { uid: string; planId: string; txnid: string; amountInr: number; expiresAt: string | null; issuedAt: string } }
+  | { ok: false; errorCode: string; status: number }
+> {
+  if (!entitlement || typeof entitlement !== 'object') {
+    return { ok: false, errorCode: 'ENTITLEMENT_INVALID', status: 401 };
+  }
+  const entitlementUid = String(entitlement.uid || '');
+  const planId = String(entitlement.planId || '');
+  const txnid = String(entitlement.txnid || '');
+  const amount = Number(entitlement.amountInr);
+  const expiresAt = entitlement.expiresAt ? String(entitlement.expiresAt) : null;
+  const issuedAt = String(entitlement.issuedAt || '');
+  const issuedAtMs = Date.parse(issuedAt);
+  const expectedExpiryMs =
+    PLANS[planId]?.durationDays === null
+      ? null
+      : Number.isFinite(issuedAtMs)
+        ? issuedAtMs + (PLANS[planId]?.durationDays || 0) * 86400000
+        : NaN;
+  if (
+    entitlementUid !== uid ||
+    !PLANS[planId] ||
+    !txnid ||
+    amount !== PLANS[planId].amount ||
+    !Number.isFinite(issuedAtMs) ||
+    (PLANS[planId].durationDays === null
+      ? expiresAt !== null
+      : !expiresAt || Date.parse(expiresAt) !== expectedExpiryMs)
+  ) {
+    return { ok: false, errorCode: 'ENTITLEMENT_INVALID', status: 401 };
+  }
+  if (expiresAt && Date.now() >= Date.parse(expiresAt)) {
+    return { ok: false, errorCode: 'PLAN_EXPIRED', status: 402 };
+  }
+  const expected = await signEntitlement(
+    secret,
+    entitlementUid,
+    planId,
+    txnid,
+    amount,
+    expiresAt,
+    issuedAt
+  );
+  if (!(await safeEqual(expected, signature))) {
+    return { ok: false, errorCode: 'ENTITLEMENT_SIGNATURE_INVALID', status: 401 };
+  }
+  return {
+    ok: true,
+    entitlement: { uid: entitlementUid, planId, txnid, amountInr: amount, expiresAt, issuedAt },
+  };
+}
+
+async function verifyPayuCallback(
+  env: any,
+  body: Record<string, unknown>
+): Promise<
+  | {
+      ok: true;
+      entitlement: {
+        uid: string;
+        planId: string;
+        txnid: string;
+        amountInr: number;
+        expiresAt: string | null;
+        issuedAt: string;
+      };
+      signature: string;
+    }
+  | { ok: false; errorCode: string }
+> {
+  const secret = String(env.ENTITLEMENT_HMAC_SECRET || '').trim();
+  const planId = String(body.planId || body.plan || '');
+  const uid = String(body.uid || '');
+  const txnid = String(body.txnid || '');
+  const amountText = String(body.amount || '');
+  const orderToken = String(body.orderToken || '');
+  const status = String(body.status || '');
+  const hash = String(body.hash || '');
+  const key = String(body.key || '');
+  const email = String(body.email || '');
+  const firstname = String(body.firstname || '');
+  const productinfo = String(body.productinfo || '');
+  const plan = PLANS[planId];
+  const payuKey = String(env.PAYU_KEY || env.PAYU_MERCHANT_KEY || '').trim();
+  const payuSalt = String(env.PAYU_SALT || env.PAYU_MERCHANT_SALT || '').trim();
+
+  if (!secret) return { ok: false, errorCode: 'ENTITLEMENT_SECRET_MISSING' };
+  if (
+    !plan ||
+    !uid ||
+    !txnid ||
+    status.toLowerCase() !== 'success' ||
+    amountText !== plan.amount.toFixed(2) ||
+    !orderToken ||
+    !payuKey ||
+    key !== payuKey ||
+    !payuSalt
+  ) {
+    return { ok: false, errorCode: 'PAYU_CALLBACK_MISMATCH' };
+  }
+
+  const checkout = await verifyCheckoutToken(secret, orderToken);
+  if (!checkout.ok) return { ok: false, errorCode: 'CHECKOUT_STATE_INVALID_OR_EXPIRED' };
+  if (
+    checkout.state.uid !== uid ||
+    checkout.state.planId !== planId ||
+    checkout.state.txnid !== txnid ||
+    checkout.state.amountInr !== plan.amount
+  ) {
+    return { ok: false, errorCode: 'CHECKOUT_STATE_MISMATCH' };
+  }
+
+  const reversePayload =
+    `${payuSalt}|${status}||||||||${orderToken}|${uid}|${planId}|${email}|${firstname}|${productinfo}|${amountText}|${txnid}|${key}`;
+  const reverseDigest = await crypto.subtle.digest(
+    'SHA-512',
+    new TextEncoder().encode(reversePayload)
+  );
+  const expectedHash = base64Hex(new Uint8Array(reverseDigest));
+  if (!(await safeEqual(expectedHash, hash.toLowerCase()))) {
+    return { ok: false, errorCode: 'PAYU_HASH_MISMATCH' };
+  }
+
+  const issuedAtMs = Date.now();
+  const issuedAt = new Date(issuedAtMs).toISOString();
+  const expiresAt = plan.durationDays
+    ? new Date(issuedAtMs + plan.durationDays * 86400000).toISOString()
+    : null;
+  const signature = await signEntitlement(
+    secret,
+    uid,
+    planId,
+    txnid,
+    plan.amount,
+    expiresAt,
+    issuedAt
+  );
+  return {
+    ok: true,
+    entitlement: { uid, planId, txnid, amountInr: plan.amount, expiresAt, issuedAt },
+    signature,
+  };
+}
+
+async function verifyHistoricalPayuTransaction(
+  env: any,
+  txnid: string
+): Promise<
+  | { ok: true; amount: number; purchasedAtMs: number }
+  | { ok: false; errorCode: 'HISTORICAL_VERIFICATION_FAILED' | 'HISTORICAL_VERIFICATION_NOT_CONFIGURED' }
+> {
+  const clientId = String(env.PAYU_CLIENT_ID || '').trim();
+  const clientSecret = String(env.PAYU_CLIENT_SECRET || '').trim();
+  if (!clientId || !clientSecret) {
+    return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_NOT_CONFIGURED' };
+  }
+
+  const envName = String(env.PAYU_ENV || 'PROD').trim().toUpperCase();
+  const prod = envName === 'PROD' || envName === 'LIVE';
+  const tokenUrl = prod
+    ? 'https://accounts.payu.in/oauth/token'
+    : 'https://uat-accounts.payu.in/oauth/token';
+  const verifyUrl = prod
+    ? 'https://api.payu.in/partner/payment-link/verifyPayment'
+    : 'https://test-partnerapilayer.payu.in/apilayer/partner/payment-link/verifyPayment';
+
+  try {
+    const tokenResponse = await fetch(tokenUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: clientId,
+        client_secret: clientSecret,
+      }).toString(),
+    });
+    if (!tokenResponse.ok) {
+      return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_FAILED' };
+    }
+    const tokenData: any = await tokenResponse.json();
+    const accessToken = String(tokenData.access_token || '');
+    if (!accessToken) return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_FAILED' };
+
+    const verifyResponse = await fetch(verifyUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ invoiceNumber: txnid }),
+    });
+    if (!verifyResponse.ok) {
+      return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_FAILED' };
+    }
+    const data: any = await verifyResponse.json();
+    const rawAmount =
+      data?.amount ??
+      data?.amt ??
+      data?.totalAmount ??
+      data?.subAmount ??
+      data?.transaction_details?.[txnid]?.amount ??
+      data?.transaction_details?.[Object.keys(data.transaction_details || {})[0]]?.amount;
+    const rawStatus =
+      data?.status ??
+      data?.txnStatus ??
+      data?.transactionStatus ??
+      data?.paymentStatus ??
+      data?.transaction_details?.[txnid]?.status ??
+      data?.transaction_details?.[Object.keys(data.transaction_details || {})[0]]?.status;
+    const rawDate =
+      data?.addedon ??
+      data?.createdAt ??
+      data?.transactionDate ??
+      data?.transaction_details?.[txnid]?.addedon ??
+      data?.transaction_details?.[Object.keys(data.transaction_details || {})[0]]?.addedon;
+
+    const status = String(rawStatus || '').trim().toLowerCase();
+    const amount = Number(rawAmount);
+    if (!['success', 'paid', 'captured'].includes(status) || amount !== 29) {
+      return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_FAILED' };
+    }
+
+    let purchasedAtMs = Date.parse(String(rawDate || ''));
+    if (Number.isNaN(purchasedAtMs) && /^\d{10,13}$/.test(String(rawDate || ''))) {
+      const numeric = Number(rawDate);
+      purchasedAtMs = numeric < 100000000000 ? numeric * 1000 : numeric;
+    }
+    if (Number.isNaN(purchasedAtMs)) {
+      return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_FAILED' };
+    }
+    return { ok: true, amount, purchasedAtMs };
+  } catch {
+    return { ok: false, errorCode: 'HISTORICAL_VERIFICATION_FAILED' };
+  }
+}
+
+function generateSimplePdf(title: string, lines: string[]): Uint8Array {
+  const encoder = new TextEncoder();
+  const clean = (value: string) =>
+    value
+      .replace(/[^\x20-\x7E]/g, '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
+
+  let stream = 'BT\n/F1 16 Tf\n50 800 Td\n';
+  stream += `(${clean(title)}) Tj\n`;
+  stream += '/F1 11 Tf\n0 -28 Td\n';
+  for (const line of lines) stream += `(${clean(line)}) Tj\n0 -18 Td\n`;
+  stream += 'ET';
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  const addObject = (id: number, body: string) => {
+    offsets[id] = encoder.encode(pdf).length;
+    pdf += `${id} 0 obj\n${body}\nendobj\n`;
+  };
+  addObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  addObject(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  addObject(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>');
+  addObject(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  addObject(5, `<< /Length ${encoder.encode(stream).length} >>\nstream\n${stream}\nendstream`);
+
+  const xrefOffset = encoder.encode(pdf).length;
+  pdf += 'xref\n';
+  pdf += '0 6\n';
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  return encoder.encode(pdf);
+}
+
 const PERSONAS: Record<string, { name: string; age: number; prompt: string; temperature: number }> = {
   rohit: { name: 'गुरु रोहित जी', age: 32, temperature: 0.95, prompt: 'Tumhara andaaz dost jaisa hai. Chhoti, tez, seedhi baat. Career, paisa aur aaj kya karna hai, is par sabse zyada zor do. Pehli line me seedha jawab do. Upay practical action wala do. Buzurgon wali bhasha mat use karo.' },
   sanjay: { name: 'गुरु संजय जी', age: 48, temperature: 0.8, prompt: 'Tumhara andaaz shant aur balanced hai. Nakshatra aur aaj ke din ki energy par zor do. Pehle aaj ki sthiti samjhao, phir jawab do. Upay mantra, din ya rang se juda do.' },
@@ -591,8 +1029,161 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 const pub = url.searchParams.has('app') ? null : publicPage(path);
     if (pub) return pub;
+
+    if (path === '/api/entitlements/start-checkout' && request.method === 'POST') {
+      const caller = await verifyFirebaseIdToken(request, env);
+      if (!caller) return json({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
+      const secret = String(env.ENTITLEMENT_HMAC_SECRET || '').trim();
+      if (!secret) return json({ ok: false, errorCode: 'ENTITLEMENT_SECRET_MISSING' }, 503);
+
+      const body: any = await request.json().catch(() => null);
+      const planId = String(body?.planId || '');
+      const plan = PLANS[planId];
+      if (!plan) return json({ ok: false, errorCode: 'INVALID_PLAN' }, 400);
+
+      const txnid = `NL${Date.now().toString(36).toUpperCase()}${crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`;
+      const stateExpiresAt = Date.now() + 30 * 60 * 1000;
+      const orderToken = await createCheckoutToken(secret, {
+        uid: caller.uid,
+        planId,
+        txnid,
+        amountInr: plan.amount,
+        expiresAt: stateExpiresAt,
+      });
+
+      return json({
+        ok: true,
+        uid: caller.uid,
+        planId,
+        txnid,
+        orderToken,
+        amountInr: plan.amount,
+        stateExpiresAt,
+      });
+    }
+
+    if (path === '/api/entitlements/verify' && request.method === 'POST') {
+      const caller = await verifyFirebaseIdToken(request, env);
+      if (!caller) return json({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
+      const secret = String(env.ENTITLEMENT_HMAC_SECRET || '').trim();
+      if (!secret) return json({ ok: false, errorCode: 'ENTITLEMENT_SECRET_MISSING' }, 503);
+
+      const body: any = await request.json().catch(() => null);
+      const entitlement = body?.entitlement;
+      const signature = String(body?.signature || '');
+      if (!entitlement || typeof entitlement !== 'object') {
+        return json({ ok: false, errorCode: 'ENTITLEMENT_INVALID' }, 401);
+      }
+
+      const verified = await verifySignedEntitlement(secret, caller.uid, entitlement, signature);
+      return verified.ok
+        ? json({ ok: true, entitlement: verified.entitlement, signature })
+        : json({ ok: false, errorCode: verified.errorCode }, verified.status);
+    }
+
+    if (path === '/api/entitlements/callback' && request.method === 'POST') {
+      const body: any = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object') {
+        return json({ ok: false, errorCode: 'PAYU_CALLBACK_INVALID' }, 400);
+      }
+      const verified = await verifyPayuCallback(env, body);
+      return verified.ok
+        ? json(verified)
+        : json(verified, verified.errorCode.includes('MISSING') ? 503 : 402);
+    }
+
+    if (path === '/api/entitlements/legacy-migrate' && request.method === 'POST') {
+      const caller = await verifyFirebaseIdToken(request, env);
+      if (!caller) return json({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
+      const secret = String(env.ENTITLEMENT_HMAC_SECRET || '').trim();
+      if (!secret) return json({ ok: false, errorCode: 'ENTITLEMENT_SECRET_MISSING' }, 503);
+
+      const clientId = String(env.PAYU_CLIENT_ID || '').trim();
+      const clientSecret = String(env.PAYU_CLIENT_SECRET || '').trim();
+      if (!clientId || !clientSecret) {
+        return json({ ok: false, errorCode: 'HISTORICAL_VERIFICATION_NOT_CONFIGURED' }, 503);
+      }
+
+      const body: any = await request.json().catch(() => null);
+      const txnid = String(body?.txnid || '').trim();
+      if (!txnid) return json({ ok: false, errorCode: 'TXNID_REQUIRED' }, 400);
+
+      const historical = await verifyHistoricalPayuTransaction(env, txnid);
+      if (!historical.ok) {
+        return json({ ok: false, errorCode: historical.errorCode }, 402);
+      }
+      if (historical.amount !== 29) {
+        return json({ ok: false, errorCode: 'LEGACY_AMOUNT_MISMATCH' }, 402);
+      }
+
+      const issuedAt = new Date(historical.purchasedAtMs).toISOString();
+      const expiresAt = new Date(historical.purchasedAtMs + 30 * 86400000).toISOString();
+      const signature = await signEntitlement(
+        secret,
+        caller.uid,
+        'monthly',
+        txnid,
+        29,
+        expiresAt,
+        issuedAt
+      );
+      return json({
+        ok: true,
+        entitlement: {
+          uid: caller.uid,
+          planId: 'monthly',
+          txnid,
+          amountInr: 29,
+          expiresAt,
+          issuedAt,
+        },
+        signature,
+      });
+    }
+
+    if (path === '/api/pdf/generate' && request.method === 'POST') {
+      const caller = await verifyFirebaseIdToken(request, env);
+      if (!caller) return json({ ok: false, errorCode: 'AUTH_REQUIRED' }, 401);
+      const secret = String(env.ENTITLEMENT_HMAC_SECRET || '').trim();
+      if (!secret) return json({ ok: false, errorCode: 'ENTITLEMENT_SECRET_MISSING' }, 503);
+      const body: any = await request.json().catch(() => null);
+      const entitlement = body?.entitlement;
+      const signature = String(body?.signature || '');
+      const result = await verifySignedEntitlement(secret, caller.uid, entitlement, signature);
+      if (!result.ok) return json({ ok: false, errorCode: result.errorCode }, result.status);
+
+      const planId = result.entitlement.planId;
+      const reportType = String(body?.reportType || 'kundli');
+      if (!['kundli', '30day', '365day', 'yearly'].includes(reportType)) {
+        return json({ ok: false, errorCode: 'INVALID_REPORT_TYPE' }, 400);
+      }
+      if (planId === 'monthly' && (reportType === '365day' || reportType === 'yearly')) {
+        return json({ ok: false, errorCode: 'UPGRADE_REQUIRED' }, 402);
+      }
+      const name = String(body?.name || '').replace(/[^\x20-\x7E]/g, '').slice(0, 80) || 'Seeker';
+      const dob = String(body?.dob || '').replace(/[^\x20-\x7E]/g, '').slice(0, 20);
+      const birthTime = String(body?.birthTime || '').replace(/[^\x20-\x7E]/g, '').slice(0, 20);
+      const birthPlace = String(body?.birthPlace || '').replace(/[^\x20-\x7E]/g, '').slice(0, 120);
+      if (name.toLowerCase() === 'seeker' || !dob || !birthTime || !birthPlace) {
+        return json({ ok: false, errorCode: 'PROFILE_REQUIRED' }, 400);
+      }
+      const pdf = generateSimplePdf(
+        `NakshatraLive ${reportType} Report`,
+        [`Name: ${name}`, `DOB: ${dob}`, `Birth Time: ${birthTime}`, `Birth Place: ${birthPlace}`, `Plan: ${planId}`, `Verified Transaction: ${result.entitlement.txnid}`]
+      );
+      const pdfBody = new ArrayBuffer(pdf.byteLength);
+      new Uint8Array(pdfBody).set(pdf);
+      return new Response(pdfBody, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="NakshatraLive-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${reportType}.pdf"`,
+        },
+      });
+    }
+
     if (path === '/pay' || path === '/payu/callback') {
-      const PLANS: any = { pdf: 29, monthly: 99, yearly: 299 };
+      const PLANS: Record<string, number> = { monthly: 29, yearly: 99, lifetime: 299 };
       const sha512 = async (s: string) => {
         const buf = await crypto.subtle.digest('SHA-512', new TextEncoder().encode(s));
         return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -605,21 +1196,26 @@ const pub = url.searchParams.has('app') ? null : publicPage(path);
         const plan = url.searchParams.get('plan') || '';
         const amount = PLANS[plan];
         if (!amount) return page('Galat plan', '<h2>Galat plan hai</h2><p><a style="color:#00e5ff" href="/">Wapas jao</a></p>');
-        const key = (env.PAYU_KEY || '').trim();
-        const salt = (env.PAYU_SALT || '').trim();
+        const uid = url.searchParams.get('uid') || '';
+        const txnid = url.searchParams.get('txnid') || '';
+        const orderToken = url.searchParams.get('orderToken') || '';
+        if (!uid || !txnid || !orderToken) {
+          return page('Secure checkout required', '<h2>App se secure checkout shuru karein</h2>');
+        }
+        const key = String(env.PAYU_KEY || env.PAYU_MERCHANT_KEY || '').trim();
+        const salt = String(env.PAYU_SALT || env.PAYU_MERCHANT_SALT || '').trim();
         if (!key || !salt) return page('Payment band hai', '<h2>Payment abhi band hai</h2>');
-        const txnid = 'NL' + Date.now();
         const amt = amount.toFixed(2);
         const productinfo = 'NakshatraLive ' + plan;
         const firstname = 'Guest';
         const email = 'guest@nakshatralive.com';
-        const hash = await sha512(`${key}|${txnid}|${amt}|${productinfo}|${firstname}|${email}|${plan}||||||||||${salt}`);
+        const hash = await sha512(`${key}|${txnid}|${amt}|${productinfo}|${firstname}|${email}|${plan}|${uid}|${orderToken}||||||||${salt}`);
         const f = (n: string, v: string) => `<input type="hidden" name="${n}" value="${v}">`;
         return page('PayU par ja rahe hain',
           `<h2>₹${amount} ka payment</h2><p>PayU khul raha hai, ruko...</p>
            <form id="p" method="post" action="https://secure.payu.in/_payment">
            ${f('key', key)}${f('txnid', txnid)}${f('amount', amt)}${f('productinfo', productinfo)}
-           ${f('firstname', firstname)}${f('email', email)}${f('phone', '9999999999')}${f('udf1', plan)}
+           ${f('firstname', firstname)}${f('email', email)}${f('phone', '9999999999')}${f('udf1', plan)}${f('udf2', uid)}${f('udf3', orderToken)}
            ${f('surl', 'https://nakshatralive.com/payu/callback')}${f('furl', 'https://nakshatralive.com/payu/callback')}
            ${f('hash', hash)}</form><script>document.getElementById('p').submit()</script>`);
       }
@@ -627,18 +1223,30 @@ const pub = url.searchParams.has('app') ? null : publicPage(path);
       const form = await request.formData().catch(() => null);
       const g = (n: string) => String(form?.get(n) || '');
       const plan = g('udf1');
-      const amount = PLANS[plan];
-      const salt = (env.PAYU_SALT || '').trim();
-      const expected = await sha512(`${salt}|${g('status')}||||||||||${plan}|${g('email')}|${g('firstname')}|${g('productinfo')}|${g('amount')}|${g('txnid')}|${g('key')}`);
-      const ok = g('status') === 'success' && amount && g('amount') === amount.toFixed(2)
-        && expected.toLowerCase() === g('hash').toLowerCase();
-      if (!ok) return page('Payment nahi hua',
+      const callback = await verifyPayuCallback(env, {
+        plan,
+        uid: g('udf2'),
+        orderToken: g('udf3'),
+        txnid: g('txnid'),
+        amount: g('amount'),
+        status: g('status'),
+        hash: g('hash'),
+        key: g('key'),
+        email: g('email'),
+        firstname: g('firstname'),
+        productinfo: g('productinfo'),
+      });
+      if (!callback.ok) return page('Payment nahi hua',
         '<h2>Payment nahi hua</h2><p>Paisa kata ho to bank se wapas aa jayega.</p><p><a style="color:#00e5ff" href="/">Wapas jao</a></p>');
-      return page('Payment ho gaya',
-        `<h2>Payment ho gaya ✓</h2><p>₹${amount} mil gaya.</p>
-         <script>localStorage.setItem('nakshatra_paid','1');
-         localStorage.setItem('nakshatra_paid_plan','${plan}');
-         setTimeout(()=>location.replace('/?paid=${plan}&app=1'),1500)</script>`);
+      const returnUrl = new URL(request.url);
+      returnUrl.pathname = '/';
+      returnUrl.search = new URLSearchParams({
+        app: '1',
+        legacy_payu_status: 'success',
+        entitlement: base64UrlEncode(new TextEncoder().encode(JSON.stringify(callback.entitlement))),
+        signature: callback.signature,
+      }).toString();
+      return Response.redirect(returnUrl.toString(), 303);
     }
     if (url.pathname !== '/.netlify/functions/saathi-chat') {
       return env.ASSETS.fetch(request);
