@@ -4373,14 +4373,12 @@ function NakshatraLiveApp() {
 }
 
 export default function App() {
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get('paid');
-    if (p) {
-      localStorage.setItem('nakshatra_paid', '1');
-      localStorage.setItem('nakshatra_paid_plan', p);
-      window.history.replaceState({}, '', window.location.pathname);
-    }
-  }, []);
+  const p = new URLSearchParams(window.location.search).get('paid');
+  if (p) {
+    localStorage.setItem('nakshatra_paid', '1');
+    localStorage.setItem('nakshatra_paid_plan', p);
+    window.history.replaceState({}, '', window.location.pathname);
+  }
 
   return (
     <AppErrorBoundary>
