@@ -36,6 +36,7 @@ import {
   auth,
   deleteAllUserDataFromFirestore,
   loadUserFromFirestore,
+  saveSignedEntitlementToFirestore,
   saveProgressToFirestore,
   saveUserBeadStatsToFirestore,
   saveUserPreferencesToFirestore,
@@ -77,6 +78,7 @@ import {
   type PlanId,
   type ReminderTime,
   type SavedMatchProfile,
+  type SignedWorkerEntitlement,
   type TabId,
   type TaraInfo,
   type UserEntitlement,
@@ -84,7 +86,10 @@ import {
   type UserSubscription,
 } from './nakshatraData';
 import { TRANSLATIONS } from './i18n';
-import { PLAN_CATALOG, canPlanDownloadReport } from './lifeSummaryEngine';
+import {
+  PLAN_CATALOG,
+  canPlanDownloadReport,
+} from './lifeSummaryEngine';
 import {
   NakshatraWheel,
   ProgressRing108,
@@ -100,7 +105,6 @@ import { PremiumAudioHeroCard } from './components/PremiumAudioHeroCard';
 import { DailyHoroscopeSection } from './components/DailyHoroscopeSection';
 import { buildIdeologyArticle, getIdeologyWeekInfo } from './ideologyEngine';
 import {
-  CheckoutModal,
   PaywallModal,
   PlansAndPdfHub,
 } from './components/PlansAndPdfHub';
@@ -228,6 +232,94 @@ class AppErrorBoundary extends React.Component<
 // MAIN APPLICATION
 // ============================================================================
 
+function getSignedWorkerEntitlement(entitlement: UserEntitlement): SignedWorkerEntitlement | null {
+  if (
+    entitlement.planId !== 'monthly' &&
+    entitlement.planId !== 'yearly' &&
+    entitlement.planId !== 'lifetime'
+  ) {
+    return null;
+  }
+  return {
+    uid: entitlement.userId,
+    planId: entitlement.planId,
+    txnid: entitlement.txnid,
+    amountInr: entitlement.paidAmountInr,
+    expiresAt: entitlement.expiresAt ?? null,
+    issuedAt: entitlement.verifiedAt,
+  };
+}
+
+async function verifyWorkerEntitlement(
+  user: FirebaseUser,
+  entitlement: SignedWorkerEntitlement,
+  signature: string
+): Promise<SignedWorkerEntitlement | null> {
+  const idToken = await user.getIdToken();
+  const response = await fetch('/api/entitlements/verify', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ entitlement, signature }),
+  });
+  const result = (await response.json().catch(() => null)) as {
+    ok?: boolean;
+    entitlement?: SignedWorkerEntitlement;
+  } | null;
+  if (!response.ok || !result?.ok || !result.entitlement) return null;
+  if (
+    result.entitlement.uid !== user.uid ||
+    result.entitlement.txnid !== entitlement.txnid ||
+    result.entitlement.planId !== entitlement.planId ||
+    result.entitlement.amountInr !== entitlement.amountInr ||
+    result.entitlement.expiresAt !== entitlement.expiresAt ||
+    result.entitlement.issuedAt !== entitlement.issuedAt
+  ) {
+    return null;
+  }
+  return result.entitlement;
+}
+
+function toFirestoreEntitlement(
+  entitlement: SignedWorkerEntitlement,
+  signature: string
+): UserEntitlement {
+  return {
+    userId: entitlement.uid,
+    kundliPDF: true,
+    paymentStatus: 'SUCCESS',
+    planId: entitlement.planId,
+    txnid: entitlement.txnid,
+    mihpayid: entitlement.txnid,
+    payuSaltVerified: true,
+    saltProof: signature,
+    paidAmountInr: entitlement.amountInr,
+    expiresAt: entitlement.expiresAt,
+    oneTimeDownloadsUsed: 0,
+    verifiedAt: entitlement.issuedAt,
+  };
+}
+
+function subscriptionFromEntitlement(entitlement: UserEntitlement): UserSubscription {
+  const isExpired = Boolean(
+    entitlement.expiresAt && Date.now() >= Date.parse(entitlement.expiresAt)
+  );
+  return {
+    planId: entitlement.planId,
+    status: isExpired ? 'expired' : 'active',
+    paidAmountInr: entitlement.paidAmountInr,
+    purchasedAt: entitlement.verifiedAt,
+    expiresAt: entitlement.expiresAt ?? null,
+    orderId: entitlement.txnid,
+    paymentId: entitlement.mihpayid,
+    paymentMethod: 'payu',
+    oneTimeDownloadsUsed: 0,
+    serverProof: entitlement.saltProof,
+  };
+}
+
 function NakshatraLiveApp() {
   const [authReady, setAuthReady] = useState<boolean>(() => !auth);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
@@ -321,8 +413,6 @@ function NakshatraLiveApp() {
   const [subscription, setSubscription] = useState<UserSubscription>(DEFAULT_SUBSCRIPTION);
   const [entitlement, setEntitlement] = useState<UserEntitlement | null>(null);
   const [paywallReportType, setPaywallReportType] = useState<PdfReportType | null>(null);
-  const [checkoutPlanId, setCheckoutPlanId] = useState<Exclude<PlanId, 'free'> | null>(null);
-  const [pendingReportAfterCheckout, setPendingReportAfterCheckout] = useState<PdfReportType>('kundli');
   const [downloadingPdfReport, setDownloadingPdfReport] = useState<PdfReportType | null>(null);
   const [billingErrorMsg, setBillingErrorMsg] = useState<string | null>(null);
   const [nameModalOpen, setNameModalOpen] = useState<boolean>(false);
@@ -330,32 +420,37 @@ function NakshatraLiveApp() {
   const [nameDraft, setNameDraft] = useState<string>('');
   const [nameModalError, setNameModalError] = useState<string | null>(null);
   const [savingNameForPdf, setSavingNameForPdf] = useState<boolean>(false);
-  const [pendingPayuReturn, setPendingPayuReturn] = useState<{
-    payuStatus: string;
-    payuReason: string;
-    payuDetail: string;
-    txnid: string;
-    mihpayid: string;
-    planId: PlanId | null;
-    method: string;
-    orderToken: string;
+  const [pendingLegacyPayuReturn, setPendingLegacyPayuReturn] = useState<{
+    entitlement: SignedWorkerEntitlement;
+    signature: string;
   } | null>(() => {
     if (typeof window === 'undefined') return null;
     const params = new URLSearchParams(window.location.search);
-    const payuStatus = params.get('payu_status');
-    if (!payuStatus) return null;
-    const parsed = {
-      payuStatus,
-      payuReason: params.get('payu_reason') || '',
-      payuDetail: params.get('payu_detail') || '',
-      txnid: params.get('txnid') || '',
-      mihpayid: params.get('mihpayid') || '',
-      planId: params.get('planId') as PlanId | null,
-      method: params.get('method') || 'payu',
-      orderToken: params.get('orderToken') || '',
-    };
-    window.history.replaceState({}, '', window.location.pathname);
-    return parsed;
+    if (!params.has('legacy_payu_status')) return null;
+    const encodedEntitlement = params.get('entitlement') || '';
+    const signature = params.get('signature') || '';
+    try {
+      const base64 = encodedEntitlement.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+      const parsed = JSON.parse(new TextDecoder().decode(bytes)) as SignedWorkerEntitlement;
+      if (
+        params.get('legacy_payu_status') !== 'success' ||
+        !signature ||
+        !parsed.uid ||
+        !parsed.planId ||
+        !parsed.txnid ||
+        !Number.isInteger(parsed.amountInr) ||
+        !parsed.issuedAt
+      ) {
+        window.history.replaceState({}, '', window.location.pathname);
+        return null;
+      }
+      return { entitlement: parsed, signature };
+    } catch {
+      window.history.replaceState({}, '', window.location.pathname);
+      return null;
+    }
   });
 
   const decodeSectionRef = useRef<HTMLElement | null>(null);
@@ -431,7 +526,65 @@ function NakshatraLiveApp() {
 
       try {
         const { userDoc, progressDocs, entitlementDoc } = await loadUserFromFirestore(user.uid);
-        setEntitlement(entitlementDoc);
+        let verifiedEntitlement: UserEntitlement | null = null;
+        const signedEntitlement = entitlementDoc && getSignedWorkerEntitlement(entitlementDoc);
+        if (signedEntitlement && entitlementDoc?.saltProof) {
+          const verified = await verifyWorkerEntitlement(
+            user,
+            signedEntitlement,
+            entitlementDoc.saltProof
+          );
+          if (verified) verifiedEntitlement = toFirestoreEntitlement(verified, entitlementDoc.saltProof);
+        }
+
+        const storedPlanId = String(
+          (entitlementDoc as { planId?: unknown } | null)?.planId ??
+            (userDoc?.subscription as { planId?: unknown } | undefined)?.planId ??
+            ''
+        );
+        if (!verifiedEntitlement && ['one_time', 'one-time', 'onetime'].includes(storedPlanId)) {
+          const legacyTxnid =
+            entitlementDoc?.txnid ||
+            userDoc?.subscription?.orderId ||
+            userDoc?.subscription?.paymentId ||
+            '';
+          if (legacyTxnid) {
+            try {
+              const idToken = await user.getIdToken();
+              const response = await fetch('/api/entitlements/legacy-migrate', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ txnid: legacyTxnid }),
+              });
+              const migration = (await response.json().catch(() => null)) as {
+                ok?: boolean;
+                entitlement?: SignedWorkerEntitlement;
+                signature?: string;
+              } | null;
+              if (response.ok && migration?.ok && migration.entitlement && migration.signature) {
+                const verified = await verifyWorkerEntitlement(
+                  user,
+                  migration.entitlement,
+                  migration.signature
+                );
+                if (verified) {
+                  verifiedEntitlement = toFirestoreEntitlement(verified, migration.signature);
+                  await saveSignedEntitlementToFirestore(user.uid, verifiedEntitlement);
+                }
+              }
+            } catch (error) {
+              console.warn('Historical PayU entitlement verification failed', error);
+            }
+          }
+        }
+
+        setEntitlement(verifiedEntitlement);
+        setSubscription(
+          verifiedEntitlement ? subscriptionFromEntitlement(verifiedEntitlement) : DEFAULT_SUBSCRIPTION
+        );
         if (userDoc) {
           const [dd, mm, yyyy] = (userDoc.dob || '').split('/');
           const [hm, ap] = (userDoc.birthTime || '').split(' ');
@@ -473,7 +626,6 @@ function NakshatraLiveApp() {
           if (hydratedProfile.onboarded) {
             saveUserBirthEntryForUid(user.uid, hydratedProfile);
           }
-          setSubscription(userDoc.subscription || DEFAULT_SUBSCRIPTION);
           setWelcomeBanner(`${TRANSLATIONS[resolvedLang].home.welcomeBack}, ${hydratedProfile.name}`);
 
           if (progressDocs.length > 0) {
@@ -1406,21 +1558,18 @@ function NakshatraLiveApp() {
     return Boolean(clean) && clean.toLowerCase() !== 'seeker';
   };
 
- const hasValidFirestoreEntitlement =
-  (Boolean(firebaseUser) &&
-    entitlement !== null &&
-    entitlement.kundliPDF === true &&
-    entitlement.paymentStatus === 'SUCCESS' &&
-    entitlement.payuSaltVerified === true) ||
-  localStorage.getItem('nakshatra_paid') === '1';
+const hasValidFirestoreEntitlement =
+  Boolean(firebaseUser) &&
+  entitlement !== null &&
+  entitlement.kundliPDF === true &&
+  entitlement.paymentStatus === 'SUCCESS' &&
+  entitlement.payuSaltVerified === true;
 const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => {
-  if (localStorage.getItem('nakshatra_paid') === '1') return true;
   if (!hasValidFirestoreEntitlement || !entitlement) return false;
     return canPlanDownloadReport(
       entitlement.planId,
       'active',
       reportType,
-      entitlement.oneTimeDownloadsUsed ?? 0,
       entitlement.expiresAt
     ).allowed;
   };
@@ -1430,7 +1579,6 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
 
     if (!firebaseUser) {
       setBillingErrorMsg(t.billing.paymentRequiredMsg);
-      setPendingReportAfterCheckout(reportType);
       setPaywallReportType(reportType);
       return;
     }
@@ -1442,11 +1590,40 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
       setNameModalOpen(true);
       return;
     }
+    const activeCity = activeProfile.city;
+    if (!activeCity) {
+      setBillingErrorMsg(t.billing.paymentFailedMsg);
+      return;
+    }
 
     setDownloadingPdfReport(reportType);
     setBillingErrorMsg(null);
 
     try {
+      if (!entitlement || entitlement.paymentStatus !== 'SUCCESS' || !entitlement.saltProof) {
+        setEntitlement(null);
+        setSubscription(DEFAULT_SUBSCRIPTION);
+        setPaywallReportType(reportType);
+        setBillingErrorMsg(t.billing.paymentRequiredMsg);
+        setDownloadingPdfReport(null);
+        return;
+      }
+      const signed = getSignedWorkerEntitlement(entitlement);
+      const verified = signed
+        ? await verifyWorkerEntitlement(firebaseUser, signed, entitlement.saltProof)
+        : null;
+      if (
+        !verified ||
+        !canPlanDownloadReport(verified.planId, 'active', reportType, verified.expiresAt).allowed
+      ) {
+        setEntitlement(null);
+        setSubscription(DEFAULT_SUBSCRIPTION);
+        setPaywallReportType(reportType);
+        setBillingErrorMsg(t.billing.paymentRequiredMsg);
+        setDownloadingPdfReport(null);
+        return;
+      }
+
       const idToken = await firebaseUser.getIdToken();
       const resp = await fetch('/api/pdf/generate', {
         method: 'POST',
@@ -1454,7 +1631,16 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
-        body: JSON.stringify({ reportType, language: activeProfile.language }),
+        body: JSON.stringify({
+          reportType,
+          language: activeProfile.language,
+          entitlement: verified,
+          signature: entitlement.saltProof,
+          name: activeProfile.name,
+          dob: `${activeProfile.dobDay}/${activeProfile.dobMonth}/${activeProfile.dobYear}`,
+          birthTime: `${activeProfile.birthHour}:${activeProfile.birthMinute} ${activeProfile.birthAmPm}`,
+          birthPlace: formatCityFullLabel(activeCity),
+        }),
       });
 
       if (!resp.ok) {
@@ -1475,40 +1661,19 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
 
         if (
           code === 'PAYMENT_REQUIRED' ||
-          code === 'ONE_TIME_EXHAUSTED' ||
           code === 'UPGRADE_REQUIRED' ||
           code === 'PLAN_EXPIRED' ||
           resp.status === 401 ||
           resp.status === 402 ||
           resp.status === 403
         ) {
-          if (code === 'ONE_TIME_EXHAUSTED') {
-            setSubscription((prev) => ({ ...prev, oneTimeDownloadsUsed: 1 }));
-            setEntitlement((prev) => (prev ? { ...prev, oneTimeDownloadsUsed: 1 } : prev));
-            setBillingErrorMsg(t.billing.oneTimeExhaustedMsg);
-          } else {
-            setBillingErrorMsg(errData?.message || t.billing.paymentRequiredMsg);
-          }
-          setPendingReportAfterCheckout(reportType);
+          setBillingErrorMsg(errData?.message || t.billing.paymentRequiredMsg);
           setPaywallReportType(reportType);
         } else {
           setBillingErrorMsg(errData?.message || t.billing.paymentFailedMsg);
         }
         setDownloadingPdfReport(null);
         return;
-      }
-
-      const updatedUsedHeader = resp.headers.get('X-Updated-OneTime-Used');
-      if (updatedUsedHeader) {
-        const parsedUsed = Number(updatedUsedHeader);
-        if (Number.isFinite(parsedUsed)) {
-          setSubscription((prev) =>
-            prev.planId === 'one_time' ? { ...prev, oneTimeDownloadsUsed: parsedUsed } : prev
-          );
-          setEntitlement((prev) =>
-            prev && prev.planId === 'one_time' ? { ...prev, oneTimeDownloadsUsed: parsedUsed } : prev
-          );
-        }
       }
 
       const blob = await resp.blob();
@@ -1526,7 +1691,8 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
       setDownloadingPdfReport(null);
-    } catch {
+    } catch (error) {
+      console.error('Signed entitlement PDF download failed', error);
       setBillingErrorMsg(t.billing.paymentFailedMsg);
       setDownloadingPdfReport(null);
     }
@@ -1538,7 +1704,6 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
     // 1. ALWAYS enforce payment/entitlement lock FIRST (even if logged out or missing profile)
     if (!firebaseUser || !canDownloadReportViaEntitlement(reportType)) {
       setBillingErrorMsg(t.billing.paymentRequiredMsg);
-      setPendingReportAfterCheckout(reportType);
       setPaywallReportType(reportType);
       return;
     }
@@ -1593,126 +1758,113 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
     await triggerServerPdfDownload(pendingPdfAfterName, updatedProfile);
   };
 
-  // Handle redirect return from PayU Hosted Checkout (surl / furl callback)
-  useEffect(() => {
-    if (!pendingPayuReturn) return;
+  const startWorkerPayuCheckout = async (planId: Exclude<PlanId, 'free'>) => {
+    if (!firebaseUser) {
+      setBillingErrorMsg(t.billing.signInRequiredForBilling);
+      return;
+    }
 
-    const broadcastPayuResult = (payload: {
-      txnid: string;
-      ok: boolean;
-      subscription?: UserSubscription;
-      entitlement?: UserEntitlement;
-      reason?: string;
-      detail?: string;
-    }) => {
-      try {
-        if (typeof BroadcastChannel !== 'undefined' && payload.txnid) {
-          const ch = new BroadcastChannel('nakshatralive_payu');
-          ch.postMessage(payload);
-          ch.close();
-        }
-      } catch {
-        // ignore BroadcastChannel errors
+    setBillingErrorMsg(null);
+    try {
+      const idToken = await firebaseUser.getIdToken();
+      const response = await fetch('/api/entitlements/start-checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ planId }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        planId?: PlanId;
+        uid?: string;
+        txnid?: string;
+        orderToken?: string;
+        amountInr?: number;
+        errorCode?: string;
+      } | null;
+      if (
+        !response.ok ||
+        !data?.ok ||
+        data.uid !== firebaseUser.uid ||
+        data.planId !== planId ||
+        data.amountInr !== PLAN_CATALOG[planId].priceInr ||
+        !data.txnid ||
+        !data.orderToken
+      ) {
+        setBillingErrorMsg(data?.errorCode || t.billing.paymentFailedMsg);
+        return;
       }
-    };
 
-    if (pendingPayuReturn.payuStatus !== 'success') {
-      const exactReason = pendingPayuReturn.payuReason || t.billing.paymentFailedMsg;
-      const fullMsg = pendingPayuReturn.payuDetail
-        ? `${exactReason} — ${pendingPayuReturn.payuDetail}`
-        : exactReason;
-      setBillingErrorMsg(fullMsg);
+      const checkoutUrl = new URL('/pay', window.location.origin);
+      checkoutUrl.search = new URLSearchParams({
+        plan: planId,
+        uid: firebaseUser.uid,
+        txnid: data.txnid,
+        orderToken: data.orderToken,
+      }).toString();
+      window.location.assign(checkoutUrl.toString());
+    } catch {
+      setBillingErrorMsg(t.billing.paymentFailedMsg);
+    }
+  };
+
+  useEffect(() => {
+    if (!pendingLegacyPayuReturn || !authReady) return;
+    if (!firebaseUser) {
+      setBillingErrorMsg(t.billing.signInRequiredForBilling);
       setActiveTab('profile');
-      broadcastPayuResult({
-        txnid: pendingPayuReturn.txnid,
-        ok: false,
-        reason: exactReason,
-        detail: pendingPayuReturn.payuDetail,
-      });
-      setPendingPayuReturn(null);
+      window.history.replaceState({}, '', window.location.pathname);
       return;
     }
 
-    if (!pendingPayuReturn.txnid || !pendingPayuReturn.planId || !pendingPayuReturn.orderToken) {
-      const exactReason = !pendingPayuReturn.txnid
-        ? 'TxnID not found'
-        : 'PayU Payment Link verification failed';
-      setBillingErrorMsg(exactReason);
+    if (pendingLegacyPayuReturn.entitlement.uid !== firebaseUser.uid) {
+      setBillingErrorMsg(t.billing.paymentFailedMsg);
       setActiveTab('profile');
-      broadcastPayuResult({
-        txnid: pendingPayuReturn.txnid,
-        ok: false,
-        reason: exactReason,
-      });
-      setPendingPayuReturn(null);
+      setPendingLegacyPayuReturn(null);
+      window.history.replaceState({}, '', window.location.pathname);
       return;
     }
 
-    if (!firebaseUser) return;
-
-    const currentReturn = pendingPayuReturn;
-    setPendingPayuReturn(null);
-
-    (async () => {
+    const callback = pendingLegacyPayuReturn;
+    setPendingLegacyPayuReturn(null);
+    void (async () => {
       try {
-        const idToken = await firebaseUser.getIdToken();
-        const resp = await fetch('/api/payments/verify', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({
-            planId: currentReturn.planId,
-            orderId: currentReturn.txnid,
-            txnid: currentReturn.txnid,
-            invoiceNumber: currentReturn.txnid,
-            paymentMethod: currentReturn.method,
-            orderToken: currentReturn.orderToken,
-          }),
-        });
-        const data = (await resp.json().catch(() => null)) as {
-          ok?: boolean;
-          subscription?: UserSubscription;
-          entitlement?: UserEntitlement;
-          reason?: string;
-          detail?: string;
-        } | null;
-        if (resp.ok && data?.ok && data.subscription) {
-          setSubscription(data.subscription);
-          if (data.entitlement) setEntitlement(data.entitlement);
-          setBillingErrorMsg(null);
+        const verified = await verifyWorkerEntitlement(
+          firebaseUser,
+          callback.entitlement,
+          callback.signature
+        );
+        if (!verified) {
+          setBillingErrorMsg(t.billing.paymentFailedMsg);
           setActiveTab('profile');
-          setCloudNotice(t.billing.paymentSuccessTitle);
-          fireGoldConfetti();
-          broadcastPayuResult({
-            txnid: currentReturn.txnid,
-            ok: true,
-            subscription: data.subscription,
-            entitlement: data.entitlement,
-          });
-        } else {
-          const exactReason = data?.reason || data?.detail || t.billing.paymentFailedMsg;
-          setBillingErrorMsg(exactReason);
-          setActiveTab('profile');
-          broadcastPayuResult({
-            txnid: currentReturn.txnid,
-            ok: false,
-            reason: exactReason,
-            detail: data?.detail,
-          });
+          return;
         }
+
+        const savedEntitlement = toFirestoreEntitlement(verified, callback.signature);
+        await saveSignedEntitlementToFirestore(firebaseUser.uid, savedEntitlement);
+        setSubscription(subscriptionFromEntitlement(savedEntitlement));
+        setEntitlement(savedEntitlement);
+        setBillingErrorMsg(null);
+        setActiveTab('profile');
+        setCloudNotice(t.billing.paymentSuccessTitle);
+        fireGoldConfetti();
       } catch {
         setBillingErrorMsg(t.billing.paymentFailedMsg);
         setActiveTab('profile');
-        broadcastPayuResult({
-          txnid: currentReturn.txnid,
-          ok: false,
-          reason: t.billing.paymentFailedMsg,
-        });
+      } finally {
+        window.history.replaceState({}, '', window.location.pathname);
       }
     })();
-  }, [pendingPayuReturn, firebaseUser, t.billing.paymentFailedMsg, t.billing.paymentSuccessTitle]);
+  }, [
+    pendingLegacyPayuReturn,
+    authReady,
+    firebaseUser,
+    t.billing.paymentFailedMsg,
+    t.billing.signInRequiredForBilling,
+    t.billing.paymentSuccessTitle,
+  ]);
 
   const handleLogout = async () => {
     clearAllLocalUserData();
@@ -1728,7 +1880,6 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
     setSubscription(DEFAULT_SUBSCRIPTION);
     setEntitlement(null);
     setPaywallReportType(null);
-    setCheckoutPlanId(null);
     setNameModalOpen(false);
     setBillingErrorMsg(null);
     setActiveTab('home');
@@ -1764,7 +1915,6 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
       setSubscription(DEFAULT_SUBSCRIPTION);
       setEntitlement(null);
       setPaywallReportType(null);
-      setCheckoutPlanId(null);
       setNameModalOpen(false);
       setBillingErrorMsg(null);
       setWelcomeBanner(null);
@@ -3176,7 +3326,8 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                   <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-[#FFD700]/40 bg-[#D4AF37]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#FFD700]">
                     <Crown className="w-3.5 h-3.5" />
                     <span>
-                      {t.billing.activePlanLabel}: {PLAN_CATALOG[subscription.planId].name[lang]}
+                      {t.billing.activePlanLabel}: {PLAN_CATALOG[subscription.planId].name[lang]} ·{' '}
+                      {PLAN_CATALOG[subscription.planId].priceBadge[lang]}
                     </span>
                   </div>
                 </div>
@@ -3606,14 +3757,8 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
               isSignedIn={Boolean(firebaseUser)}
               downloadingReport={downloadingPdfReport}
               billingError={billingErrorMsg}
-                            onSelectPlanForCheckout={(pid) => {
-                setBillingErrorMsg(null);
-                localStorage.setItem(
-                  'nakshatra_pending_report',
-                  pid === 'yearly' ? 'yearly' : pid === 'monthly' ? '30day' : 'kundli'
-                );
-                const payPlan = pid === 'one_time' ? 'pdf' : pid;
-                window.location.href = '/pay?plan=' + payPlan;
+              onSelectPlanForCheckout={(pid) => {
+                void startWorkerPayuCheckout(pid);
               }}
               onRequestPdfDownload={handleRequestPdfDownload}
             />
@@ -4121,36 +4266,14 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
           PAID PDF PAYWALL, PAYU CHECKOUT & "APNA POORA NAAM LIKHO" MODAL
       ==================================================================== */}
       <PaywallModal
-        open={paywallReportType !== null && localStorage.getItem('nakshatra_paid') !== '1'}
+        open={paywallReportType !== null}
         language={lang}
         requestedReport={paywallReportType || 'kundli'}
-        currentPlanId={hasValidFirestoreEntitlement && entitlement ? entitlement.planId : 'free'}
-        oneTimeUsed={
-          hasValidFirestoreEntitlement && entitlement ? entitlement.oneTimeDownloadsUsed ?? 0 : 0
-        }
         onClose={() => setPaywallReportType(null)}
-                onChoosePlan={(pid) => {
-          localStorage.setItem('nakshatra_pending_report', paywallReportType || 'kundli');
+        onChoosePlan={(pid) => {
           setPaywallReportType(null);
-          const payPlan = pid === 'one_time' ? 'pdf' : pid;
-          window.location.href = '/pay?plan=' + payPlan;
+          void startWorkerPayuCheckout(pid);
         }}
-      />
-
-      <CheckoutModal
-        open={checkoutPlanId !== null}
-        language={lang}
-        planId={checkoutPlanId}
-        userEmail={profile.email || firebaseUser?.email || undefined}
-        userName={isValidPdfUserName(profile.name) ? profile.name.trim() : firebaseUser?.displayName || ''}
-        isFirebaseSignedIn={Boolean(firebaseUser)}
-        getIdToken={async () => (firebaseUser ? firebaseUser.getIdToken() : null)}
-        onClose={() => setCheckoutPlanId(null)}
-        onSubscriptionActivated={(sub, ent) => {
-          setSubscription(sub);
-          if (ent) setEntitlement(ent);
-        }}
-        onDownloadNow={() => void triggerServerPdfDownload(pendingReportAfterCheckout)}
       />
 
       {nameModalOpen && (
@@ -4389,18 +4512,6 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
 }
 
 export default function App() {
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    const p = params.get('paid');
-    if (p === 'pdf' || p === 'monthly' || p === 'yearly') {
-      localStorage.setItem('nakshatra_paid', '1');
-      localStorage.setItem('nakshatra_paid_plan', p);
-      params.delete('paid');
-      params.set('app', '1');
-      window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
-    }
-  }
-
   return (
     <AppErrorBoundary>
       <NakshatraLiveApp />

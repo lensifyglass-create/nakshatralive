@@ -272,6 +272,48 @@ export async function saveUserProfileToFirestore(
   }
 }
 
+export async function saveSignedEntitlementToFirestore(
+  uid: string,
+  entitlement: UserEntitlement
+): Promise<void> {
+  if (!db) throw new Error('Firestore is not configured');
+  if (entitlement.userId !== uid || entitlement.paymentStatus !== 'SUCCESS') {
+    throw new Error('Signed entitlement does not match the authenticated user');
+  }
+
+  const userRef = doc(db, 'users', uid);
+  const entitlementRef = doc(db, 'users', uid, 'entitlements', 'pdf');
+  const [userSnap, entitlementSnap] = await Promise.all([getDoc(userRef), getDoc(entitlementRef)]);
+  if (!userSnap.exists()) throw new Error('User profile must exist before saving an entitlement');
+
+  const batch = writeBatch(db);
+  batch.set(
+    entitlementRef,
+    {
+      ...entitlement,
+      createdAt: entitlementSnap.exists() ? entitlementSnap.data().createdAt : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  batch.update(userRef, {
+    subscription: {
+      planId: entitlement.planId,
+      status: entitlement.expiresAt && Date.now() >= Date.parse(entitlement.expiresAt) ? 'expired' : 'active',
+      paidAmountInr: entitlement.paidAmountInr,
+      purchasedAt: entitlement.verifiedAt,
+      expiresAt: entitlement.expiresAt ?? null,
+      orderId: entitlement.txnid,
+      paymentId: entitlement.mihpayid,
+      paymentMethod: 'payu',
+      oneTimeDownloadsUsed: 0,
+      serverProof: entitlement.saltProof,
+    },
+    updatedAt: serverTimestamp(),
+  });
+  await batch.commit();
+}
+
 export async function saveUserPreferencesToFirestore(
   uid: string,
   prefs: {

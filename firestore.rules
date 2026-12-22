@@ -58,7 +58,7 @@ service cloud.firestore {
           'oneTimeDownloadsUsed',
           'serverProof'
         ])
-        && sub.planId in ['free', 'one_time', 'monthly', 'yearly']
+        && sub.planId in ['free', 'monthly', 'yearly', 'lifetime']
         && sub.status in ['active', 'expired']
         && sub.paidAmountInr is int && sub.paidAmountInr >= 0 && sub.paidAmountInr <= 10000
         && (!('purchasedAt' in sub) || (sub.purchasedAt is string && sub.purchasedAt.size() <= 40))
@@ -178,7 +178,7 @@ service cloud.firestore {
       && data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid && data.userId == userId
       && data.kundliPDF is bool
       && data.paymentStatus in ['SUCCESS', 'NONE', 'FAILED']
-      && data.planId in ['free', 'one_time', 'monthly', 'yearly']
+      && data.planId in ['free', 'monthly', 'yearly', 'lifetime']
       && data.txnid is string && data.txnid.size() >= 1 && data.txnid.size() <= 80
       && data.mihpayid is string && data.mihpayid.size() >= 1 && data.mihpayid.size() <= 80
       && data.payuSaltVerified is bool

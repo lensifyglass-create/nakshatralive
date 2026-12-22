@@ -4,7 +4,10 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import firebaseConfig from './firebase-applet-config.json';
-import { PLAN_CATALOG, canPlanDownloadReport } from './src/lifeSummaryEngine';
+import {
+  PLAN_CATALOG,
+  canPlanDownloadReport,
+} from './src/lifeSummaryEngine';
 import {
   type GoalType,
   type LanguageMode,
@@ -93,6 +96,7 @@ function getPayuConfig(): PayuServerConfig {
     process.env.PAYU_MERCHANT_ID?.trim() ||
     process.env.PAYU_MID?.trim() ||
     process.env.PAYU_MERCHANT_KEY?.trim() ||
+    process.env.PAYU_KEY?.trim() ||
     '';
   const clientId = process.env.PAYU_CLIENT_ID?.trim() || '';
   const clientSecret = process.env.PAYU_CLIENT_SECRET?.trim() || '';
@@ -1110,7 +1114,7 @@ async function startServer() {
         planId?: PlanId;
         paymentMethod?: PaymentMethodId;
       };
-      if (planId !== 'one_time' && planId !== 'monthly' && planId !== 'yearly') {
+      if (planId !== 'monthly' && planId !== 'yearly' && planId !== 'lifetime') {
         res.status(400).json({ ok: false, errorCode: 'INVALID_PLAN' });
         return;
       }
@@ -1153,10 +1157,7 @@ async function startServer() {
         .slice(0, 50);
       const customerName = rawCustomerName || 'Seeker';
       const customerEmail = (caller.email || 'seeker@nakshatralive.com').slice(0, 80);
-      const productinfo =
-        planId === 'one_time'
-          ? 'Kundli PDF'
-          : `Kundli PDF - ${planDef.name.English}`.slice(0, 80);
+      const productinfo = `Kundli PDF - ${planDef.name.English}`.slice(0, 80);
 
       const baseUrl = resolveRequestBaseUrl(req);
       const successURL = `${baseUrl}/?${new URLSearchParams({
@@ -1243,6 +1244,220 @@ async function startServer() {
     } catch (err) {
       console.error('[Payments] PayU Payment Link create error:', err instanceof Error ? err.message : err);
       res.status(500).json({ ok: false, errorCode: 'ORDER_CREATE_FAILED' });
+    }
+  });
+
+  app.post('/api/payments/legacy/create-order', async (req: Request, res: Response) => {
+    const caller = await verifyFirebaseCaller(req);
+    if (!caller) {
+      res.status(401).json({ ok: false, errorCode: 'AUTH_REQUIRED' });
+      return;
+    }
+
+    const { planId } = req.body as { planId?: PlanId };
+    if (planId !== 'monthly' && planId !== 'yearly' && planId !== 'lifetime') {
+      res.status(400).json({ ok: false, errorCode: 'INVALID_PLAN' });
+      return;
+    }
+
+    const plan = PLAN_CATALOG[planId];
+    const txnid = `NL${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const orderToken = signOrderToken(caller.uid, planId, txnid, plan.priceInr);
+    const productinfo = `NakshatraLive ${planId}`;
+
+    rememberIssuedPayuOrder({
+      txnid,
+      invoiceNumber: txnid,
+      paymentLink: '',
+      uid: caller.uid,
+      planId,
+      amountInr: plan.priceInr,
+      amountStr: plan.priceInr.toFixed(2),
+      productinfo,
+      firstname: 'Guest',
+      email: 'guest@nakshatralive.com',
+      paymentMethod: 'payu',
+      orderToken,
+      createdAt: Date.now(),
+      payuEnv: 'PROD',
+    });
+
+    res.json({ ok: true, planId, txnid, orderToken });
+  });
+
+  app.post('/api/payments/legacy/verify', async (req: Request, res: Response) => {
+    try {
+      const caller = await verifyFirebaseCaller(req);
+      if (!caller) {
+        res.status(401).json({ ok: false, errorCode: 'AUTH_REQUIRED' });
+        return;
+      }
+
+      const {
+        planId,
+        uid,
+        txnid,
+        amount,
+        orderToken,
+        hash,
+        status,
+        key,
+        email,
+        firstname,
+        productinfo,
+      } = req.body as {
+        planId?: PlanId;
+        uid?: string;
+        txnid?: string;
+        amount?: string;
+        orderToken?: string;
+        hash?: string;
+        status?: string;
+        key?: string;
+        email?: string;
+        firstname?: string;
+        productinfo?: string;
+      };
+
+      if (planId !== 'monthly' && planId !== 'yearly' && planId !== 'lifetime') {
+        res.status(400).json({ ok: false, errorCode: 'INVALID_PLAN' });
+        return;
+      }
+      if (!uid || uid !== caller.uid) {
+        res.status(403).json({ ok: false, errorCode: 'FORBIDDEN' });
+        return;
+      }
+
+      const resolvedTxnId = (txnid || '').trim();
+      const plan = PLAN_CATALOG[planId];
+      const payuConfig = getPayuConfig();
+      const payuKey =
+        process.env.PAYU_KEY?.trim() ||
+        process.env.PAYU_MERCHANT_KEY?.trim() ||
+        payuConfig.merchantId;
+      const payuSalt =
+        process.env.PAYU_MERCHANT_SALT?.trim() || process.env.PAYU_SALT?.trim() || '';
+      if (!payuSalt || !payuKey) {
+        res.status(503).json({
+          ok: false,
+          errorCode: 'PAYU_CALLBACK_CONFIG_MISSING',
+          reason: 'PayU callback verification is not configured on the application server.',
+        });
+        return;
+      }
+
+      const issuedOrder = issuedPayuOrders.get(resolvedTxnId);
+      if (
+        !issuedOrder ||
+        issuedOrder.uid !== caller.uid ||
+        issuedOrder.planId !== planId ||
+        issuedOrder.amountInr !== plan.priceInr ||
+        issuedOrder.orderToken !== orderToken
+      ) {
+        res.status(404).json({ ok: false, errorCode: 'TXN_NOT_FOUND' });
+        return;
+      }
+
+      if (
+        status !== 'success' ||
+        amount !== plan.priceInr.toFixed(2) ||
+        key !== payuKey ||
+        email !== 'guest@nakshatralive.com' ||
+        firstname !== 'Guest' ||
+        productinfo !== issuedOrder.productinfo ||
+        !orderToken ||
+        !safeEqualHex(
+          signOrderToken(caller.uid, planId, resolvedTxnId, plan.priceInr),
+          orderToken
+        )
+      ) {
+        res.status(402).json({ ok: false, errorCode: 'PAYU_CALLBACK_MISMATCH' });
+        return;
+      }
+
+      const expectedHash = crypto
+        .createHash('sha512')
+        .update(
+          `${payuSalt}|${status}||||||||${orderToken}|${uid}|${planId}|${email}|${firstname}|${productinfo}|${amount}|${resolvedTxnId}|${key}`
+        )
+        .digest('hex');
+      if (!safeEqualHex(expectedHash, (hash || '').toLowerCase())) {
+        res.status(402).json({ ok: false, errorCode: 'PAYU_HASH_MISMATCH' });
+        return;
+      }
+
+      if (issuedOrder.callbackVerified) {
+        res.status(409).json({ ok: false, errorCode: 'TXN_ALREADY_VERIFIED' });
+        return;
+      }
+
+      const userDoc = await fetchFirestoreUserDoc(caller.uid, caller.idToken);
+      if (!userDoc || !userDoc.dob || !userDoc.birthTime) {
+        res.status(400).json({
+          ok: false,
+          errorCode: 'PROFILE_REQUIRED',
+          reason: 'Save your birth details first to activate plan and unlock PDF.',
+        });
+        return;
+      }
+
+      const purchasedAt = new Date().toISOString();
+      const expiresAt =
+        plan.durationDays === null
+          ? null
+          : new Date(Date.now() + plan.durationDays * 86400000).toISOString();
+      const paymentId = `payu_${resolvedTxnId}`;
+      const oneTimeDownloadsUsed = 0;
+      const subscription: UserSubscription = {
+        planId,
+        status: 'active',
+        paidAmountInr: plan.priceInr,
+        purchasedAt,
+        expiresAt,
+        orderId: resolvedTxnId,
+        paymentId,
+        paymentMethod: 'payu',
+        oneTimeDownloadsUsed,
+        serverProof: signSubscriptionProof(
+          caller.uid,
+          planId,
+          resolvedTxnId,
+          paymentId,
+          expiresAt,
+          oneTimeDownloadsUsed
+        ),
+      };
+      const entitlement: UserEntitlement = {
+        userId: caller.uid,
+        kundliPDF: true,
+        paymentStatus: 'SUCCESS',
+        planId,
+        txnid: resolvedTxnId,
+        mihpayid: paymentId,
+        payuSaltVerified: true,
+        saltProof: signEntitlementProof({
+          uid: caller.uid,
+          planId,
+          txnid: resolvedTxnId,
+          mihpayid: paymentId,
+          oneTimeDownloadsUsed,
+          expiresAt,
+        }),
+        paidAmountInr: plan.priceInr,
+        expiresAt,
+        oneTimeDownloadsUsed,
+        verifiedAt: purchasedAt,
+      };
+
+      await upsertFirestoreEntitlement(caller.uid, caller.idToken, entitlement);
+      await patchFirestoreSubscription(caller.uid, caller.idToken, subscription);
+      issuedOrder.callbackVerified = true;
+      issuedOrder.mihpayid = paymentId;
+
+      res.json({ ok: true, subscription, entitlement });
+    } catch (err) {
+      console.error('[Payments] Legacy PayU callback verify error:', err instanceof Error ? err.message : err);
+      res.status(500).json({ ok: false, errorCode: 'VERIFY_FAILED' });
     }
   });
 
@@ -1345,7 +1560,7 @@ async function startServer() {
         orderToken?: string;
       };
 
-      if (planId !== 'one_time' && planId !== 'monthly' && planId !== 'yearly') {
+      if (planId !== 'monthly' && planId !== 'yearly' && planId !== 'lifetime') {
         res.status(400).json({ ok: false, errorCode: 'INVALID_PLAN', reason: 'Invalid plan selected.' });
         return;
       }
@@ -1532,7 +1747,6 @@ async function startServer() {
         ok: true;
         pdfBuffer: Buffer;
         wordCount: number;
-        updatedUsed: number;
         filename: string;
       }
     | {
@@ -1588,14 +1802,12 @@ async function startServer() {
       entitlement.planId,
       'active',
       reportType,
-      used,
       entitlement.expiresAt
     );
 
     if (!access.allowed) {
       const errorMap: Record<string, string> = {
         free: 'PAYMENT_REQUIRED',
-        one_time_exhausted: 'ONE_TIME_EXHAUSTED',
         upgrade_needed: 'UPGRADE_REQUIRED',
         expired: 'PLAN_EXPIRED',
       };
@@ -1663,41 +1875,6 @@ async function startServer() {
       reportType,
     });
 
-    let updatedUsed = used;
-    if (entitlement.planId === 'one_time') {
-      updatedUsed = used + 1;
-      const nextSaltProof = signEntitlementProof({
-        uid,
-        planId: entitlement.planId,
-        txnid: entitlement.txnid,
-        mihpayid: entitlement.mihpayid,
-        oneTimeDownloadsUsed: updatedUsed,
-        expiresAt: entitlement.expiresAt ?? null,
-      });
-      await upsertFirestoreEntitlement(uid, idToken, {
-        ...entitlement,
-        oneTimeDownloadsUsed: updatedUsed,
-        saltProof: nextSaltProof,
-      });
-
-      const sub = userDoc.subscription;
-      if (sub) {
-        const nextSubProof = signSubscriptionProof(
-          uid,
-          sub.planId,
-          sub.orderId || '',
-          sub.paymentId || '',
-          sub.expiresAt,
-          updatedUsed
-        );
-        await patchFirestoreSubscription(uid, idToken, {
-          ...sub,
-          oneTimeDownloadsUsed: updatedUsed,
-          serverProof: nextSubProof,
-        });
-      }
-    }
-
     const safeSlug =
       cleanName
         .toLowerCase()
@@ -1708,7 +1885,6 @@ async function startServer() {
       ok: true,
       pdfBuffer,
       wordCount,
-      updatedUsed,
       filename: `NakshatraLive-${safeSlug}-${reportType}.pdf`,
     };
   }
@@ -1757,7 +1933,6 @@ async function startServer() {
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
       res.setHeader('X-Summary-Word-Count', String(result.wordCount));
-      res.setHeader('X-Updated-OneTime-Used', String(result.updatedUsed));
       res.send(result.pdfBuffer);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
