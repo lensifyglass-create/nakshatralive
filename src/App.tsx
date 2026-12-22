@@ -1687,29 +1687,13 @@ function NakshatraLiveApp() {
           broadcastPayuResult({
             txnid: currentReturn.txnid,
             ok: true,
-            subscription: data.subscription,
-            entitlement: data.entitlement,
-          });
-        } else {
-          const exactReason = data?.reason || t.billing.paymentFailedMsg;
-          const fullMsg = data?.detail ? `${exactReason} — ${data.detail}` : exactReason;
-          setBillingErrorMsg(fullMsg);
-          setActiveTab('profile');
-          broadcastPayuResult({
-            txnid: currentReturn.txnid,
-            ok: false,
-            reason: exactReason,
-            detail: data?.detail,
-          });
-        }
-      } catch {
-        setBillingErrorMsg(t.billing.paymentFailedMsg);
-        setActiveTab('profile');
-        broadcastPayuResult({
-          txnid: currentReturn.txnid,
-          ok: false,
-          reason: t.billing.paymentFailedMsg,
-        });
+            })();
+  }, [pendingPayuReturn, firebaseUser, t.billing.paymentFailedMsg, t.billing.paymentSuccessTitle]);
+
+  const handleLogout = async () => {
+    clearAllLocalUserData();
+    setWelcomeBanner(null);
+    setCloudNotice(null);
       }
     })();
   }, [pendingPayuReturn, firebaseUser, t.billing.paymentFailedMsg, t.billing.paymentSuccessTitle]);
@@ -4389,6 +4373,15 @@ function NakshatraLiveApp() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get('paid');
+    if (p) {
+      localStorage.setItem('nakshatra_paid', '1');
+      localStorage.setItem('nakshatra_paid_plan', p);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
   return (
     <AppErrorBoundary>
       <NakshatraLiveApp />
