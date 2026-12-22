@@ -31,7 +31,8 @@
             "/sitemap.xml",
       "/robots.txt",
       "/pay",
-      "/payu/*"
+      "/payu/*",
+      "/api/*"
     ]
   }
 }
