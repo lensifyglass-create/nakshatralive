@@ -634,11 +634,11 @@ const pub = url.searchParams.has('app') ? null : publicPage(path);
         && expected.toLowerCase() === g('hash').toLowerCase();
       if (!ok) return page('Payment nahi hua',
         '<h2>Payment nahi hua</h2><p>Paisa kata ho to bank se wapas aa jayega.</p><p><a style="color:#00e5ff" href="/">Wapas jao</a></p>');
-      const days = plan === 'monthly' ? 30 : plan === 'yearly' ? 365 : 1;
       return page('Payment ho gaya',
         `<h2>Payment ho gaya ✓</h2><p>₹${amount} mil gaya.</p>
-         <script>localStorage.setItem('nakshatra_paid', JSON.stringify({plan:'${plan}',txnid:'${g('txnid')}',till:Date.now()+${days}*86400000}));
-         setTimeout(()=>location.href='/?app=1&paid=${plan}',1500)</script>`);
+         <script>localStorage.setItem('nakshatra_paid','1');
+         localStorage.setItem('nakshatra_paid_plan','${plan}');
+         setTimeout(()=>location.replace('/?paid=${plan}&app=1'),1500)</script>`);
     }
     if (url.pathname !== '/.netlify/functions/saathi-chat') {
       return env.ASSETS.fetch(request);

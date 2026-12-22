@@ -1688,13 +1688,28 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
           broadcastPayuResult({
             txnid: currentReturn.txnid,
             ok: true,
-            })();
-  }, [pendingPayuReturn, firebaseUser, t.billing.paymentFailedMsg, t.billing.paymentSuccessTitle]);
-
-  const handleLogout = async () => {
-    clearAllLocalUserData();
-    setWelcomeBanner(null);
-    setCloudNotice(null);
+            subscription: data.subscription,
+            entitlement: data.entitlement,
+          });
+        } else {
+          const exactReason = data?.reason || data?.detail || t.billing.paymentFailedMsg;
+          setBillingErrorMsg(exactReason);
+          setActiveTab('profile');
+          broadcastPayuResult({
+            txnid: currentReturn.txnid,
+            ok: false,
+            reason: exactReason,
+            detail: data?.detail,
+          });
+        }
+      } catch {
+        setBillingErrorMsg(t.billing.paymentFailedMsg);
+        setActiveTab('profile');
+        broadcastPayuResult({
+          txnid: currentReturn.txnid,
+          ok: false,
+          reason: t.billing.paymentFailedMsg,
+        });
       }
     })();
   }, [pendingPayuReturn, firebaseUser, t.billing.paymentFailedMsg, t.billing.paymentSuccessTitle]);
@@ -4106,7 +4121,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
           PAID PDF PAYWALL, PAYU CHECKOUT & "APNA POORA NAAM LIKHO" MODAL
       ==================================================================== */}
       <PaywallModal
-        open={paywallReportType !== null}
+        open={paywallReportType !== null && localStorage.getItem('nakshatra_paid') !== '1'}
         language={lang}
         requestedReport={paywallReportType || 'kundli'}
         currentPlanId={hasValidFirestoreEntitlement && entitlement ? entitlement.planId : 'free'}
@@ -4374,11 +4389,16 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
 }
 
 export default function App() {
-  const p = new URLSearchParams(window.location.search).get('paid');
-  if (p) {
-    localStorage.setItem('nakshatra_paid', '1');
-    localStorage.setItem('nakshatra_paid_plan', p);
-    window.history.replaceState({}, '', window.location.pathname);
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get('paid');
+    if (p === 'pdf' || p === 'monthly' || p === 'yearly') {
+      localStorage.setItem('nakshatra_paid', '1');
+      localStorage.setItem('nakshatra_paid_plan', p);
+      params.delete('paid');
+      params.set('app', '1');
+      window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+    }
   }
 
   return (
