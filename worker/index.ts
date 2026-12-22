@@ -405,40 +405,99 @@ async function verifyHistoricalPayuTransaction(
 
 function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   const encoder = new TextEncoder();
-  const clean = (value: string) =>
-    value
-      .replace(/[^\x20-\x7E]/g, '')
-      .replace(/\\/g, '\\\\')
-      .replace(/\(/g, '\\(')
-      .replace(/\)/g, '\\)');
-
-  let stream = 'BT\n/F1 16 Tf\n50 800 Td\n';
-  stream += `(${clean(title)}) Tj\n`;
-  stream += '/F1 11 Tf\n0 -28 Td\n';
-  for (const line of lines) stream += `(${clean(line)}) Tj\n0 -18 Td\n`;
-  stream += 'ET';
-
+  const clean = (v: string) => v.replace(/[^\x20-\x7E]/g, '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const wrap = (v: string): string[] => {
+    const out: string[] = [];
+    let cur = '';
+    for (const w of v.split(' ')) {
+      if ((cur + ' ' + w).trim().length > 92) { out.push(cur.trim()); cur = w; }
+      else cur += ' ' + w;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out.length ? out : [''];
+  };
+  const all: string[] = [];
+  for (const l of lines) all.push(...wrap(l));
+  const perPage = 44;
+  const pages: string[][] = [];
+  for (let i = 0; i < all.length; i += perPage) pages.push(all.slice(i, i + perPage));
+  if (!pages.length) pages.push([]);
   let pdf = '%PDF-1.4\n';
   const offsets: number[] = [0];
-  const addObject = (id: number, body: string) => {
-    offsets[id] = encoder.encode(pdf).length;
-    pdf += `${id} 0 obj\n${body}\nendobj\n`;
-  };
-  addObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  addObject(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  addObject(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>');
-  addObject(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  addObject(5, `<< /Length ${encoder.encode(stream).length} >>\nstream\n${stream}\nendstream`);
-
-  const xrefOffset = encoder.encode(pdf).length;
-  pdf += 'xref\n';
-  pdf += '0 6\n';
-  pdf += '0000000000 65535 f \n';
-  for (let i = 1; i <= 5; i++) {
-    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
-  }
-  pdf += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  const add = (id: number, body: string) => { offsets[id] = encoder.encode(pdf).length; pdf += id + ' 0 obj\n' + body + '\nendobj\n'; };
+  const kids = pages.map((_, i) => (4 + i * 2) + ' 0 R').join(' ');
+  add(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  add(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>');
+  add(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  pages.forEach((pageLines, i) => {
+    let stream = 'BT\n/F1 15 Tf\n45 800 Td\n(' + clean(i === 0 ? title : title + ' (page ' + (i + 1) + ')') + ') Tj\n/F1 10.5 Tf\n0 -26 Td\n';
+    for (const l of pageLines) stream += '(' + clean(l) + ') Tj\n0 -16 Td\n';
+    stream += 'ET';
+    add(4 + i * 2, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + (5 + i * 2) + ' 0 R >>');
+    add(5 + i * 2, '<< /Length ' + encoder.encode(stream).length + ' >>\nstream\n' + stream + '\nendstream');
+  });
+  const total = 3 + pages.length * 2;
+  const xref = encoder.encode(pdf).length;
+  pdf += 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= total; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  pdf += 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
   return encoder.encode(pdf);
+}
+
+function buildPdfReportLines(name: string, dob: string, birthTime: string, birthPlace: string, planId: string, reportType: string, txnid: string): string[] {
+  const L: string[] = [];
+  const dm = dob.match(/(\d+)\/(\d+)\/(\d+)/);
+  const tm = birthTime.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  let hh = tm ? (+tm[1]) % 12 : 12;
+  if (tm && /pm/i.test(tm[3])) hh += 12;
+  const birth = new Date(Date.UTC(dm ? +dm[3] : 1990, dm ? +dm[2] - 1 : 0, dm ? +dm[1] : 1, hh - 5, (tm ? +tm[2] : 0) - 30));
+  const moon = moonSidereal(birth);
+  const ji = Math.floor(moon / (360 / 27)) % 27;
+  const pada = Math.floor((moon % (360 / 27)) / (360 / 108)) + 1;
+  const jan = NAKSHATRA[ji];
+  const rashi = RASHI[Math.floor(moon / 30) % 12];
+  const sun = sunSidereal(birth);
+  const sunNak = NAKSHATRA[Math.floor(sun / (360 / 27)) % 27][1];
+  const sunRashi = RASHI[Math.floor(sun / 30) % 12];
+  const now = new Date();
+  const ist = new Date(now.getTime() + 19800000);
+  const ti = nakIndex(now);
+  const tara = ((ti - ji) % 9 + 9) % 9;
+  const SCORE = [55, 82, 48, 78, 45, 85, 42, 88, 80];
+  const sc = SCORE[tara];
+  const clamp = (v: number) => Math.max(35, Math.min(95, v));
+  const dateTxt = ist.getUTCDate() + '/' + (ist.getUTCMonth() + 1) + '/' + ist.getUTCFullYear();
+  L.push('AAPKA NAKSHATRA - AAPKA BHAGYA', '27 Nakshatra System par based live report. Ye report aaj ke asli chandrama ke hisaab se bani hai.', '');
+  L.push('== AAPKI JAANKARI ==', 'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace, 'Plan: ' + planId, 'Report Date: ' + dateTxt, 'Verified Transaction: ' + txnid, '');
+  L.push('== AAPKA JANMA NAKSHATRA ==', 'Jab aap paida hue, chandrama ' + jan[1] + ' nakshatra me tha. Isi ko janma nakshatra kehte hain, yahi aapke mann aur swabhav ki jad hai.');
+  L.push('Janma Nakshatra: ' + jan[1] + ' (Pada ' + pada + ')', 'Chandra Rashi: ' + rashi, 'Nakshatra Swami Grah: ' + jan[3], 'Surya Nakshatra: ' + sunNak + ', Surya Rashi: ' + sunRashi, '');
+  L.push('Aapka Swabhav: ' + jan[5] + '.', 'Career aur Paisa: ' + jan[6] + '.', 'Prem aur Parivar: ' + jan[7] + '.', 'Aapka Upay: ' + jan[8] + '.', '');
+  L.push('== AAJ KA LIVE HAAL (' + dateTxt + ') ==', 'Abhi chandrama ' + NAKSHATRA[ti][1] + ' nakshatra me hai.');
+  L.push('Aapke liye aaj ' + TARA_NAMES[tara] + ' Tara hai. Score: ' + sc + '%');
+  L.push(TARA_LINES[tara]);
+  L.push('Paisa: ' + clamp(sc + ((ti + ji) % 7) - 3) + '%   Prem: ' + clamp(sc + ((ti * 2 + ji) % 9) - 4) + '%   Kaam: ' + clamp(sc + ((ti + ji * 3) % 8) - 3) + '%   Sehat: ' + clamp(sc + ((ti * 3 + ji) % 6) - 2) + '%', '');
+  const days = (reportType === '365day' || reportType === 'yearly') ? 365 : 30;
+  L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din chandrama naye nakshatra me jata hai. Aapke janma nakshatra se gin kar us din ki tara nikali gayi hai. Score zyada matlab din aapke paksh me, score kam matlab savdhani wala din.', '');
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now.getTime() + i * 86400000);
+    const di = new Date(d.getTime() + 19800000);
+    const ni = nakIndex(d);
+    const t = ((ni - ji) % 9 + 9) % 9;
+    L.push('Din ' + (i + 1) + ' - ' + di.getUTCDate() + '/' + (di.getUTCMonth() + 1) + '/' + di.getUTCFullYear() + ' | Nakshatra: ' + NAKSHATRA[ni][1] + ' | ' + TARA_NAMES[t] + ' Tara | Score ' + SCORE[t] + '%');
+    L.push('   ' + TARA_LINES[t]);
+  }
+  L.push('', '== 9 TARA SIMPLE BHASHA ME ==', 'Janma nakshatra se aaj ke nakshatra tak ginne par 9 tara banti hain. Yahi batati hai din kaisa rahega.');
+  for (let t = 0; t < 9; t++) L.push((t + 1) + '. ' + TARA_NAMES[t] + ' Tara (Score ' + SCORE[t] + '%): ' + TARA_LINES[t]);
+  L.push('', '== SABHI 27 NAKSHATRA, SIMPLE BHASHA ME ==', 'Har insaan ka janma nakshatra in 27 me se ek hota hai. Apne parivar walon ka nakshatra bhi isse samajh sakte hain.', '');
+  NAKSHATRA.forEach((n, i) => {
+    L.push((i + 1) + '. ' + n[1] + (i === ji ? '  <-- YE AAPKA NAKSHATRA HAI' : '') + ' | Swami: ' + n[3] + ' | Rashi: ' + n[4]);
+    L.push('   Swabhav: ' + n[5] + '.');
+    L.push('   Career: ' + n[6] + '.');
+    L.push('   Prem: ' + n[7] + '.');
+    L.push('   Upay: ' + n[8] + '.', '');
+  });
+  L.push('== AAKHRI BAAT ==', 'Roz subah apna live score dekhein. Score zyada wale din bade kaam karein, kam wale din purane kaam niptayein aur behes se bachein. Yahi 27 Nakshatra System ka simple niyam hai.', 'NakshatraLive.com - Aapka Nakshatra, Aapka Bhagya');
+  return L;
 }
 
 const PERSONAS: Record<string, { name: string; age: number; prompt: string; temperature: number }> = {
@@ -1167,10 +1226,7 @@ const pub = url.searchParams.has('app') ? null : publicPage(path);
       if (name.toLowerCase() === 'seeker' || !dob || !birthTime || !birthPlace) {
         return json({ ok: false, errorCode: 'PROFILE_REQUIRED' }, 400);
       }
-      const pdf = generateSimplePdf(
-        `NakshatraLive ${reportType} Report`,
-        [`Name: ${name}`, `DOB: ${dob}`, `Birth Time: ${birthTime}`, `Birth Place: ${birthPlace}`, `Plan: ${planId}`, `Verified Transaction: ${result.entitlement.txnid}`]
-      );
+      const pdf = generateSimplePdf('NakshatraLive ' + reportType + ' Report - ' + name, buildPdfReportLines(name, dob, birthTime, birthPlace, planId, reportType, result.entitlement.txnid));
       const pdfBody = new ArrayBuffer(pdf.byteLength);
       new Uint8Array(pdfBody).set(pdf);
       return new Response(pdfBody, {
