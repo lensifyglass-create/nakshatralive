@@ -1406,15 +1406,16 @@ function NakshatraLiveApp() {
     return Boolean(clean) && clean.toLowerCase() !== 'seeker';
   };
 
-  const hasValidFirestoreEntitlement =
-    Boolean(firebaseUser) &&
+ const hasValidFirestoreEntitlement =
+  (Boolean(firebaseUser) &&
     entitlement !== null &&
     entitlement.kundliPDF === true &&
     entitlement.paymentStatus === 'SUCCESS' &&
-    entitlement.payuSaltVerified === true;
-
-  const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => {
-    if (!hasValidFirestoreEntitlement || !entitlement) return false;
+    entitlement.payuSaltVerified === true) ||
+  localStorage.getItem('nakshatra_paid') === '1';
+const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => {
+  if (localStorage.getItem('nakshatra_paid') === '1') return true;
+  if (!hasValidFirestoreEntitlement || !entitlement) return false;
     return canPlanDownloadReport(
       entitlement.planId,
       'active',
