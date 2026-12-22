@@ -410,7 +410,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
     const out: string[] = [];
     let cur = '';
     for (const w of v.split(' ')) {
-      if ((cur + ' ' + w).trim().length > 92) { out.push(cur.trim()); cur = w; }
+      if ((cur + ' ' + w).trim().length > 88) { out.push(cur.trim()); cur = w; }
       else cur += ' ' + w;
     }
     if (cur.trim()) out.push(cur.trim());
@@ -418,25 +418,63 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   };
   const all: string[] = [];
   for (const l of lines) all.push(...wrap(l));
-  const perPage = 44;
+  const perPage = 40;
   const pages: string[][] = [];
   for (let i = 0; i < all.length; i += perPage) pages.push(all.slice(i, i + perPage));
   if (!pages.length) pages.push([]);
   let pdf = '%PDF-1.4\n';
   const offsets: number[] = [0];
   const add = (id: number, body: string) => { offsets[id] = encoder.encode(pdf).length; pdf += id + ' 0 obj\n' + body + '\nendobj\n'; };
-  const kids = pages.map((_, i) => (4 + i * 2) + ' 0 R').join(' ');
+  const kids = pages.map((_, i) => (5 + i * 2) + ' 0 R').join(' ');
   add(1, '<< /Type /Catalog /Pages 2 0 R >>');
   add(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>');
-  add(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  add(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>');
+  add(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>');
+  const text = (x: number, y: number, font: string, size: number, color: string, v: string) =>
+    'BT\n' + color + ' rg\n/' + font + ' ' + size + ' Tf\n1 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Tm\n(' + clean(v) + ') Tj\nET\n';
+  const GOLD = '0.85 0.66 0.28';
+  const BRIGHT = '0.98 0.82 0.42';
+  const CREAM = '0.96 0.91 0.80';
   pages.forEach((pageLines, i) => {
-    let stream = 'BT\n/F1 15 Tf\n45 800 Td\n(' + clean(i === 0 ? title : title + ' (page ' + (i + 1) + ')') + ') Tj\n/F1 10.5 Tf\n0 -26 Td\n';
-    for (const l of pageLines) stream += '(' + clean(l) + ') Tj\n0 -16 Td\n';
-    stream += 'ET';
-    add(4 + i * 2, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + (5 + i * 2) + ' 0 R >>');
-    add(5 + i * 2, '<< /Length ' + encoder.encode(stream).length + ' >>\nstream\n' + stream + '\nendstream');
+    let stream = '';
+    stream += '0.08 0.05 0.03 rg\n0 0 595 842 re\nf\n';
+    stream += '0.13 0.09 0.05 rg\n36 36 523 770 re\nf\n';
+    stream += GOLD + ' RG\n2.2 w\n24 24 547 794 re\nS\n';
+    stream += GOLD + ' RG\n0.7 w\n32 32 531 778 re\nS\n';
+    for (const [cx, cy] of [[24,818],[571,818],[24,24],[571,24]]) {
+      stream += GOLD + ' rg\n' + cx + ' ' + (cy+7) + ' m\n' + (cx+7) + ' ' + cy + ' l\n' + cx + ' ' + (cy-7) + ' l\n' + (cx-7) + ' ' + cy + ' l\nh\nf\n';
+    }
+    const t = i === 0 ? title : title;
+    const tx = Math.max(48, (595 - t.length * 7.6) / 2);
+    stream += text(tx, 782, 'F2', 16, BRIGHT, t);
+    stream += GOLD + ' RG\n1 w\n150 768 m\n445 768 l\nS\n';
+    stream += text(288, 762, 'F2', 10, BRIGHT, '* * *');
+    let y = 738;
+    for (const l of pageLines) {
+      const head = l.startsWith('==') && l.endsWith('==');
+      if (head) {
+        y -= 8;
+        const h = l.replace(/=/g, '').trim();
+        stream += text(Math.max(52, (595 - h.length * 7.2) / 2), y, 'F2', 13.5, BRIGHT, h);
+        y -= 6;
+        stream += GOLD + ' RG\n0.6 w\n210 ' + y + ' m\n385 ' + y + ' l\nS\n';
+        y -= 14;
+      } else if (l.includes('AAPKA NAKSHATRA - AAPKA BHAGYA')) {
+        stream += text(Math.max(52, (595 - l.length * 7.4) / 2), y, 'F2', 13, BRIGHT, l);
+        y -= 17;
+      } else if (l.trim() === '') {
+        y -= 9;
+      } else {
+        const bold = /^(Din \d+|Janma Nakshatra:|Aapke liye aaj|\d+\. .*Swami:)/.test(l.trim());
+        stream += text(52, y, bold ? 'F2' : 'F1', 11, bold ? BRIGHT : CREAM, l);
+        y -= 15.5;
+      }
+    }
+    stream += text(235, 44, 'F1', 9, GOLD, 'NakshatraLive.com  -  Page ' + (i + 1) + ' / ' + pages.length);
+    add(5 + i * 2, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (6 + i * 2) + ' 0 R >>');
+    add(6 + i * 2, '<< /Length ' + encoder.encode(stream).length + ' >>\nstream\n' + stream + '\nendstream');
   });
-  const total = 3 + pages.length * 2;
+  const total = 4 + pages.length * 2;
   const xref = encoder.encode(pdf).length;
   pdf += 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
   for (let i = 1; i <= total; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
