@@ -1228,7 +1228,7 @@ function liveExtra(path: string) {
 }
 function page(title: string, desc: string, path: string, body: string) {
   const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']
-    .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(calc(-1 * min(45vw,225px))) rotate(${-i * 30}deg)">${s}</span>`).join('');
+    .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(calc(-1 * min(45vw,225px))) rotate(${-i * 30}deg)"><span class="sign-upright"><span class="sign-twinkle">${s}</span></span></span>`).join('');
     const tiles: [string, string, string, string, string][] = [
     ['/aaj-ka-rashifal', 'आज का राशिफल', '/icon-rashifal.webp', '12 राशियों का दैनिक भविष्य • DAILY HOROSCOPE', 'मेष से मीन तक — आज का संकेत'],
     ['/27-nakshatra', '27 नक्षत्र', '/icon-nakshatra.webp', '27 NAKSHATRA SYSTEM', 'चंद्रमा की 27 यात्राएँ'],
@@ -1251,9 +1251,18 @@ body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background
 .wrap{max-width:560px;margin:0 auto;padding:0 12px}a{color:#FFD700;text-decoration:none}
 .logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
 .logo small{display:block;font-size:10px;letter-spacing:3px;color:#7db8ff;margin-top:2px}.sky{position:relative;width:min(96vw,480px);height:min(96vw,480px);margin:4px auto 0}
-.sign{position:absolute;left:50%;top:50%;margin:-17px;width:34px;height:34px;text-align:center;font-size:27px;color:#FFD700;animation:blink 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
-.ring{position:absolute;inset:7%;border:1px dashed rgba(212,175,55,.4);border-radius:50%;animation:spin 70s linear infinite}
-.moon{position:absolute;left:50%;top:50%;width:88%;height:88%;transform:translate(-50%,-50%);border-radius:50%;background:url(/moon.webp) center/cover;filter:drop-shadow(0 0 45px rgba(245,180,60,.55))}@keyframes blink{0%,100%{opacity:.25;text-shadow:none}8%{opacity:1;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700}20%{opacity:.25}}
+.ring{position:absolute;inset:0;animation:spin 60s linear infinite;pointer-events:none}
+.sign{position:absolute;left:50%;top:50%;margin:-17px;width:34px;height:34px;text-align:center;font-size:27px;color:#FFD700}
+.sign-upright{display:block;width:100%;height:100%;animation:spin 60s linear infinite reverse}
+.sign-twinkle{display:inline-block;opacity:.25;text-shadow:0 0 14px #FFD700,0 0 30px #FFD700;animation:zodiacTwinkle 6s linear infinite;animation-delay:calc(var(--i)*.5s)}
+.ring-border{position:absolute;inset:7%;border:1px dashed rgba(212,175,55,.4);border-radius:50%;animation:spin 60s linear infinite}
+.moon{position:absolute;left:50%;top:50%;width:88%;height:88%;transform:translate(-50%,-50%);border-radius:50%;background:url(/moon.webp) center/cover;filter:drop-shadow(0 0 45px rgba(245,180,60,.55));animation:moonRotate 180s linear infinite}
+.moon::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 45px rgba(245,180,60,.55);opacity:.2;animation:moonGlow 4s ease-in-out infinite;pointer-events:none}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes zodiacTwinkle{0%,100%{opacity:.25}4.1667%{opacity:1}8.3333%{opacity:.25}}
+@keyframes moonRotate{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes moonGlow{0%,100%{opacity:.1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.ring,.ring-border,.sign-upright,.sign-twinkle,.moon,.moon::after{animation:none}}
 @keyframes beat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 2px #d4af37)}12%{transform:scale(1.1);filter:drop-shadow(0 0 16px #ffd76a)}24%{transform:scale(1)}36%{transform:scale(1.06);filter:drop-shadow(0 0 12px #ffd76a)}}
 h1.hero{font-size:clamp(34px,11vw,54px);line-height:1.25;text-align:center;margin:-64px 12px 0;position:relative;z-index:2;background:linear-gradient(90deg,#B8860B,#FFD700,#FFF3B0,#FFD700);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px #000)}
 h1.hero .w{background:none;...webkit-background-clip:initial;color:#fff}
@@ -1301,7 +1310,7 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 .tile img{width:50px;height:50px}
 .tile.big img{width:76px;height:76px}</style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
-<div class="sky"><div class="ring"></div><div class="moon"></div>${signs}</div>
+<div class="sky"><div class="ring-border"></div><div class="moon"></div><div class="ring">${signs}</div></div>
 <div class="livewrap"><span class="livepill"><i></i>LIVE&nbsp;|&nbsp;<span id="livetime">--:--:--</span></span><script>(function(){function t(){var s=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});var e=document.getElementById('livetime');if(e)e.textContent=s.toUpperCase()+' IST';}t();setInterval(t,1000);})();</script></div><h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div><div class="panchstrip">🌙 अभी का नक्षत्र: <b id="livenak">...</b> • तिथि: <b id="livetithi">...</b></div><script>(function(){var N=['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वा भाद्रपद','उत्तरा भाद्रपद','रेवती'];var T=['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];function r(x){return x*Math.PI/180}function n(x){return ((x%360)+360)%360}function u(){var d=Date.now()/86400000+2440587.5-2451545;var g=n(357.529+0.98560028*d);var q=n(280.459+0.98564736*d);var sun=n(q+1.915*Math.sin(r(g))+0.02*Math.sin(r(2*g)));var L0=n(218.316+13.176396*d);var M=n(134.963+13.064993*d);var D=n(297.85+12.190749*d);var F=n(93.272+13.22935*d);var moon=n(L0+6.289*Math.sin(r(M))+1.274*Math.sin(r(2*D-M))+0.658*Math.sin(r(2*D))+0.214*Math.sin(r(2*M))-0.186*Math.sin(r(g))-0.114*Math.sin(r(2*F)));var ay=23.853+d*0.0000382;var ni=Math.floor(n(moon-ay)/13.333333)%27;var ti=Math.floor(n(moon-sun)/12)%30;var tn=ti<15?'शुक्ल '+T[ti]:(ti===29?'अमावस्या':'कृष्ण '+T[ti-15]);var a=document.getElementById('livenak');var b=document.getElementById('livetithi');if(a)a.textContent=N[ni];if(b)b.textContent=tn;document.body.setAttribute('data-livenak',ni);}u();setInterval(u,60000);})();</script>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
