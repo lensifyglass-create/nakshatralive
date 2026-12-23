@@ -418,9 +418,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   };
   const all: string[] = [];
   for (const l of lines) all.push(...wrap(l));
-  const perPage = 40;
-  const pages: string[][] = [];
-  for (let i = 0; i < all.length; i += perPage) pages.push(all.slice(i, i + perPage));
+  const pages: string[][] = []; let curP: string[] = []; for (const l of all) { if ((l.startsWith(String.fromCharCode(61,61)) || l.startsWith("COVER::")) && curP.length) { pages.push(curP); curP = []; } curP.push(l); if (curP.length >= 38) { pages.push(curP); curP = []; } } if (curP.length) pages.push(curP);
   if (!pages.length) pages.push([]);
   let pdf = '%PDF-1.4\n';
   const offsets: number[] = [0];
@@ -449,7 +447,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
     stream += text(tx, 782, 'F2', 16, BRIGHT, t);
     stream += GOLD + ' RG\n1 w\n150 768 m\n445 768 l\nS\n';
     stream += text(288, 762, 'F2', 10, BRIGHT, '* * *');
-    let y = 738;
+    let y = 738; if (pageLines[0] && pageLines[0].startsWith("COVER::")) { const cp = pageLines[0].split("::"); const rn = +cp[2] || 1; stream += text(Math.max(52,(595-cp[1].length*11)/2),700,"F2",24,BRIGHT,cp[1].toUpperCase()); stream += text(215,665,"F2",14,BRIGHT,"AAPKA NAKSHATRA - AAPKA BHAGYA"); stream += GOLD+" RG\n2 w\n147 300 300 300 re\nS\n147 600 m\n447 300 l\nS\n447 600 m\n147 300 l\nS\n297 600 m\n447 450 l\n297 300 l\n147 450 l\nh\nS\n"; const pos=[[297,540],[220,575],[170,525],[170,375],[220,325],[297,360],[375,325],[425,375],[425,525],[375,575],[297,450],[297,450]]; for(let k=0;k<12;k++){const num=((rn-1+k)%12)+1; stream+=text(pos[k][0]-4,pos[k][1],"F2",14,BRIGHT,String(num));} stream += text(255,430,"F2",13,BRIGHT,"Chandra"); stream += text(Math.max(52,(595-(cp[3]+" - "+cp[4]).length*7)/2),255,"F2",15,BRIGHT,cp[3]+" Nakshatra - "+cp[4]+" Rashi"); pageLines.length=0; }
     for (const l of pageLines) {
       const head = l.startsWith('==') && l.endsWith('==');
       if (head) {
@@ -505,9 +503,9 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   const sc = SCORE[tara];
   const clamp = (v: number) => Math.max(35, Math.min(95, v));
   const dateTxt = ist.getUTCDate() + '/' + (ist.getUTCMonth() + 1) + '/' + ist.getUTCFullYear();
-  L.push('AAPKA NAKSHATRA - AAPKA BHAGYA', '27 Nakshatra System par based live report. Ye report aaj ke asli chandrama ke hisaab se bani hai.', '');
+  L.push('COVER::' + name + '::' + (Math.floor(moon / 30) % 12 + 1) + '::' + jan[1] + '::' + rashi); L.push('AAPKA NAKSHATRA - AAPKA BHAGYA', '27 Nakshatra System par based live report. Ye report aaj ke asli chandrama ke hisaab se bani hai.', '');
   L.push('== AAPKI JAANKARI ==', 'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace, 'Plan: ' + planId, 'Report Date: ' + dateTxt, 'Verified Transaction: ' + txnid, '');
-  const dig=(v:string)=>{let n=v.split("").reduce((a,c)=>a+(+c||0),0); while(n>9)n=String(n).split("").reduce((a,c)=>a+(+c),0); return n;}; const mul=dig(String(dm?dm[1]:1)); const bhag=dig(dob.replace(/[^0-9]/g,"")); const nam=dig(String(name.toUpperCase().split("").reduce((a,c)=>a+((c.charCodeAt(0)-64)%9||0),0))); L.push("== AAPKE ANK ==","Mulank: "+mul+" - aapka swabhav aur soch is ank se chalti hai.","Bhagyank: "+bhag+" - jeevan ka raasta aur badi safalta is ank se judi hai.","Namank: "+nam+" - naam ki energy, log aapko is roop me dekhte hain.","");
+  const dig=(v:string)=>{let n=v.split("").reduce((a,c)=>a+(+c||0),0); while(n>9)n=String(n).split("").reduce((a,c)=>a+(+c),0); return n;}; const mul=dig(String(dm?dm[1]:1)); const bhag=dig(dob.replace(/[^0-9]/g,"")); const nam=dig(String(name.toUpperCase().split("").reduce((a,c)=>a+((c.charCodeAt(0)-64)%9||0),0))); L.push("== MULANK ==","Mulank: "+mul+" - aapka swabhav aur soch is ank se chalti hai.","== BHAGYANK ==","Bhagyank: "+bhag+" - jeevan ka raasta aur badi safalta is ank se judi hai.","== NAMANK ==","Namank: "+nam+" - naam ki energy, log aapko is roop me dekhte hain.","");
   L.push('== AAPKA JANMA NAKSHATRA ==', 'Jab aap paida hue, chandrama ' + jan[1] + ' nakshatra me tha. Isi ko janma nakshatra kehte hain, yahi aapke mann aur swabhav ki jad hai.');
   L.push('Janma Nakshatra: ' + jan[1] + ' (Pada ' + pada + ')', 'Chandra Rashi: ' + rashi, 'Nakshatra Swami Grah: ' + jan[3], 'Surya Nakshatra: ' + sunNak + ', Surya Rashi: ' + sunRashi, '');
   L.push('Aapka Swabhav: ' + jan[5] + '.', 'Career aur Paisa: ' + jan[6] + '.', 'Prem aur Parivar: ' + jan[7] + '.', 'Aapka Upay: ' + jan[8] + '.', '');
@@ -515,6 +513,7 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   L.push('Aapke liye aaj ' + TARA_NAMES[tara] + ' Tara hai. Score: ' + sc + '%');
   L.push(TARA_LINES[tara]);
   L.push('Paisa: ' + clamp(sc + ((ti + ji) % 7) - 3) + '%   Prem: ' + clamp(sc + ((ti * 2 + ji) % 9) - 4) + '%   Kaam: ' + clamp(sc + ((ti + ji * 3) % 8) - 3) + '%   Sehat: ' + clamp(sc + ((ti * 3 + ji) % 6) - 2) + '%', '');
+  L.push('== PRAMUKH BINDU ==','Mulank: '+mul,'Bhagyank: '+bhag,'Namank: '+nam,'Shubh Rashi: '+rashi,'Shubh Ank: '+mul+', '+bhag+', '+nam,'Swami Grah: '+jan[3],'Shubh Rang: Safed, Sunehra','Shubh Din: Shukravar, Somvar',''); L.push('== SHUBH STHAN ==','Aapke liye dakshin-poorv disha shubh rahegi. Is disha me kiya kaam safalta dega.','Ghar me pooja ka sthan uttar-poorv me rakhein.',''); L.push('== SWASTHYA ==','Chandrama ka prabhav mann aur shareer dono par rehta hai. Neend poori lein, paani zyada piyein.','Tanav mann me na rakhein. Roz subah tahalna sabse achha rahega.',''); L.push('== SHUBH SAMAY ==','Subah ka samay naye kaam ki shuruaat ke liye achha rehta hai.','Bada faisla score zyada wale din lein, kam score wale din savdhani rakhein.',''); L.push('== CAREER CHUNAV ==','Career aur Paisa: '+jan[6]+'.','Apne swabhav ke hisaab se kaam chunein, logon se judna aapki taakat hai.',''); L.push('== VRAT EVAM UPAY ==','Aapka Upay: '+jan[8]+'.','Shanivar ko jaruratmand ko khana khilayein. Somvar ko Shiv ji ko jal chadhayein.','Badon ka aashirwad lein, yahi sabse bada upay hai.','');
   const days = (reportType === '365day' || reportType === 'yearly') ? 365 : 30;
   L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din chandrama naye nakshatra me jata hai. Aapke janma nakshatra se gin kar us din ki tara nikali gayi hai. Score zyada matlab din aapke paksh me, score kam matlab savdhani wala din.', '');
   for (let i = 0; i < days; i++) {
