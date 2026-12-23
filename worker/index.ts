@@ -417,18 +417,18 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   ];
   const textWidth = (value: string, size: number) =>
     [...value].reduce((sum, char) => sum + (widths[char.charCodeAt(0) - 32] || 0), 0) * size / 1000;
-  const wrap = (v: string, size: number): string[] => {
+  const wrap = (v: string, size: number, maxWidth = 459): string[] => {
     const out: string[] = [];
     let cur = '';
     for (const word of v.split(/\s+/).filter(Boolean)) {
-      if (cur && textWidth(cur + ' ' + word, size) <= 483) {
+      if (cur && textWidth(cur + ' ' + word, size) <= maxWidth) {
         cur += ' ' + word;
         continue;
       }
       if (cur) out.push(cur);
       cur = '';
       for (const char of word) {
-        if (cur && textWidth(cur + char, size) > 483) {
+        if (cur && textWidth(cur + char, size) > maxWidth) {
           out.push(cur);
           cur = '';
         }
@@ -473,7 +473,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
     ['MULANK', 'MULANK'],
     ['BHAGYANK', 'BHAGYANK'],
     ['NAMANK', 'NAMANK'],
-    ['JANMA NAKSHATRA', 'AAPKA JANMA NAKSHATRA'],
+    ['AAPKA JANMA NAKSHATRA', 'AAPKA JANMA NAKSHATRA'],
     ['AAJ KA LIVE HAAL', 'AAJ KA LIVE HAAL'],
     ['SHUBH STHAN', 'SHUBH STHAN'],
     ['SWASTHYA', 'SWASTHYA'],
@@ -531,10 +531,10 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
       nakshatraIntro.push(line);
     }
   }
-  for (let i = 0; i < nakshatraBlocks.length; i += 9) {
-    pages.push(page('SABHI 27 NAKSHATRA ' + (i + 1) + '-' + Math.min(i + 9, nakshatraBlocks.length), [
+  for (let i = 0; i < nakshatraBlocks.length; i += 3) {
+    pages.push(page('SABHI 27 NAKSHATRA ' + (i + 1) + '-' + Math.min(i + 3, nakshatraBlocks.length), [
       ...(i === 0 ? splitBlocks(nakshatraIntro) : []),
-      ...nakshatraBlocks.slice(i, i + 9),
+      ...nakshatraBlocks.slice(i, i + 3),
     ]));
   }
   pages.push(page('AAKHRI BAAT', splitBlocks(section('AAKHRI BAAT'))));
@@ -565,58 +565,149 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
         } else block.push(line.trim());
       }
       if (block.length) blocks.push(block);
-      let fontSize = 15;
-      const paragraphCount = blocks.reduce((total, items) => total + items.length, 0);
-      const dense = paragraphCount > 30;
-      const minGap = dense ? 1 : 4;
-      const layout = () => {
-        const leading = fontSize * (dense ? 1.22 : 1.35);
-        const wrapped = blocks.map((items) => items.map((line) => wrap(line, fontSize)));
-        const lineCount = wrapped.reduce((total, items) =>
-          total + items.reduce((count, lines) => count + lines.length, 0), 0);
-        const height = Math.max(0, lineCount - 1) * leading + Math.max(0, paragraphCount - 1) * minGap;
-        return { wrapped, leading, height };
-      };
-      let content = layout();
-      const availableHeight = (badge ? 680 : 686) - 100;
-      while (content.height > availableHeight && fontSize > 6) {
-        fontSize = Math.max(6, fontSize - 0.25);
-        content = layout();
-      }
-      const paragraphGap = paragraphCount > 1
-        ? minGap + Math.max(0, Math.min(availableHeight, 635 * 0.65) - content.height) / (paragraphCount - 1)
-        : 0;
+      const forecastPage = pageTitle.startsWith('AANE WALE DIN');
+      const nakshatraPage = pageTitle.startsWith('SABHI 27 NAKSHATRA');
+      const taraPage = pageTitle === '9 TARA';
+      const infoPage = pageTitle === 'AAPKI JAANKARI' || pageTitle === 'PRAMUKH BINDU';
+      const smallBadge = forecastPage || nakshatraPage;
+      const badgeText = pageTitle === 'AAPKI JAANKARI' || pageTitle === 'AAKHRI BAAT' ? 'Om'
+        : forecastPage ? String(days.length) : nakshatraPage ? '27' : taraPage ? '9' : badge;
+      const badgeColor = pageTitle === 'AAJ KA LIVE HAAL' ? '0.15 0.45 0.20'
+        : smallBadge ? '0.45 0.25 0.08' : taraPage ? '0.10 0.25 0.55' : '0.85 0.45 0.05';
+      const brown = '0.35 0.18 0.05';
+      const orange = '0.85 0.45 0.05';
+      const cardBorder = '0.89 0.75 0.45';
       let stream = '0.98 0.94 0.85 rg\n0 0 595 842 re\nf\n';
-      stream += '0.65 0.45 0.15 RG\n2.2 w\n24 24 547 794 re\nS\n';
-      const triangle = (color: string, points: number[][]) => {
-        stream += color + ' rg\n' + points.map(([x, y], index) => x + ' ' + y + (index ? ' l\n' : ' m\n')).join('') + 'h\nf\n';
-      };
-      triangle('0.76 0.24 0.20', [[0, 842], [172, 842], [0, 806]]);
-      triangle('0.90 0.61 0.20', [[172, 842], [300, 842], [235, 806]]);
-      triangle('0.22 0.48 0.45', [[595, 842], [423, 842], [595, 806]]);
-      triangle('0.36 0.39 0.68', [[423, 842], [300, 842], [360, 806]]);
-      stream += '1 1 1 rg\n38 80 519 635 re\nf\n0.65 0.45 0.15 RG\n1 w\n38 80 519 635 re\nS\n';
-      const titleX = (595 - textWidth(pageTitle, 16)) / 2;
-      stream += text(titleX, 784, 'F2', 16, '0.45 0.25 0.08', pageTitle);
-      if (!badge) stream += '0.65 0.45 0.15 RG\n0.8 w\n175 765 m\n420 765 l\nS\n';
-      if (badge) {
-        stream += '0.45 0.25 0.08 rg\n297 716 m\n314.1 716 328 729.9 328 747 c\n328 764.1 314.1 778 297 778 c\n279.9 778 266 764.1 266 747 c\n266 729.9 279.9 716 297 716 c\nf\n';
-        const badgeSize = textWidth(badge, 24) > 52 ? 20 : 24;
-        stream += text(297 - textWidth(badge, badgeSize) / 2, 747 - badgeSize * 0.29, 'F2', badgeSize, '1 1 1', badge);
+      stream += GOLD + ' RG\n1.5 w\n24 24 547 794 re\nS\n0.7 w\n30 30 535 782 re\nS\n';
+      stream += '0.99 0.89 0.72 rg\n38 625 519 180 re\nf\nq\n38 625 519 180 re\nW\nn\n';
+      const triangleColors = ['0.98 0.75 0.48', '0.94 0.69 0.67', '0.77 0.83 0.62', '0.72 0.79 0.84', '0.98 0.84 0.60'];
+      for (let t = 0; t < 45; t++) {
+        const x = 25 + ((t * 113 + i * 41) % 550);
+        const y = 610 + ((t * 71 + i * 29) % 210);
+        const w = 18 + ((t * 17 + i * 3) % 32);
+        const h = 16 + ((t * 13 + i * 5) % 36);
+        stream += triangleColors[(t + i) % triangleColors.length] + ' rg\n'
+          + x + ' ' + y + ' m\n' + (x + w) + ' ' + (y + h / 3) + ' l\n'
+          + (x + w / 3) + ' ' + (y + h) + ' l\nh\nf\n';
       }
-      stream += '0.65 0.45 0.15 RG\n0.7 w\n53 700 m\n542 700 l\nS\n';
-      let y = badge ? 680 : 686;
-      content.wrapped.forEach((items) => {
-        items.forEach((paragraph, index) => {
-          paragraph.forEach((line, lineIndex) => {
-            const bold = (index === 0 && lineIndex === 0) || /^Din \d+ -/.test(line) || /^\d+\. .* \| Swami:/.test(line);
-            stream += text(56, y, bold ? 'F2' : 'F1', fontSize, '0.12 0.08 0.04', line);
-            y -= content.leading;
+      stream += 'Q\n';
+      const circle = (cx: number, cy: number, radius: number) => {
+        const k = radius * 0.55228475;
+        return `${cx + radius} ${cy} m\n${cx + radius} ${cy + k} ${cx + k} ${cy + radius} ${cx} ${cy + radius} c\n`
+          + `${cx - k} ${cy + radius} ${cx - radius} ${cy + k} ${cx - radius} ${cy} c\n`
+          + `${cx - radius} ${cy - k} ${cx - k} ${cy - radius} ${cx} ${cy - radius} c\n`
+          + `${cx + k} ${cy - radius} ${cx + radius} ${cy - k} ${cx + radius} ${cy} c\nh\n`;
+      };
+      stream += badgeColor + ' rg\n1 1 1 RG\n3 w\n' + circle(297, 730, smallBadge ? 34 : 58) + 'B\n';
+      if (badgeText) {
+        const badgeSize = smallBadge ? 30 : 36;
+        stream += text(297 - textWidth(badgeText, badgeSize) / 2, 730 - badgeSize * 0.32, 'F2', badgeSize, '1 1 1', badgeText);
+      }
+      const titleSize = Math.min(20, 480 * 20 / Math.max(480, textWidth(pageTitle, 20)));
+      stream += text(297.5 - textWidth(pageTitle, titleSize) / 2, 650, 'F2', titleSize, brown, pageTitle);
+      const card = (x: number, top: number, width: number, height: number) => {
+        const bottom = top - height;
+        const r = 9;
+        const k = r * 0.55228475;
+        stream += `1 1 1 rg\n${cardBorder} RG\n1 w\n${x + r} ${bottom} m\n${x + width - r} ${bottom} l\n`
+          + `${x + width - r + k} ${bottom} ${x + width} ${bottom + r - k} ${x + width} ${bottom + r} c\n`
+          + `${x + width} ${top - r} l\n${x + width} ${top - r + k} ${x + width - r + k} ${top} ${x + width - r} ${top} c\n`
+          + `${x + r} ${top} l\n${x + r - k} ${top} ${x} ${top - r + k} ${x} ${top - r} c\n`
+          + `${x} ${bottom + r} l\n${x} ${bottom + r - k} ${x + r - k} ${bottom} ${x + r} ${bottom} c\nh\nB\n`;
+      };
+      if (infoPage) {
+        const entries = blocks.flat();
+        entries.forEach((entry, index) => {
+          const x = 48 + (index % 2) * 257;
+          const top = 605 - Math.floor(index / 2) * 74;
+          const width = index === entries.length - 1 && entries.length % 2 ? 499 : 242;
+          const colon = entry.indexOf(':');
+          const label = colon < 0 ? entry : entry.slice(0, colon);
+          const value = colon < 0 ? '' : entry.slice(colon + 1).trim();
+          card(x, top, width, 62);
+          stream += text(x + 15, top - 19, 'F1', 10, '0 0 0', label);
+          let size = 14;
+          while (wrap(value, size, width - 30).length > 2 && size > 5) size -= 0.5;
+          wrap(value, size, width - 30).forEach((line, lineIndex) => {
+            stream += text(x + 15, top - 39 - lineIndex * (size + 2), 'F2', size, orange, line);
           });
-          y -= paragraphGap;
         });
-      });
-      stream += text(235, 44, 'F1', 9, GOLD, 'NakshatraLive.com  -  Page ' + (i + 1) + ' / ' + pages.length);
+      } else {
+        const intro = (forecastPage || nakshatraPage) && blocks[0] && !/^(Din \d+ -|\d+\. .* \| Swami:)/.test(blocks[0][0])
+          ? blocks.shift() || [] : [];
+        let top = 605;
+        for (const line of intro) {
+          for (const part of wrap(line, 12, 459)) {
+            stream += text(68, top - 12, 'F1', 12, brown, part);
+            top -= 17;
+          }
+        }
+        if (intro.length) top -= 9;
+        if (!forecastPage && !nakshatraPage) {
+          const allLines = blocks.flat();
+          blocks.splice(0, blocks.length, allLines);
+        }
+        const startSize = forecastPage || nakshatraPage ? 12 : taraPage ? 12.5 : 13;
+        const prepare = (size: number) => blocks.map((items) => {
+          const header = forecastPage ? items[0] : '';
+          const body = forecastPage ? items.slice(1) : items;
+          const rows = body.flatMap((line, index) => {
+            const marker = nakshatraPage && index === 0 && line.includes('  <-- YE AAPKA NAKSHATRA HAI');
+            const main = marker ? line.replace('  <-- YE AAPKA NAKSHATRA HAI', '') : line;
+            const rowSize = nakshatraPage && index === 0 ? size * 14 / 12 : size;
+            const result = wrap(main, rowSize, 459).map((part) => ({
+              line: part, size: rowSize, bold: index === 0 && !forecastPage, marker: false,
+            }));
+            if (marker) result.push({ line: '<-- YE AAPKA NAKSHATRA HAI', size, bold: true, marker: true });
+            return result;
+          });
+          const gap = size * (forecastPage || nakshatraPage ? 1.5 : 19 / 13);
+          return { header, rows, gap, height: (forecastPage ? 34 : 0) + 32 + rows.length * gap };
+        });
+        let size = startSize;
+        let cards = prepare(size);
+        const totalHeight = () => cards.reduce((sum, item) => sum + item.height, 0) + Math.max(0, cards.length - 1) * 12;
+        while (totalHeight() > top - 65 && size > 4) {
+          size -= 0.25;
+          cards = prepare(size);
+        }
+        if (pageTitle === 'AAKHRI BAAT') top = (top + 65 + totalHeight()) / 2;
+        cards.forEach((item) => {
+          card(48, top, 499, item.height);
+          if (forecastPage) {
+            const score = item.header.match(/\|\s*Score\s+(\d+)%\s*$/i);
+            const label = item.header.replace(/\s*\|\s*Score\s+\d+%\s*$/i, '');
+            const value = Number(score?.[1] || 0);
+            const color = value >= 75 ? '0.15 0.45 0.20' : value >= 55 ? orange : '0.75 0.15 0.10';
+            stream += `${color} rg\n48 ${top - 34} 499 25 re\nf\n57 ${top - 9} 481 9 re\nf\n`;
+            let headerSize = 12;
+            while (textWidth(label, headerSize) > 400 && headerSize > 6) headerSize -= 0.5;
+            stream += text(64, top - 22, 'F2', headerSize, '1 1 1', label);
+            const scoreText = score ? score[1] + '%' : '';
+            stream += text(531 - textWidth(scoreText, 12), top - 22, 'F2', 12, '1 1 1', scoreText);
+          }
+          let y = top - (forecastPage ? 34 : 0) - 21;
+          item.rows.forEach((row) => {
+            const labelled = (forecastPage || nakshatraPage) && !row.marker && !row.bold;
+            if (labelled && /[A-Za-z ]+:/.test(row.line)) {
+              const parts = row.line.split(/([A-Za-z ]+:)/g);
+              let x = 68;
+              for (const part of parts) {
+                if (!part) continue;
+                stream += text(x, y, /^[A-Za-z ]+:$/.test(part) ? 'F2' : 'F1', row.size, brown, part);
+                x += textWidth(part, row.size);
+              }
+            } else {
+              const x = pageTitle === 'AAKHRI BAAT' ? (595 - textWidth(row.line, row.size)) / 2 : 68;
+              stream += text(x, y, row.bold ? 'F2' : 'F1', row.size, row.marker ? orange : brown, row.line);
+            }
+            y -= item.gap;
+          });
+          top -= item.height + 12;
+        });
+      }
+      const footer = 'NakshatraLive.com - Page ' + (i + 1) + ' / ' + pages.length;
+      stream += text((595 - textWidth(footer, 9)) / 2, 44, 'F1', 9, GOLD, footer);
       add(5 + i * 2, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Im1 ' + (5 + pages.length * 2) + ' 0 R >> >> /Contents ' + (6 + i * 2) + ' 0 R >>');
       add(6 + i * 2, '<< /Length ' + encoder.encode(stream).length + ' >>\nstream\n' + stream + '\nendstream');
       return;
