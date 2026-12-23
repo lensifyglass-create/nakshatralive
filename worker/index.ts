@@ -432,13 +432,13 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   add(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>');
   const text = (x: number, y: number, font: string, size: number, color: string, v: string) =>
     'BT\n' + color + ' rg\n/' + font + ' ' + size + ' Tf\n1 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Tm\n(' + clean(v) + ') Tj\nET\n';
-  const GOLD = '0.85 0.66 0.28';
-  const BRIGHT = '0.98 0.82 0.42';
-  const CREAM = '0.96 0.91 0.80';
+  const GOLD = '0.65 0.45 0.15';
+  const BRIGHT = '0.45 0.25 0.08';
+  const CREAM = '0.20 0.15 0.10';
   pages.forEach((pageLines, i) => {
     let stream = '';
-    stream += '0.08 0.05 0.03 rg\n0 0 595 842 re\nf\n';
-    stream += '0.13 0.09 0.05 rg\n36 36 523 770 re\nf\n';
+    stream += '0.98 0.94 0.85 rg\n0 0 595 842 re\nf\n';
+    stream += '1 0.99 0.94 rg\n36 36 523 770 re\nf\n';
     stream += GOLD + ' RG\n2.2 w\n24 24 547 794 re\nS\n';
     stream += GOLD + ' RG\n0.7 w\n32 32 531 778 re\nS\n';
     for (const [cx, cy] of [[24,818],[571,818],[24,24],[571,24]]) {
@@ -507,6 +507,7 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   const dateTxt = ist.getUTCDate() + '/' + (ist.getUTCMonth() + 1) + '/' + ist.getUTCFullYear();
   L.push('AAPKA NAKSHATRA - AAPKA BHAGYA', '27 Nakshatra System par based live report. Ye report aaj ke asli chandrama ke hisaab se bani hai.', '');
   L.push('== AAPKI JAANKARI ==', 'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace, 'Plan: ' + planId, 'Report Date: ' + dateTxt, 'Verified Transaction: ' + txnid, '');
+  const dig=(v:string)=>{let n=v.split("").reduce((a,c)=>a+(+c||0),0); while(n>9)n=String(n).split("").reduce((a,c)=>a+(+c),0); return n;}; const mul=dig(String(dm?dm[1]:1)); const bhag=dig(dob.replace(/[^0-9]/g,"")); const nam=dig(String(name.toUpperCase().split("").reduce((a,c)=>a+((c.charCodeAt(0)-64)%9||0),0))); L.push("== AAPKE ANK ==","Mulank: "+mul+" - aapka swabhav aur soch is ank se chalti hai.","Bhagyank: "+bhag+" - jeevan ka raasta aur badi safalta is ank se judi hai.","Namank: "+nam+" - naam ki energy, log aapko is roop me dekhte hain.","");
   L.push('== AAPKA JANMA NAKSHATRA ==', 'Jab aap paida hue, chandrama ' + jan[1] + ' nakshatra me tha. Isi ko janma nakshatra kehte hain, yahi aapke mann aur swabhav ki jad hai.');
   L.push('Janma Nakshatra: ' + jan[1] + ' (Pada ' + pada + ')', 'Chandra Rashi: ' + rashi, 'Nakshatra Swami Grah: ' + jan[3], 'Surya Nakshatra: ' + sunNak + ', Surya Rashi: ' + sunRashi, '');
   L.push('Aapka Swabhav: ' + jan[5] + '.', 'Career aur Paisa: ' + jan[6] + '.', 'Prem aur Parivar: ' + jan[7] + '.', 'Aapka Upay: ' + jan[8] + '.', '');
@@ -522,7 +523,7 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
     const ni = nakIndex(d);
     const t = ((ni - ji) % 9 + 9) % 9;
     L.push('Din ' + (i + 1) + ' - ' + di.getUTCDate() + '/' + (di.getUTCMonth() + 1) + '/' + di.getUTCFullYear() + ' | Nakshatra: ' + NAKSHATRA[ni][1] + ' | ' + TARA_NAMES[t] + ' Tara | Score ' + SCORE[t] + '%');
-    L.push('   ' + TARA_LINES[t]);
+    L.push('   ' + TARA_LINES[t]); L.push('   Shubh Rang: ' + ['Safed','Peela','Laal','Hara','Neela','Gulabi','Kala','Kesariya','Sunehra'][t] + ' | Shubh Samay: subah 9-11, shaam 5-7'); L.push('   Kya Karein: ' + (SCORE[t]>=75?'bada kaam, paisa aur nayi shuruaat aaj karein':'purana kaam niptayein, shanti se kaam karein')); L.push('   Kya Na Karein: ' + (SCORE[t]>=75?'ghamand aur jaldbazi na karein':'behes, udhaar aur bada risk na lein')); L.push('   Savdhani Samay: dopahar 12-1:30, is samay naya kaam shuru na karein.','');
   }
   L.push('', '== 9 TARA SIMPLE BHASHA ME ==', 'Janma nakshatra se aaj ke nakshatra tak ginne par 9 tara banti hain. Yahi batati hai din kaisa rahega.');
   for (let t = 0; t < 9; t++) L.push((t + 1) + '. ' + TARA_NAMES[t] + ' Tara (Score ' + SCORE[t] + '%): ' + TARA_LINES[t]);
