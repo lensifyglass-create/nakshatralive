@@ -1,3 +1,5 @@
+import { CITIES, formatCityFullLabel, type CityOption } from '../src/cities';
+
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 const BUSY = 'गुरु जी अभी व्यस्त हैं, थोड़ी देर बाद पूछें';
@@ -570,7 +572,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
       const taraPage = pageTitle === '9 TARA';
       const infoPage = pageTitle === 'AAPKI JAANKARI' || pageTitle === 'PRAMUKH BINDU';
       const smallBadge = forecastPage || nakshatraPage;
-      const badgeText = pageTitle === 'AAPKI JAANKARI' || pageTitle === 'AAKHRI BAAT' ? 'Om'
+      const badgeText = pageTitle === 'AAPKI JAANKARI' || pageTitle === 'PRAMUKH BINDU' || pageTitle === 'AAKHRI BAAT' ? 'Om'
         : forecastPage ? String(days.length) : nakshatraPage ? '27' : taraPage ? '9' : badge;
       const badgeColor = pageTitle === 'AAJ KA LIVE HAAL' ? '0.15 0.45 0.20'
         : smallBadge ? '0.45 0.25 0.08' : taraPage ? '0.10 0.25 0.55' : '0.85 0.45 0.05';
@@ -615,11 +617,10 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
           + `${x + r} ${top} l\n${x + r - k} ${top} ${x} ${top - r + k} ${x} ${top - r} c\n`
           + `${x} ${bottom + r} l\n${x} ${bottom + r - k} ${x + r - k} ${bottom} ${x + r} ${bottom} c\nh\nB\n`;
       };
-      if (infoPage) {
-        const entries = blocks.flat();
+      const drawInfoCards = (entries: string[], firstTop: number) => {
         entries.forEach((entry, index) => {
           const x = 48 + (index % 2) * 257;
-          const top = 605 - Math.floor(index / 2) * 74;
+          const top = firstTop - Math.floor(index / 2) * 74;
           const width = index === entries.length - 1 && entries.length % 2 ? 499 : 242;
           const colon = entry.indexOf(':');
           const label = colon < 0 ? entry : entry.slice(0, colon);
@@ -632,10 +633,23 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
             stream += text(x + 15, top - 39 - lineIndex * (size + 2), 'F2', size, orange, line);
           });
         });
+      };
+      if (infoPage) {
+        drawInfoCards(blocks.flat(), 605);
       } else {
         const intro = (forecastPage || nakshatraPage) && blocks[0] && !/^(Din \d+ -|\d+\. .* \| Swami:)/.test(blocks[0][0])
           ? blocks.shift() || [] : [];
         let top = 605;
+        if (pageTitle === 'AAJ KA LIVE HAAL') {
+          const metrics = blocks.flat().filter((line) => /^(Paisa|Prem|Kaam|Sehat): \d+%$/.test(line));
+          drawInfoCards(metrics, top);
+          for (const block of blocks) {
+            for (let j = block.length - 1; j >= 0; j--) {
+              if (/^(Paisa|Prem|Kaam|Sehat): \d+%$/.test(block[j])) block.splice(j, 1);
+            }
+          }
+          top -= 148;
+        }
         for (const line of intro) {
           for (const part of wrap(line, 12, 459)) {
             stream += text(68, top - 12, 'F1', 12, brown, part);
@@ -656,7 +670,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
             const main = marker ? line.replace('  <-- YE AAPKA NAKSHATRA HAI', '') : line;
             const rowSize = nakshatraPage && index === 0 ? size * 14 / 12 : size;
             const result = wrap(main, rowSize, 459).map((part) => ({
-              line: part, size: rowSize, bold: index === 0 && !forecastPage, marker: false,
+              line: part, size: rowSize, bold: (index === 0 && !forecastPage) || /^[A-Za-z ]+:$/.test(line), marker: false,
             }));
             if (marker) result.push({ line: '<-- YE AAPKA NAKSHATRA HAI', size, bold: true, marker: true });
             return result;
@@ -759,13 +773,69 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   return encoder.encode(pdf);
 }
 
+const REPORT_CITY_ZONES: Record<string, string> = {
+  Dubai: 'Asia/Dubai', Singapore: 'Asia/Singapore', London: 'Europe/London',
+  'New York': 'America/New_York', 'San Francisco': 'America/Los_Angeles',
+  Greenville: 'America/New_York', Toronto: 'America/Toronto', Sydney: 'Australia/Sydney',
+};
+function reportCity(place: string): { city: CityOption; zone: string; fallback: boolean } {
+  const normalize = (s: string) => s.toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+  const key = normalize(place);
+  const matches = CITIES.filter((city) => [
+    city.name, `${city.name}, ${city.region}`, formatCityFullLabel(city),
+  ].some((label) => normalize(label) === key));
+  const city = matches.length === 1 ? matches[0] : CITIES.find((item) => item.name === 'Delhi' && item.country === 'India')!;
+  return { city, zone: city.country === 'India' ? 'Asia/Kolkata' : REPORT_CITY_ZONES[city.name], fallback: matches.length !== 1 };
+}
+function reportLocalParts(date: Date, zone: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const num = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return { year: num('year'), month: num('month'), day: num('day'), hour: num('hour'), minute: num('minute'), second: num('second') };
+}
+function reportBirthUtc(localMs: number, zone: string): Date {
+  if (zone === 'Asia/Kolkata') return new Date(localMs - 19800000);
+  let utc = localMs;
+  for (let i = 0; i < 4; i++) {
+    const p = reportLocalParts(new Date(utc), zone);
+    const localAtUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const next = utc + localMs - localAtUtc;
+    if (next === utc) break;
+    utc = next;
+  }
+  return new Date(utc);
+}
+function reportSunrise(day: Date, city: CityOption, zone: string): Date {
+  const year = day.getUTCFullYear(), month = day.getUTCMonth(), date = day.getUTCDate();
+  const n = Math.floor((Date.UTC(year, month, date) - Date.UTC(year, 0, 0)) / 86400000);
+  const rad = Math.PI / 180, lngHour = city.lon / 15;
+  const t = n + (6 - lngHour) / 24;
+  const m = 0.9856 * t - 3.289;
+  const lon = norm360(m + 1.916 * Math.sin(m * rad) + 0.020 * Math.sin(2 * m * rad) + 282.634);
+  let ra = norm360(Math.atan(0.91764 * Math.tan(lon * rad)) / rad);
+  ra += Math.floor(lon / 90) * 90 - Math.floor(ra / 90) * 90;
+  const sinDec = 0.39782 * Math.sin(lon * rad);
+  const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(city.lat * rad))
+    / (Math.sqrt(1 - sinDec * sinDec) * Math.cos(city.lat * rad));
+  const utcHours = ((360 - Math.acos(cosH) / rad) / 15 + ra / 15 - 0.06571 * t - 6.622 - lngHour + 48) % 24;
+  const base = Date.UTC(year, month, date) + utcHours * 3600000;
+  for (const shift of [-1, 0, 1]) {
+    const result = new Date(base + shift * 86400000);
+    const p = reportLocalParts(result, zone);
+    if (p.year === year && p.month === month + 1 && p.day === date) return result;
+  }
+  throw new Error('Cannot calculate sunrise for the selected city and date');
+}
 function buildPdfReportLines(name: string, dob: string, birthTime: string, birthPlace: string, planId: string, reportType: string, txnid: string): string[] {
   const L: string[] = [];
   const dm = dob.match(/(\d+)\/(\d+)\/(\d+)/);
   const tm = birthTime.match(/(\d+):(\d+)\s*(AM|PM)/i);
   let hh = tm ? (+tm[1]) % 12 : 12;
   if (tm && /pm/i.test(tm[3])) hh += 12;
-  const birth = new Date(Date.UTC(dm ? +dm[3] : 1990, dm ? +dm[2] - 1 : 0, dm ? +dm[1] : 1, hh - 5, (tm ? +tm[2] : 0) - 30));
+  const { city, zone, fallback } = reportCity(birthPlace);
+  const birth = reportBirthUtc(Date.UTC(dm ? +dm[3] : 1990, dm ? +dm[2] - 1 : 0, dm ? +dm[1] : 1, hh, tm ? +tm[2] : 0), zone);
   const moon = moonSidereal(birth);
   const ji = Math.floor(moon / (360 / 27)) % 27;
   const pada = Math.floor((moon % (360 / 27)) / (360 / 108)) + 1;
@@ -775,16 +845,35 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   const sunNak = NAKSHATRA[Math.floor(sun / (360 / 27)) % 27][1];
   const sunRashi = RASHI[Math.floor(sun / 30) % 12];
   const now = new Date();
-  const ist = new Date(now.getTime() + 19800000);
-  const ti = nakIndex(now);
+  const today = reportLocalParts(now, zone);
+  const localDay = new Date(Date.UTC(today.year, today.month - 1, today.day));
+  const ti = nakIndex(reportSunrise(localDay, city, zone));
   const tara = ((ti - ji) % 9 + 9) % 9;
-  const SCORE = [55, 82, 48, 78, 45, 85, 42, 88, 80];
-  const sc = SCORE[tara];
-  const clamp = (v: number) => Math.max(35, Math.min(95, v));
-  const dateTxt = ist.getUTCDate() + '/' + (ist.getUTCMonth() + 1) + '/' + ist.getUTCFullYear();
+  const SCORE = [55, 85, 45, 80, 50, 90, 35, 75, 95];
+  const clamp = (v: number) => Math.max(30, Math.min(98, v));
+  const dateTxt = today.day + '/' + today.month + '/' + today.year;
   L.push('COVER::' + name + '::' + (Math.floor(moon / 30) % 12 + 1) + '::' + jan[1] + '::' + rashi); L.push('AAPKA NAKSHATRA - AAPKA BHAGYA', '27 Nakshatra System par based live report. Ye report aaj ke asli chandrama ke hisaab se bani hai.', '');
   L.push('== AAPKI JAANKARI ==', 'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace, 'Plan: ' + planId, 'Report Date: ' + dateTxt, 'Verified Transaction: ' + txnid, '');
   const dig=(v:string)=>{let n=v.split("").reduce((a,c)=>a+(+c||0),0); while(n>9)n=String(n).split("").reduce((a,c)=>a+(+c),0); return n;}; const mul=dig(String(dm?dm[1]:1)); const bhag=dig(dob.replace(/[^0-9]/g,"")); const nam=dig(String(name.trim().split(" ")[0].toUpperCase().split("").reduce((a,c)=>a+((c.charCodeAt(0)>=65&&c.charCodeAt(0)<=90)?((c.charCodeAt(0)-65)%9)+1:0),0)));
+  const relations: Record<string, { friends: string[]; enemies: string[] }> = {
+    Surya: { friends: ['Chandra', 'Mangal', 'Guru'], enemies: ['Shukra', 'Shani'] },
+    Chandra: { friends: ['Surya', 'Budh'], enemies: [] },
+    Mangal: { friends: ['Surya', 'Chandra', 'Guru'], enemies: ['Budh'] },
+    Budh: { friends: ['Surya', 'Shukra'], enemies: ['Chandra'] },
+    Guru: { friends: ['Surya', 'Chandra', 'Mangal'], enemies: ['Budh', 'Shukra'] },
+    Shukra: { friends: ['Budh', 'Shani'], enemies: ['Surya', 'Chandra'] },
+    Shani: { friends: ['Budh', 'Shukra'], enemies: ['Surya', 'Chandra', 'Mangal'] },
+  };
+  const planet = (lord: string) => lord === 'Rahu' ? 'Shani' : lord === 'Ketu' ? 'Mangal' : lord;
+  const scoreFor = (date: Date, ni: number) => {
+    const t = ((ni - ji) % 9 + 9) % 9;
+    const dateRoot = dig(date.getUTCDate() + '' + (date.getUTCMonth() + 1) + date.getUTCFullYear());
+    const relation = relations[planet(jan[3])];
+    const dailyLord = planet(NAKSHATRA[ni][3]);
+    const graha = relation.friends.includes(dailyLord) ? 3 : relation.enemies.includes(dailyLord) ? -3 : 0;
+    return clamp(SCORE[t] + (dateRoot === mul ? 5 : 0) + (dateRoot === bhag ? 5 : 0) + graha);
+  };
+  const sc = scoreFor(localDay, ti);
   L.push('== AAPKA JANMA NAKSHATRA ==', 'Jab aap paida hue, chandrama ' + jan[1] + ' nakshatra me tha. Isi ko janma nakshatra kehte hain, yahi aapke mann aur swabhav ki jad hai.');
   L.push('Janma Nakshatra: ' + jan[1] + ' (Pada ' + pada + ')', 'Chandra Rashi: ' + rashi, 'Nakshatra Swami Grah: ' + jan[3], 'Surya Nakshatra: ' + sunNak + ', Surya Rashi: ' + sunRashi, '');
   L.push('Aapka Swabhav: ' + jan[5] + '.', 'Career aur Paisa: ' + jan[6] + '.', 'Prem aur Parivar: ' + jan[7] + '.', 'Aapka Upay: ' + jan[8] + '.', '');
@@ -796,15 +885,49 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
  L.push('== BHAGYANK ==','Bhagyank: '+bhag,'Poori janm tithi jodne se banta hai. Ye jeevan ka raasta, badi safalta aur kismat ka mod batata hai.','Mehnat ka phal kab aur kis kaam me milega, iska ishara Bhagyank deta hai.','Is ank wale saal aur umar me bade badlav aate hain, unse darna nahi, taiyaar rehna hai.','Sabr rakhein, Bhagyank dheere khulta hai par pakka phal deta hai.','');
  L.push('== NAMANK ==','Namank: '+nam,'Aapke pehle naam ke aksharon se banta hai. Ye naam ki energy hai, log aapko is roop me dekhte hain.','Naam bolne aur likhne se jo asar padta hai, wahi Namank hai.','Kaam ki jagah apna poora naam saaf likhein, naam chhupana is ank ko kamzor karta hai.','Shubh Ank: '+mul+', '+bhag+', '+nam+' - ye teen ank aapke liye sabse zyada kaam ke hain.','');
  L.push('== SHUBH STHAN ==','Aapke liye dakshin-poorv disha shubh rahegi. Is disha me kiya kaam safalta dega.','Ghar me pooja ka sthan uttar-poorv me rakhein.','Baithe to munh poorv ya uttar ki taraf rakhein, mann zyada lagta hai.','Bistar ka sirhana dakshin ki taraf rakhna neend ke liye achha rehta hai.',''); L.push('== SWASTHYA ==','Chandrama ka prabhav mann aur shareer dono par rehta hai. Neend poori lein, paani zyada piyein.','Tanav mann me na rakhein. Roz subah tahalna sabse achha rahega.','Khana samay par khayein, raat ko halka khana lein.','Aankhon aur pet ka dhyan rakhein, mobile kam chalana mann ko shant rakhta hai.',''); L.push('== SHUBH SAMAY ==','Subah ka samay naye kaam ki shuruaat ke liye achha rehta hai.','Bada faisla score zyada wale din lein, kam score wale din savdhani rakhein.','Subah 9 se 11 aur shaam 5 se 7 ka samay aam taur par shubh rehta hai.','Rahu kaal me naya kaam shuru na karein, purana kaam niptayein.',''); L.push('== CAREER CHUNAV ==','Career aur Paisa: '+jan[6]+'.','Apne swabhav ke hisaab se kaam chunein, logon se judna aapki taakat hai.','Ek kaam par tik kar mehnat karein, baar baar raasta badalna nuksan deta hai.','Paisa bachana seekhein, kamai se zyada bachat kaam aati hai.',''); L.push('== VRAT EVAM UPAY ==','Aapka Upay: '+jan[8]+'.','Shanivar ko jaruratmand ko khana khilayein. Somvar ko Shiv ji ko jal chadhayein.','Badon ka aashirwad lein, yahi sabse bada upay hai.','Somvar ka vrat mann ko shanti deta hai.','Roz subah suraj ko jal dein aur badon ke pair chhuein.','');
+  const lucky = (index: number) => ({
+    ank: index % 9 + 1,
+    rang: ['Laal', 'Safed', 'Peela', 'Hara', 'Neela', 'Gulabi', 'Sunehra', 'Kesariya', 'Baingani'][(index + Math.floor(index / 9)) % 9],
+    din: ['Ravivar', 'Somvar', 'Mangalvar', 'Budhvar', 'Guruvar', 'Shukravar', 'Shanivar'][index % 7],
+    disha: ['Poorv', 'Uttar', 'Dakshin', 'Paschim', 'Uttar-poorv', 'Dakshin-poorv', 'Dakshin-paschim', 'Uttar-paschim', 'Poorv'][index % 9],
+  });
+  const adviceByTara = [
+    'Apni jaruraton par dhyan dein', 'Avsaron ko parakh kar aage badhein', 'Savdhani se kharch aur baat sambhalein',
+    'Ghar aur mann me santulan banayein', 'Rukawat par dhairya se kaam lein', 'Mehnat ko sahi disha dein',
+    'Zaroori baaton ko dobara jaanchein', 'Saathiyon se sahyog lein', 'Achhe mauke par soch samajh kar kadam badhayein',
+  ];
+  const dailyFocus = [
+    'apni pehli prathmikta likhein', 'zaroori kagaz sambhalein', 'kisi apne ki baat sunein',
+    'adhura kaam poora karein', 'kharch ka chhota hisaab rakhein', 'kaam ki seema tay karein',
+    'seekhne ke liye samay nikalein', 'apne din ki yojana dekhein', 'chhoti bachat par dhyan dein',
+    'samay par vishram lein', 'sawal pooch kar spashtata lein', 'ek zaroori sandesh bhejein',
+    'apni pragati ka mulyankan karein', 'kaam ko chhote kadmon me baantein', 'ghar ki vyavastha sudharein',
+    'agla kadam diary me likhein', 'kisi vishwaspatra se rai lein', 'apni zimmedariyan tarteeb dein',
+    'bina jaldbazi ke faisla sochein', 'lambe samay ka lakshya yaad karein', 'apne hunar ka abhyas karein',
+    'kisi ki madad ka aabhar jatayein', 'apne budget ki samiksha karein', 'baatcheet me narmi rakhein',
+    'agle din ka samay tay karein', 'ek purana vaada yaad karein', 'zaroori jaankari janch lein',
+    'parivar ke liye waqt rakhein', 'apni mehnat ka lekha dekhein', 'is mahine ki seekh likhein',
+  ];
+  const dayScores = (score: number, transit: number) => {
+    const offsets = [[0, 1, 0, -1], [3, 0, 2, 0], [-2, 0, -1, -2],
+      [0, 2, 0, 1], [-1, -1, -2, 0], [1, 0, 3, 0],
+      [-2, -1, -2, -1], [0, 3, 1, 0], [2, 2, 2, 1]][((transit - ji) % 9 + 9) % 9];
+    return { paisa: clamp(score + offsets[0]), prem: clamp(score + offsets[1]), kaam: clamp(score + offsets[2]), sehat: clamp(score + offsets[3]) };
+  };
   const days = (reportType === '365day' || reportType === 'yearly') ? 365 : 30;
-  L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din chandrama naye nakshatra me jata hai. Aapke janma nakshatra se gin kar us din ki tara nikali gayi hai. Score zyada matlab din aapke paksh me, score kam matlab savdhani wala din.', '');
+  L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din ' + (fallback ? 'Delhi' : 'janm sthan') + ' ke suryoday par nakshatra se tara nikali gayi hai.', 'Score aapke Tara aur ank par based sanketik ank hai.');
+  if (fallback) L.push('Panchang Delhi ke suryoday par based hai.');
+  L.push('');
   for (let i = 0; i < days; i++) {
-    const d = new Date(now.getTime() + i * 86400000);
-    const di = new Date(d.getTime() + 19800000);
-    const ni = nakIndex(d);
+    const di = new Date(localDay.getTime() + i * 86400000);
+    const ni = nakIndex(reportSunrise(di, city, zone));
     const t = ((ni - ji) % 9 + 9) % 9;
-    L.push('Din ' + (i + 1) + ' - ' + di.getUTCDate() + '/' + (di.getUTCMonth() + 1) + '/' + di.getUTCFullYear() + ' | Nakshatra: ' + NAKSHATRA[ni][1] + ' | ' + TARA_NAMES[t] + ' Tara | Score ' + SCORE[t] + '%');
-    L.push('   ' + TARA_LINES[t]); L.push('   Shubh Rang: ' + ['Safed','Peela','Laal','Hara','Neela','Gulabi','Kala','Kesariya','Sunehra'][t] + ' | Shubh Samay: subah 9-11, shaam 5-7'); L.push('   Kya Karein: ' + (SCORE[t]>=75?'bada kaam, paisa aur nayi shuruaat aaj karein':'purana kaam niptayein, shanti se kaam karein')); L.push('   Kya Na Karein: ' + (SCORE[t]>=75?'ghamand aur jaldbazi na karein':'behes, udhaar aur bada risk na lein')); L.push('   Savdhani Samay: dopahar 12-1:30, is samay naya kaam shuru na karein.','');
+    const score = scoreFor(di, ni);
+    L.push('Din ' + (i + 1) + ' - ' + di.getUTCDate() + '/' + (di.getUTCMonth() + 1) + '/' + di.getUTCFullYear() + ' | Nakshatra: ' + NAKSHATRA[ni][1] + ' | ' + TARA_NAMES[t] + ' Tara | Score ' + score + '%');
+    L.push('   ' + TARA_LINES[t]); L.push('   Shubh Rang: ' + ['Safed','Peela','Laal','Hara','Neela','Gulabi','Kala','Kesariya','Sunehra'][t] + ' | Shubh Samay: subah 9-11, shaam 5-7'); L.push('   Kya Karein: ' + (score>=75?'bada kaam, paisa aur nayi shuruaat aaj karein':'purana kaam niptayein, shanti se kaam karein')); L.push('   Kya Na Karein: ' + (score>=75?'ghamand aur jaldbazi na karein':'behes, udhaar aur bada risk na lein')); L.push('   Savdhani Samay: dopahar 12-1:30, is samay naya kaam shuru na karein.','');
+    const scores = dayScores(score, ni);
+    L.push('   Paisa: ' + scores.paisa + '% | Prem: ' + scores.prem + '% | Kaam: ' + scores.kaam + '% | Sehat: ' + scores.sehat + '%');
+    L.push('   Aaj Ki Salah: ' + adviceByTara[t] + '; ' + dailyFocus[i % dailyFocus.length] + '.', '');
   }
   L.push('', '== 9 TARA SIMPLE BHASHA ME ==', 'Janma nakshatra se aaj ke nakshatra tak ginne par 9 tara banti hain. Yahi batati hai din kaisa rahega.');
   for (let t = 0; t < 9; t++) L.push((t + 1) + '. ' + TARA_NAMES[t] + ' Tara (Score ' + SCORE[t] + '%): ' + TARA_LINES[t]);
@@ -814,9 +937,121 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
     L.push('   Swabhav: ' + n[5] + '.');
     L.push('   Career: ' + n[6] + '.');
     L.push('   Prem: ' + n[7] + '.');
-    L.push('   Upay: ' + n[8] + '.', '');
+    L.push('   Upay: ' + n[8] + '.');
+    const signs = lucky(i);
+    L.push('   Shubh Ank: ' + signs.ank + ' | Shubh Rang: ' + signs.rang + ' | Shubh Din: ' + signs.din, '');
   });
   L.push('== AAKHRI BAAT ==', 'Roz subah apna live score dekhein. Score zyada wale din bade kaam karein, kam wale din purane kaam niptayein aur behes se bachein. Yahi 27 Nakshatra System ka simple niyam hai.', 'NakshatraLive.com - Aapka Nakshatra, Aapka Bhagya');
+  const numericProfiles = [
+    { meaning: 'netritva aur nayi shuruaat', strength: 'pahal aur atmavishwas', weakness: 'zid aur akele faisle', work: 'zimmedari aur naye vichar', family: 'spashtata aur samman', remedy: 'Ravivar ko surya ko jal dein' },
+    { meaning: 'sahyog aur samvedansheelta', strength: 'sunna aur meljol', weakness: 'duvidha aur zyada chinta', work: 'sajhedari aur dhairya', family: 'samajh aur naram baat', remedy: 'Somvar ko shant dhyan karein' },
+    { meaning: 'gyaan aur abhivyakti', strength: 'seekhna aur salah dena', weakness: 'adhik ummeedein', work: 'shiksha aur rachnatmak yojana', family: 'khuli baatcheet', remedy: 'Guruvar ko gyaan ya pustak baantein' },
+    { meaning: 'vyavastha aur alag soch', strength: 'mehnat aur nayi drishti', weakness: 'bechaini aur kathor niyam', work: 'yojana aur takneeki kaushal', family: 'bharosa aur sthirta', remedy: 'roz kaam ki suchi banayein' },
+    { meaning: 'badlav aur sanchar', strength: 'anukoolan aur tez samajh', weakness: 'bhatakna aur jaldbaazi', work: 'sampark aur naye kaushal', family: 'hansi aur samvad', remedy: 'Budhvar ko hari moong daan karein' },
+    { meaning: 'zimmedari aur samanjasya', strength: 'dekhbhal aur saundarya bodh', weakness: 'doosron ke liye khud ko bhoolna', work: 'seva aur rachnatmak kaam', family: 'sneh aur sahyog', remedy: 'Shukravar ko safed phool arpit karein' },
+    { meaning: 'khoj aur gehri soch', strength: 'vishleshan aur antardrishti', weakness: 'alag rehna aur sandeh', work: 'shodh aur soch samajh kar kaam', family: 'bharose ke saath niji jagah', remedy: 'roz kuch samay shant baithen' },
+    { meaning: 'anushasan aur dridhata', strength: 'sabr aur zimmedari', weakness: 'kaam ka adhik bojh', work: 'lambi yojana aur niyamit bachat', family: 'vaade nibhana', remedy: 'Shanivar ko zarooratmand ki madad karein' },
+    { meaning: 'utsah aur seva', strength: 'sahas aur madad ki bhavna', weakness: 'gussa aur jald pratikriya', work: 'sakaratmak pahal aur parishram', family: 'udarta aur sahyog', remedy: 'Mangalvar ko seva ka ek kaam karein' },
+  ];
+  const profile = (number: number) => numericProfiles[number >= 1 && number <= 9 ? number - 1 : 0];
+  const numberSection = (label: string, number: number, source: string) => {
+    const p = profile(number);
+    return [
+      label + ': ' + number,
+      'Iska Matlab:', source + ' se bana ' + label + ' ' + number + ' hai.', 'Is ank ka sanket ' + p.meaning + ' se juda hai.',
+      'Aapki Taakat:', p.strength + ' aapki khasiyat ho sakti hai.', 'In gunon ko apne lakshya me lagayein.',
+      'Aapki Kamzori:', p.weakness + ' par nazar rakhein.', 'Kadam uthane se pehle thoda samay lein.',
+      'Paisa Aur Kaam:', p.work + ' par dhyan dein.', 'Bade kharch se pehle budget jaanchein.',
+      'Prem Aur Parivar:', p.family + ' ko mahatva dein.', 'Apnon ki baat sun kar apni rai rakhein.',
+      'Upay:', p.remedy + '.', 'Apni dincharya me niyamitata rakhein.',
+    ];
+  };
+  const signs = lucky(ji);
+  const scores = dayScores(sc, ti);
+  const replacements: Record<string, string[]> = {
+    'AAPKI JAANKARI': [
+      'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace,
+      'Janma Nakshatra: ' + jan[1], 'Pada: ' + pada, 'Chandra Rashi: ' + rashi, 'Swami Grah: ' + jan[3],
+      'Plan: ' + planId, 'Report Date: ' + dateTxt, 'Verified Transaction: ' + txnid,
+    ],
+    'PRAMUKH BINDU': [
+      'Mulank: ' + mul, 'Bhagyank: ' + bhag, 'Namank: ' + nam, 'Janma Nakshatra: ' + jan[1],
+      'Chandra Rashi: ' + rashi, 'Swami Grah: ' + jan[3], 'Shubh Ank: ' + mul + ', ' + bhag + ', ' + nam,
+      'Shubh Rang: ' + signs.rang, 'Shubh Din: ' + signs.din, 'Shubh Disha: ' + signs.disha,
+    ],
+    'MULANK': numberSection('Mulank', mul, 'Janm tithi ke din'),
+    'BHAGYANK': numberSection('Bhagyank', bhag, 'Poori janm tithi'),
+    'NAMANK': numberSection('Namank', nam, 'Pehle naam ke aksharon'),
+    'AAPKA JANMA NAKSHATRA': [
+      'Janma Nakshatra: ' + jan[1] + ' (Pada ' + pada + ')', 'Chandra Rashi: ' + rashi,
+      'Swabhav:', jan[5] + '.', 'Yeh gun apne faislon aur vyavhar me pehchan sakte hain.',
+      'Pada:', 'Aapka pada ' + pada + ' hai, jo nakshatra ka ek chauthai bhaag hai.',
+      'Yeh janm samay par chandrama ki sthiti se nikala gaya hai.',
+      'Swami Grah:', jan[1] + ' ka swami ' + jan[3] + ' maana jata hai.',
+      'Parampara me is grah ko nakshatra ki vyakhya se joda jata hai.',
+      'Taakat:', jan[5] + '.', 'Is visheshata ko apne kaam me jagah dein.',
+      'Kamzori:', 'Apni taakat ka ati prayog karne se bachein.', 'Jaldbaazi se pehle doosri rai sunein.',
+      'Upay:', jan[8] + '.', 'Career: ' + jan[6] + '.', 'Prem: ' + jan[7] + '.',
+      'Surya Nakshatra: ' + sunNak + ', Surya Rashi: ' + sunRashi,
+    ],
+    'AAJ KA LIVE HAAL': [
+      'Paisa: ' + scores.paisa + '%', 'Prem: ' + scores.prem + '%', 'Kaam: ' + scores.kaam + '%', 'Sehat: ' + scores.sehat + '%',
+      'Aaj Ka Tara:', 'Aaj chandrama ' + NAKSHATRA[ti][1] + ' me hai; aapki ' + TARA_NAMES[tara] + ' Tara hai. Score: ' + sc + '%.',
+      TARA_LINES[tara], 'Kya Karein:', adviceByTara[tara] + '.', 'Kya Na Karein:',
+      'Jaldbaazi aur behes se bachein; paise ke faisle soch samajh kar lein.',
+      'Shubh Samay:', 'Subah 9-11 aur shaam 5-7 ka samay dekhein.',
+      'Savdhani Samay:', 'Dopahar 12-1:30 me naya kaam shuru karne se pehle vichar karein.',
+    ],
+    'SHUBH STHAN': [
+      'Aapki Disha:', jan[1] + ' ke liye ' + signs.disha + ' ek paramparik shubh sanket hai.', 'Kaam ka sthan saaf aur suvidhajanak rakhein.',
+      'Ghar Ka Kona:', 'Pooja ya shant baithne ke liye uttar-poorv chun sakte hain.', 'Wahan paryapt roshni aur hawa rakhein.',
+      'Kaam Ki Jagah:', 'Aapki taakat ' + profile(mul).strength + ' se judi hai.', 'Dhyan bhang karne wali cheezein kam rakhein.',
+      'Aaram:', 'Sone ki jagah saaf aur aaramdayak rakhein.', 'Apni suvidha ke hisaab se vyavastha badlein.',
+    ],
+    'SWASTHYA': [
+      'Dincharya:', 'Niyamit neend aur aaram ke liye samay nikalein.', 'Apni avashyakta ke anusaar paani aur santulit bhojan lein.',
+      'Mann:', jan[1] + ' ka swabhav: ' + jan[5] + '.', 'Tanav lage to kisi vishwaspatra se baat karein.',
+      'Sharirik Dekhbhal:', 'Apni kshamata ke hisaab se tahalna ya halka vyayam karein.', 'Lagatar baithne par beech me vishram lein.',
+      'Zaroori Salah:', 'Yeh jyotishiya sanket chikitsa salah nahi hain.', 'Lakshan ya swasthya ki chinta par doctor se sampark karein.',
+    ],
+    'SHUBH SAMAY': [
+      'Aapka Din:', jan[1] + ' ke liye ' + signs.din + ' ek paramparik sanket hai.', 'Zaroori kaam apni taiyaari ke saath tay karein.',
+      'Subah:', 'Subah 9-11 ka samay yojana aur shuruaat ke liye dekh sakte hain.', 'Pehle zaroori jaankari jaanch lein.',
+      'Shaam:', 'Shaam 5-7 me adhure kaam aur baatcheet sambhalein.', 'Apne parivar ke liye samay nikalein.',
+      'Savdhani:', 'Dopahar 12-1:30 me faislon par atirikt vichar karein.', 'Sirf score ke aadhar par bada faisla na lein.',
+    ],
+    'CAREER CHUNAV': [
+      'Nakshatra Ka Sanket:', jan[6] + '.', 'Apni ruchi aur anubhav ko bhi mahatva dein.',
+      'Aapki Taakat:', 'Mulank ' + mul + ' ki ' + profile(mul).strength + ' ka sahara lein.', 'Ek hunar ko niyamit abhyas se nikhaarein.',
+      'Kaam Ki Yojana:', 'Bhagyank ' + bhag + ' me ' + profile(bhag).work + ' ka sanket hai.', 'Lakshya ko chhote kadmon me baant kar pragati dekhein.',
+      'Paisa:', 'Aay aur kharch ka hisaab banayein.', 'Nivesh ya bada kharch karne se pehle jaankari aur salah lein.',
+    ],
+    'VRAT EVAM UPAY': [
+      'Nakshatra Upay:', jan[8] + '.', 'Aapka swami grah ' + jan[3] + ' maana jata hai.',
+      'Ank Ka Upay:', profile(mul).remedy + '.', 'Isse apni suvidha aur aastha ke anusaar apnayein.',
+      'Seva:', signs.din + ' ko kisi zarooratmand ki madad kar sakte hain.', 'Badon ka samman aur aabhar vyakt karein.',
+      'Vrat Aur Dhyan:', 'Vrat karna vyaktigat vikalp hai, zaroori nahi.', 'Swasthya ki sthiti ho to pehle doctor ki salah lein.',
+    ],
+    'AAKHRI BAAT': [
+      name + ', aapka janma nakshatra ' + jan[1] + ' aur chandra rashi ' + rashi + ' hai.',
+      'Aapke ank ' + mul + ', ' + bhag + ' aur ' + nam + ' hain.',
+      'Apni taakat ' + profile(mul).strength + ' ko pehchanein.',
+      'Apne nakshatra ki seekh: ' + jan[5] + '.',
+      'Roz ka score ek sanket hai, nishchit parinam nahi.',
+      'Kaam aur paise ke faisle poori jaankari se lein.',
+      'Apni sehat aur rishte ke liye bhi samay rakhein.',
+      'NakshatraLive.com - Aapka Nakshatra, Aapka Bhagya',
+    ],
+  };
+  for (let i = 0; i < L.length; i++) {
+    if (!L[i].startsWith('==') || !L[i].endsWith('==')) continue;
+    const heading = L[i].replace(/=/g, '').trim();
+    const key = heading.startsWith('AAJ KA LIVE HAAL') ? 'AAJ KA LIVE HAAL' : heading;
+    if (!replacements[key]) continue;
+    let end = i + 1;
+    while (end < L.length && !L[end].startsWith('==')) end++;
+    L.splice(i + 1, end - i - 1, ...replacements[key], '');
+  }
   return L;
 }
 
@@ -875,18 +1110,34 @@ const TARA_LINES = [
 
 function norm360(x: number) { return ((x % 360) + 360) % 360; }
 function ayanamsa(date: Date) {
-  return 23.856 + 0.013969 * (date.getUTCFullYear() - 2000 + date.getUTCMonth() / 12);
+  const years = (date.getTime() - Date.UTC(2000, 0, 1)) / (365.25 * 86400000);
+  return 23.85707222 + 0.013969713 * years + 0.00000003086 * years * years;
 }
 function moonSidereal(date: Date) {
   const jd = date.getTime() / 86400000 + 2440587.5;
   const T = (jd - 2451545) / 36525;
-  const L = norm360(218.3165 + 481267.8813 * T);
-  const M = norm360(357.5291 + 35999.0503 * T) * Math.PI / 180;
-  const Mp = norm360(134.9634 + 477198.8676 * T) * Math.PI / 180;
-  const D = norm360(297.8502 + 445267.1115 * T) * Math.PI / 180;
-  const F = norm360(93.2721 + 483202.0175 * T) * Math.PI / 180;
-  const lon = L + 6.289 * Math.sin(Mp) + 1.274 * Math.sin(2 * D - Mp) + 0.658 * Math.sin(2 * D)
-    + 0.214 * Math.sin(2 * Mp) - 0.186 * Math.sin(M) - 0.114 * Math.sin(2 * F);
+  const L = norm360(218.3164477 + 481267.88123421 * T - 0.0015786 * T ** 2 + T ** 3 / 538841 - T ** 4 / 65194000);
+  const M = norm360(357.5291092 + 35999.0502909 * T - 0.0001536 * T ** 2 + T ** 3 / 24490000);
+  const Mp = norm360(134.9633964 + 477198.8675055 * T + 0.0087414 * T ** 2 + T ** 3 / 69699 - T ** 4 / 14712000);
+  const D = norm360(297.8501921 + 445267.1114034 * T - 0.0018819 * T ** 2 + T ** 3 / 545868 - T ** 4 / 113065000);
+  const F = norm360(93.272095 + 483202.0175233 * T - 0.0036539 * T ** 2 - T ** 3 / 3526000 + T ** 4 / 863310000);
+  const E = 1 - 0.002516 * T - 0.0000074 * T ** 2;
+  const terms = [
+    [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+    [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+    [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+    [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+    [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+    [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],
+    [2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],
+    [2,0,-1,2,-2602],[2,-1,-2,0,2390],
+  ];
+  const sin = (v: number) => Math.sin(v * Math.PI / 180);
+  let correction = 3958 * sin(119.75 + 131.849 * T) + 1962 * sin(L - F) + 318 * sin(53.09 + 479264.29 * T);
+  for (const [d, m, mp, f, coefficient] of terms) {
+    correction += coefficient * E ** Math.abs(m) * sin(d * D + m * M + mp * Mp + f * F);
+  }
+  const lon = L + correction / 1000000;
   return norm360(lon - ayanamsa(date));
 }
 function sunSidereal(date: Date) {
