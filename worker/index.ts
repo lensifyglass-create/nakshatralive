@@ -1260,7 +1260,7 @@ body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background
 .moon::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 45px rgba(245,180,60,.55);opacity:.2;animation:moonGlow 4s ease-in-out infinite;pointer-events:none}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes zodiacTwinkle{0%,100%{opacity:.25}4.1667%{opacity:1}8.3333%{opacity:.25}}
-@keyframes moonRotate{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes moonRotate{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
 @keyframes moonGlow{0%,100%{opacity:.1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.ring,.ring-border,.sign-upright,.sign-twinkle,.moon,.moon::after{animation:none}}
 @keyframes beat{0%,100%{transform:scale(1);filter:drop-shadow(0 0 2px #d4af37)}12%{transform:scale(1.1);filter:drop-shadow(0 0 16px #ffd76a)}24%{transform:scale(1)}36%{transform:scale(1.06);filter:drop-shadow(0 0 12px #ffd76a)}}
