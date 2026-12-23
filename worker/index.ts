@@ -406,14 +406,36 @@ async function verifyHistoricalPayuTransaction(
 function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   const encoder = new TextEncoder();
   const clean = (v: string) => v.replace(/[^\x20-\x7E]/g, '').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-  const wrap = (v: string, limit = 88): string[] => {
+  // Maximum Times-Roman and Times-Bold glyph widths, in thousandths of an em.
+  const widths = [
+    250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,
+    500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,
+    930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,
+    611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,
+    333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,
+    556,556,444,389,333,556,500,722,500,500,444,480,220,480,541,
+  ];
+  const textWidth = (value: string, size: number) =>
+    [...value].reduce((sum, char) => sum + (widths[char.charCodeAt(0) - 32] || 0), 0) * size / 1000;
+  const wrap = (v: string, size: number): string[] => {
     const out: string[] = [];
     let cur = '';
-    for (const w of v.split(' ')) {
-      if ((cur + ' ' + w).trim().length > limit) { out.push(cur.trim()); cur = w; }
-      else cur += ' ' + w;
+    for (const word of v.split(/\s+/).filter(Boolean)) {
+      if (cur && textWidth(cur + ' ' + word, size) <= 483) {
+        cur += ' ' + word;
+        continue;
+      }
+      if (cur) out.push(cur);
+      cur = '';
+      for (const char of word) {
+        if (cur && textWidth(cur + char, size) > 483) {
+          out.push(cur);
+          cur = '';
+        }
+        cur += char;
+      }
     }
-    if (cur.trim()) out.push(cur.trim());
+    if (cur) out.push(cur);
     return out.length ? out : [''];
   };
   type ReportSection = { title: string; lines: string[] };
@@ -543,45 +565,56 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
         } else block.push(line.trim());
       }
       if (block.length) blocks.push(block);
-      let fontSize = 9.6;
+      let fontSize = 15;
+      const paragraphCount = blocks.reduce((total, items) => total + items.length, 0);
+      const dense = paragraphCount > 30;
+      const minGap = dense ? 1 : 4;
       const layout = () => {
-        const maxChars = Math.floor(88 * 9.6 / fontSize);
-        const leading = fontSize * 1.22;
-        const wrapped = blocks.map((items) => items.flatMap((line) => wrap(line, maxChars)));
-        const lineCount = wrapped.reduce((total, items) => total + items.length, 0);
-        return { wrapped, leading, height: lineCount * leading + Math.max(0, blocks.length - 1) * 4 };
+        const leading = fontSize * (dense ? 1.22 : 1.35);
+        const wrapped = blocks.map((items) => items.map((line) => wrap(line, fontSize)));
+        const lineCount = wrapped.reduce((total, items) =>
+          total + items.reduce((count, lines) => count + lines.length, 0), 0);
+        const height = Math.max(0, lineCount - 1) * leading + Math.max(0, paragraphCount - 1) * minGap;
+        return { wrapped, leading, height };
       };
       let content = layout();
-      while (content.height > 548 && fontSize > 7.3) {
-        fontSize -= 0.3;
+      const availableHeight = (badge ? 680 : 686) - 100;
+      while (content.height > availableHeight && fontSize > 6) {
+        fontSize = Math.max(6, fontSize - 0.25);
         content = layout();
       }
+      const paragraphGap = paragraphCount > 1
+        ? minGap + Math.max(0, Math.min(availableHeight, 635 * 0.65) - content.height) / (paragraphCount - 1)
+        : 0;
       let stream = '0.98 0.94 0.85 rg\n0 0 595 842 re\nf\n';
       stream += '0.65 0.45 0.15 RG\n2.2 w\n24 24 547 794 re\nS\n';
       const triangle = (color: string, points: number[][]) => {
         stream += color + ' rg\n' + points.map(([x, y], index) => x + ' ' + y + (index ? ' l\n' : ' m\n')).join('') + 'h\nf\n';
       };
-      triangle('0.76 0.24 0.20', [[0, 842], [172, 842], [0, 735]]);
-      triangle('0.90 0.61 0.20', [[172, 842], [300, 842], [235, 755]]);
-      triangle('0.22 0.48 0.45', [[595, 842], [423, 842], [595, 735]]);
-      triangle('0.36 0.39 0.68', [[423, 842], [300, 842], [360, 755]]);
+      triangle('0.76 0.24 0.20', [[0, 842], [172, 842], [0, 806]]);
+      triangle('0.90 0.61 0.20', [[172, 842], [300, 842], [235, 806]]);
+      triangle('0.22 0.48 0.45', [[595, 842], [423, 842], [595, 806]]);
+      triangle('0.36 0.39 0.68', [[423, 842], [300, 842], [360, 806]]);
       stream += '1 1 1 rg\n38 80 519 635 re\nf\n0.65 0.45 0.15 RG\n1 w\n38 80 519 635 re\nS\n';
-      const titleX = Math.max(45, (595 - pageTitle.length * 8.1) / 2);
+      const titleX = (595 - textWidth(pageTitle, 16)) / 2;
       stream += text(titleX, 784, 'F2', 16, '0.45 0.25 0.08', pageTitle);
       if (!badge) stream += '0.65 0.45 0.15 RG\n0.8 w\n175 765 m\n420 765 l\nS\n';
       if (badge) {
-        stream += '0.45 0.25 0.08 rg\n297 716 m\n327 716 342 732 342 747 c\n342 762 327 778 297 778 c\n267 778 252 762 252 747 c\n252 732 267 716 297 716 c\nf\n';
-        stream += text(Math.max(277, 297 - badge.length * 7), 740, 'F2', 24, '1 1 1', badge);
+        stream += '0.45 0.25 0.08 rg\n297 716 m\n314.1 716 328 729.9 328 747 c\n328 764.1 314.1 778 297 778 c\n279.9 778 266 764.1 266 747 c\n266 729.9 279.9 716 297 716 c\nf\n';
+        const badgeSize = textWidth(badge, 24) > 52 ? 20 : 24;
+        stream += text(297 - textWidth(badge, badgeSize) / 2, 747 - badgeSize * 0.29, 'F2', badgeSize, '1 1 1', badge);
       }
       stream += '0.65 0.45 0.15 RG\n0.7 w\n53 700 m\n542 700 l\nS\n';
       let y = badge ? 680 : 686;
       content.wrapped.forEach((items) => {
-        items.forEach((line, index) => {
-          const bold = index === 0 || /^Din \d+ -/.test(line) || /^\d+\. .* \| Swami:/.test(line);
-          stream += text(56, y, bold ? 'F2' : 'F1', fontSize, '0.12 0.08 0.04', line);
-          y -= content.leading;
+        items.forEach((paragraph, index) => {
+          paragraph.forEach((line, lineIndex) => {
+            const bold = (index === 0 && lineIndex === 0) || /^Din \d+ -/.test(line) || /^\d+\. .* \| Swami:/.test(line);
+            stream += text(56, y, bold ? 'F2' : 'F1', fontSize, '0.12 0.08 0.04', line);
+            y -= content.leading;
+          });
+          y -= paragraphGap;
         });
-        y -= 4;
       });
       stream += text(235, 44, 'F1', 9, GOLD, 'NakshatraLive.com  -  Page ' + (i + 1) + ' / ' + pages.length);
       add(5 + i * 2, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Im1 ' + (5 + pages.length * 2) + ' 0 R >> >> /Contents ' + (6 + i * 2) + ' 0 R >>');
