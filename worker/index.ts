@@ -418,7 +418,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   };
   const all: string[] = [];
   for (const l of lines) all.push(...wrap(l));
-  const pages: string[][] = []; let curP: string[] = []; for (const l of all) { if (((curP[0] && curP[0].startsWith("COVER::") && l.startsWith(String.fromCharCode(61,61))) || l.startsWith("COVER::")) && curP.length) { pages.push(curP); curP = []; } curP.push(l); if (curP.length >= 38) { pages.push(curP); curP = []; } } if (curP.length) pages.push(curP);
+  const pages: string[][] = []; let curP: string[] = []; for (const l of all) { if (((l.startsWith("==") && curP.length && (curP[0].startsWith("COVER::") || curP.length>=24 || /AAPKI JAANKARI|AANE WALE|9 TARA|SABHI 27|AAKHRI BAAT/.test(l))) || l.startsWith("COVER::")) && curP.length) { pages.push(curP); curP = []; } curP.push(l); if (curP.length >= 38) { pages.push(curP); curP = []; } } if (curP.length) pages.push(curP);
   if (!pages.length) pages.push([]);
   let pdf = '%PDF-1.4\n';
   const offsets: number[] = [0];
