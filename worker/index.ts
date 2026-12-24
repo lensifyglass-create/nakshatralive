@@ -1226,7 +1226,26 @@ function liveExtra(path: string) {
   <p><b>27 Nakshatra System kya hai:</b> Chandrama har din ek naye nakshatra me jata hai. Aapke janma nakshatra se abhi ke nakshatra tak ginne par 9 tara banti hain: Janma, Sampat, Vipat, Kshem, Pratyari, Sadhak, Vadh, Mitra aur Param Mitra. Yahi tara batati hai ki din aapke liye kaisa rahega.</p>
   <p>Apna sahi janma nakshatra jaanna hai to <a href="/janma-nakshatra">जन्म नक्षत्र →</a> dekhein. Roz ka haal: <a href="/aaj-ka-rashifal">आज का राशिफल →</a> · <a href="/masik-rashifal">मासिक राशिफल →</a></p></div>`;
 }
+const SEO_LINKS: [string, string][] = [
+  ['/aaj-ka-rashifal', 'आज का राशिफल'], ['/kal-ka-rashifal', 'कल का राशिफल'],
+  ['/saptahik-rashifal', 'साप्ताहिक राशिफल'], ['/masik-rashifal', 'मासिक राशिफल'],
+  ['/2027-rashifal', '2027 राशिफल'], ['/27-nakshatra', '27 नक्षत्र'],
+  ['/panchang', 'आज का पंचांग'], ['/janma-nakshatra', 'जन्म नक्षत्र'],
+  ['/nakshatra-vaani', 'नक्षत्र वाणी'], ['/naam-akshar', 'नाम अक्षर'],
+];
+function istSeoDate(now: Date) {
+  const date = new Date(now.getTime() + 19800000);
+  const iso = date.toISOString().slice(0, 10);
+  const display = `${date.getUTCDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  const secondsUntilMidnight = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - date.getTime()) / 1000);
+  return { iso, display, maxAge: Math.max(0, Math.min(3600, secondsUntilMidnight)) };
+}
 function page(title: string, desc: string, path: string, body: string) {
+  const today = istSeoDate(new Date());
+  const seoTitle = `${title.replace(/\s*\|\s*NakshatraLive\s*$/i, '')} ${today.display} | NakshatraLive`;
+  const attribute = (value: string) => esc(value).replace(/"/g, '&quot;');
+  const seoLinks = SEO_LINKS.map(([href, label]) => `<a href="${href}">${label}</a>`).join(' · ');
+  const rashiLinks = RASHI.map((r, i) => `<a href="/aaj-ka-rashifal/${r.toLowerCase()}">${RASHI_HI[i]} राशिफल</a>`).join(' · ');
   const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']
     .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(calc(-1 * min(45vw,225px))) rotate(${-i * 30}deg)"><span class="sign-upright"><span class="sign-twinkle">${s}</span></span></span>`).join('');
     const tiles: [string, string, string, string, string][] = [
@@ -1240,10 +1259,10 @@ function page(title: string, desc: string, path: string, body: string) {
     `<a class="tile${i === 0 ? ' big' : ''}${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}"><img src="${icon}" style="animation-delay:${i * 0.5}s" alt="${label}"><span class="tt"><b>${label}</b><small>${sub}</small><small class="s2">${sub2}</small></span><span class="arr">${i === 0 ? '→' : '›'}</span></a>`).join('');
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<title>${esc(seoTitle)}</title><meta name="description" content="${attribute(desc)}">
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${SITE}${path}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:title" content="${attribute(seoTitle)}"><meta property="og:description" content="${attribute(desc)}">
 <meta property="og:image" content="${SITE}/guru.webp"><meta property="og:type" content="website">
 <style>
 *{box-sizing:border-box}
@@ -1314,13 +1333,15 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 <div class="livewrap"><span class="livepill"><i></i>LIVE&nbsp;|&nbsp;<span id="livetime">--:--:--</span></span><script>(function(){function t(){var s=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});var e=document.getElementById('livetime');if(e)e.textContent=s.toUpperCase()+' IST';}t();setInterval(t,1000);})();</script></div><h1 class="hero">${title.split(' - ')[0].startsWith('आज का ') ? `<span class="w">आज का</span> ${esc(title.split(' - ')[0].slice(6))}` : esc(title.split(' - ')[0])}</h1><div class="tag"><span class="glow27">27 NAKSHATRA SYSTEM</span> • AAPKA NAKSHATRA • AAPKA BHAGYA</div><div class="panchstrip">🌙 अभी का नक्षत्र: <b id="livenak">...</b> • तिथि: <b id="livetithi">...</b></div><script>(function(){var N=['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वा भाद्रपद','उत्तरा भाद्रपद','रेवती'];var T=['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];function r(x){return x*Math.PI/180}function n(x){return ((x%360)+360)%360}function u(){var d=Date.now()/86400000+2440587.5-2451545;var g=n(357.529+0.98560028*d);var q=n(280.459+0.98564736*d);var sun=n(q+1.915*Math.sin(r(g))+0.02*Math.sin(r(2*g)));var L0=n(218.316+13.176396*d);var M=n(134.963+13.064993*d);var D=n(297.85+12.190749*d);var F=n(93.272+13.22935*d);var moon=n(L0+6.289*Math.sin(r(M))+1.274*Math.sin(r(2*D-M))+0.658*Math.sin(r(2*D))+0.214*Math.sin(r(2*M))-0.186*Math.sin(r(g))-0.114*Math.sin(r(2*F)));var ay=23.853+d*0.0000382;var ni=Math.floor(n(moon-ay)/13.333333)%27;var ti=Math.floor(n(moon-sun)/12)%30;var tn=ti<15?'शुक्ल '+T[ti]:(ti===29?'अमावस्या':'कृष्ण '+T[ti-15]);var a=document.getElementById('livenak');var b=document.getElementById('livetithi');if(a)a.textContent=N[ni];if(b)b.textContent=tn;document.body.setAttribute('data-livenak',ni);}u();setInterval(u,60000);})();</script>
 <p class="sub">चंद्रमा की 27 यात्राओं से बना<br>आपका व्यक्तिगत मार्गदर्शन</p>
 <div class="tiles">${tileHtml}</div>
+${path === '/' ? `<nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>` : ''}
 <div id="details">${body}${liveExtra(path)}</div><script>if(location.pathname!=='/'){var e=document.getElementById('details');if(e)e.scrollIntoView();}</script><div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
 <a class="btn" href="/?app=1">मुफ्त कुंडली खोलें →</a></div>
-<p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p>
+<footer><nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>
+<p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p></footer>
 <div class="strip"><img src="/footer-strip.webp" alt="NakshatraLive"></div>
 </div></body></html>`;
-  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'public, max-age=3600' } });
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': `public, max-age=${today.maxAge}` } });
 }
 
 function publicPage(path: string): Response | null {
@@ -1677,7 +1698,7 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
             ...'abcdefghijklmnopqrstuvwxyz'.split('').map((l) => '/naam-akshar/' + l),
      ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
                   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-      + urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n') + '\n</urlset>';
+      + urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${istSeoDate(now).iso}</lastmod></url>`).join('\n') + '\n</urlset>';
     return new Response(xml, { headers: { 'Content-Type': 'application/xml' } });
   }
 
