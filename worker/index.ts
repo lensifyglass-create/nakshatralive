@@ -542,6 +542,9 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
     const blocks = i === 0 ? [...splitBlocks(forecast.filter((line) => !/^Din \d+ -/.test(line) && !line.startsWith('   '))), ...days.slice(i, i + 2)] : days.slice(i, i + 2);
     pages.push(page('AANE WALE DIN ' + (i + 1) + '-' + Math.min(i + 2, days.length), blocks));
   }
+  for (const month of sections.filter((item) => item.title.startsWith('MAHINA '))) {
+    pages.push(page(month.title, splitBlocks(month.lines)));
+  }
   const taraLines = section('9 TARA');
   const taraIntro = taraLines.filter((line) => !/^\d+\. .* Tara/.test(line));
   const taraBlocks: string[][] = [];
@@ -577,8 +580,14 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   pages.push(page('AAKHRI BAAT', splitBlocks(section('AAKHRI BAAT'))));
   if (!pages.length) pages.push([]);
   let pdf = '%PDF-1.4\n';
+  let pdfLength = encoder.encode(pdf).length;
   const offsets: number[] = [0];
-  const add = (id: number, body: string) => { offsets[id] = encoder.encode(pdf).length; pdf += id + ' 0 obj\n' + body + '\nendobj\n'; };
+  const add = (id: number, body: string) => {
+    offsets[id] = pdfLength;
+    const object = id + ' 0 obj\n' + body + '\nendobj\n';
+    pdfLength += encoder.encode(object).length;
+    pdf += object;
+  };
   const kids = pages.map((_, i) => (5 + i * 2) + ' 0 R').join(' ');
   add(1, '<< /Type /Catalog /Pages 2 0 R >>');
   add(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>');
@@ -802,7 +811,7 @@ function generateSimplePdf(title: string, lines: string[]): Uint8Array {
   });
   add(5 + pages.length * 2, '<< /Type /XObject /Subtype /Image /Width 750 /Height 1000 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCII85Decode /DCTDecode] /Length ' + (COVER85.length + 2) + ' >>\nstream\n' + COVER85 + '~>\nendstream');
   const total = 5 + pages.length * 2;
-  const xref = encoder.encode(pdf).length;
+  const xref = pdfLength;
   pdf += 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
   for (let i = 1; i <= total; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
   pdf += 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
@@ -950,10 +959,12 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
       [-2, -1, -2, -1], [0, 3, 1, 0], [2, 2, 2, 1]][((transit - ji) % 9 + 9) % 9];
     return { paisa: clamp(score + offsets[0]), prem: clamp(score + offsets[1]), kaam: clamp(score + offsets[2]), sehat: clamp(score + offsets[3]) };
   };
-  const days = (reportType === '365day' || reportType === 'yearly') ? 365 : 30;
-  L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din ' + (fallback ? 'Delhi' : 'janm sthan') + ' ke suryoday par nakshatra se tara nikali gayi hai.', 'Score aapke Tara aur ank par based sanketik ank hai.');
-  if (fallback) L.push('Panchang Delhi ke suryoday par based hai.');
-  L.push('');
+  const days = reportType === '365day' ? 365 : reportType === '30day' ? 30 : 0;
+  if (days) {
+    L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din ' + (fallback ? 'Delhi' : 'janm sthan') + ' ke suryoday par nakshatra se tara nikali gayi hai.', 'Score aapke Tara aur ank par based sanketik ank hai.');
+    if (fallback) L.push('Panchang Delhi ke suryoday par based hai.');
+    L.push('');
+  }
   for (let i = 0; i < days; i++) {
     const di = new Date(localDay.getTime() + i * 86400000);
     const ni = nakIndex(reportSunrise(di, city, zone));
@@ -964,6 +975,31 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
     const scores = dayScores(score, ni);
     L.push('   Paisa: ' + scores.paisa + '% | Prem: ' + scores.prem + '% | Kaam: ' + scores.kaam + '% | Sehat: ' + scores.sehat + '%');
     L.push('   Aaj Ki Salah: ' + adviceByTara[t] + '; ' + dailyFocus[i % dailyFocus.length] + '.', '');
+  }
+  if (reportType === 'yearly') {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    for (let i = 0; i < 12; i++) {
+      const month = new Date(Date.UTC(today.year, today.month - 1 + i, 1));
+      const next = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
+      const good: number[] = [], careful: number[] = [];
+      let total = 0, count = 0;
+      for (let time = month.getTime(); time < next.getTime(); time += 86400000) {
+        const day = new Date(time), ni = nakIndex(reportSunrise(day, city, zone));
+        const taraIndex = ((ni - ji) % 9 + 9) % 9;
+        total += scoreFor(day, ni);
+        count++;
+        if (taraIndex === 1 || taraIndex === 8) good.push(day.getUTCDate());
+        if (taraIndex === 2 || taraIndex === 4 || taraIndex === 6) careful.push(day.getUTCDate());
+      }
+      L.push('== MAHINA ' + months[month.getUTCMonth()].toUpperCase() + ' ' + month.getUTCFullYear() + ' ==',
+        'Suryoday par aadharit 12-mahine ki sanketik yojana.',
+        'Ausat Score: ' + Math.round(total / count) + '%',
+        'Sampat aur Param Mitra Tithiyan: ' + (good.length ? good.join(', ') : 'Is mahine koi nahi'),
+        'Savdhani Tithiyan: ' + (careful.length ? careful.join(', ') : 'Is mahine koi nahi'),
+        'Score aapke Tara aur ank par based sanketik ank hai.');
+      if (fallback) L.push('Panchang Delhi ke suryoday par based hai.');
+      L.push('');
+    }
   }
   L.push('', '== 9 TARA SIMPLE BHASHA ME ==', 'Janma nakshatra se aaj ke nakshatra tak ginne par 9 tara banti hain. Yahi batati hai din kaisa rahega.');
   for (let t = 0; t < 9; t++) L.push((t + 1) + '. ' + TARA_NAMES[t] + ' Tara (Score ' + SCORE[t] + '%): ' + TARA_LINES[t]);
@@ -1863,7 +1899,13 @@ const pub = url.searchParams.has('app') ? null : publicPage(path);
       if (name.toLowerCase() === 'seeker' || !dob || !birthTime || !birthPlace) {
         return json({ ok: false, errorCode: 'PROFILE_REQUIRED' }, 400);
       }
-      const pdf = generateSimplePdf('NakshatraLive ' + reportType + ' Report - ' + name, buildPdfReportLines(name, dob, birthTime, birthPlace, planId, reportType, result.entitlement.txnid));
+      let pdf: Uint8Array;
+      try {
+        pdf = generateSimplePdf('NakshatraLive ' + reportType + ' Report - ' + name, buildPdfReportLines(name, dob, birthTime, birthPlace, planId, reportType, result.entitlement.txnid));
+      } catch (error) {
+        console.error('PDF generation failed', error);
+        return json({ ok: false, errorCode: 'PDF_GENERATION_FAILED', message: 'PDF taiyar nahi ho payi. Kripya dobara koshish karein.' }, 500);
+      }
       const pdfBody = new ArrayBuffer(pdf.byteLength);
       new Uint8Array(pdfBody).set(pdf);
       return new Response(pdfBody, {
