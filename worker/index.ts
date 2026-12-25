@@ -1299,7 +1299,7 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${attribute(seoTitle)}"><meta property="og:description" content="${attribute(desc)}">
-<meta property="og:image" content="${SITE}/guru.webp"><meta property="og:type" content="website">
+<meta property="og:image" content="${SITE}${path === '/aaj-ka-rashifal' ? '/og/aaj-ka-rashifal.jpg' : '/guru.webp'}">${path === '/aaj-ka-rashifal' ? `<meta name="twitter:image" content="${SITE}/og/aaj-ka-rashifal.jpg">` : ''}<meta property="og:type" content="website">
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
