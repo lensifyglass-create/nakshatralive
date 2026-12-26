@@ -1,4 +1,5 @@
 import { CITIES, formatCityFullLabel, type CityOption } from '../src/cities';
+import { NAKSHATRAS } from '../src/nakshatraData';
 
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
@@ -1817,18 +1818,44 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     const count = ((todayIdx - ni + 27) % 27) + 1;
     const t = (count - 1) % 9;
     const others = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((x) => x !== L).map((x) => `<a href="/naam-akshar/${x.toLowerCase()}"><b>${x} नाम वाले</b></a>`).join('');
-    const updated: Record<string, { rashi: string; description: string; intro: string }> = {
-      J: { rashi: 'मकर', description: 'J नाम में जा और जी मकर राशि का संकेत हैं और उत्तराषाढ़ा नक्षत्र से जुड़े हैं। स्वभाव, प्रेम और पैसा आसान भाषा में जानें।', intro: 'जा और जी मकर राशि और उत्तराषाढ़ा नक्षत्र का पारंपरिक संकेत हैं।' },
-      F: { rashi: 'धनु', description: 'F नाम में फा धनु राशि का संकेत है और पूर्वाषाढ़ा नक्षत्र से जुड़ा है। स्वभाव, प्रेम और पैसा आसान भाषा में जानें।', intro: 'फा धनु राशि और पूर्वाषाढ़ा नक्षत्र का पारंपरिक संकेत है।' },
-      M: { rashi: 'सिंह', description: 'M नाम में मा, मी, मू, मे और मो सिंह राशि के संकेत हैं; मघा और पूर्वा फाल्गुनी नक्षत्र, स्वभाव, प्रेम और पैसा जानें।', intro: 'मा, मी, मू और मे सिंह राशि व मघा नक्षत्र का संकेत हैं; मो सिंह राशि और पूर्वा फाल्गुनी का संकेत है।' },
-      B: { rashi: 'धनु-मकर', description: 'B नाम में भू धनु और भे, भो मकर राशि के संकेत हैं; पूर्वाषाढ़ा व उत्तराषाढ़ा नक्षत्र, स्वभाव, प्रेम और पैसा जानें।', intro: 'भू धनु राशि और पूर्वाषाढ़ा का संकेत है; भे और भो मकर राशि और उत्तराषाढ़ा का संकेत हैं।' },
+    const unknown = 'QWXZ'.includes(L);
+    const entries = unknown ? [] : NAKSHATRAS.flatMap((nak, index) => nak.akshar.flatMap((sound, pada) => {
+      const matches = L === 'F' ? sound === 'Pha' : L === 'I' ? sound === 'Ee' : sound.startsWith(L);
+      if (!matches) return [];
+      const sign = Math.floor((index * 40 / 3 + (pada + 0.5) * 10 / 3) / 30);
+      return [{ sound, nakshatra: NAKSHATRA[index][2], sign }];
+    }));
+    const signs = [...new Set(entries.map((entry) => entry.sign))].sort((a, b) => a - b);
+    const mainSigns: Record<string, string> = {
+      A: 'मेष-वृषभ', B: 'धनु-मकर', C: 'मेष-मिथुन-मीन', D: 'कर्क-मीन',
+      E: 'वृषभ', F: 'धनु', G: 'मकर-कुंभ', H: 'कर्क', I: 'वृषभ',
+      J: 'मकर', K: 'मिथुन', L: 'मेष', M: 'सिंह', N: 'वृश्चिक',
+      O: 'वृषभ', P: 'कन्या', R: 'तुला', S: 'कुंभ', T: 'सिंह-तुला',
+      U: 'वृषभ', V: 'वृषभ', Y: 'वृश्चिक-धनु',
     };
-    const seo = updated[L];
-    const title = seo ? `${L} नाम वालों की राशि क्या होती है? ${seo.rashi} राशि, स्वभाव और आज का दिन | NakshatraLive` : `${L} नाम वाले लोग कैसे होते हैं - स्वभाव, प्रेम और पैसा | NakshatraLive`;
-    const description = seo ? seo.description : `${L} naam wale log kaise hote hain? ${L} akshar ka nakshatra ${n[2]} hai. Swabhav, prem, career aur upay आसान भाषा में।`;
-    const intro = seo ? `<p>${seo.intro} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।</p>${whatsappFollow}<p>नीचे स्वभाव और आज के दिन का पुराना विवरण ${n[2]} नक्षत्र पर आधारित है; यह नाम की हर ध्वनि पर लागू नहीं होता।</p>` : `<p>${L} अक्षर <b>${n[2]} नक्षत्र</b> से जुड़ा है, जिसके स्वामी <b>${n[3]}</b> हैं और राशि <b>${n[4]}</b> है।</p>${whatsappFollow}`;
+    const signNames = mainSigns[L];
+    const oldTitles: Record<string, string> = {
+      J: 'J नाम वालों की राशि क्या होती है? मकर राशि, स्वभाव और आज का दिन | NakshatraLive',
+      F: 'F नाम वालों की राशि क्या होती है? धनु राशि, स्वभाव और आज का दिन | NakshatraLive',
+      M: 'M नाम वालों की राशि क्या होती है? सिंह राशि, स्वभाव और आज का दिन | NakshatraLive',
+    };
+    const title = oldTitles[L] || (unknown
+      ? `${L} नाम वालों की राशि कैसे पता करें - स्वभाव, प्रेम, पैसा और आज का राशिफल | NakshatraLive`
+      : `${L} नाम वालों की राशि ${signNames} है - स्वभाव, प्रेम, पैसा और आज का राशिफल | NakshatraLive`);
+    const description = unknown
+      ? `${L} का स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है, इसलिए पक्की राशि नहीं बताई जा सकती। जन्म राशि जानें और अपनी राशि का आज का राशिफल देखें।`
+      : `${L} नाम की मुख्य ध्वनियों के पारंपरिक राशि संकेत ${signNames} हैं। दूसरी ध्वनियों की राशियां नीचे सूची में दी हैं। स्वभाव, प्रेम, पैसा और आज का राशिफल जानें।`;
+    const rows = entries.map((entry) => `<p><b>${esc(entry.sound)}</b> — ${entry.nakshatra} नक्षत्र, ${RASHI_HI[entry.sign]} राशि</p>`).join('');
+    const links = (unknown ? RASHI.map((_, i) => i) : signs)
+      .map((sign) => `<p><a href="/aaj-ka-rashifal/${RASHI[sign].toLowerCase()}">${RASHI_HI[sign]} राशि का आज का राशिफल →</a></p>`).join('');
+    const interpretation = L === 'F' ? '<p>यहाँ F को Pha (फा) की ध्वनि माना गया है।</p>'
+      : L === 'I' ? '<p>यहाँ I को Ee (ई) की ध्वनि माना गया है।</p>' : '';
+    const answer = unknown
+      ? 'इस अक्षर का स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है, इसलिए पक्की राशि नहीं बताई जा सकती।'
+      : `${L} नाम की मुख्य ध्वनियों के पारंपरिक संकेत ${signNames} राशि से जुड़े हैं। दूसरी ध्वनियों की राशियां नीचे सूची में दी हैं।`;
+    const intro = `<p>${answer} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।</p>${whatsappFollow}<div class="card"><h2>अक्षर, नक्षत्र और राशि</h2>${rows || '<p>इस अक्षर के लिए स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है।</p>'}${interpretation}</div><div class="card"><h2>आज का राशिफल</h2><p>${unknown ? 'अपनी जन्म राशि चुनें।' : 'ऊपर अपनी नाम-ध्वनि का संकेत देखकर राशि चुनें।'}</p>${links}</div><p>नीचे स्वभाव और आज के दिन का पुराना विवरण ${n[2]} नक्षत्र पर आधारित है; यह नाम की हर ध्वनि पर लागू नहीं होता और जन्म राशि का प्रमाण नहीं है।</p>`;
     return page(title, description,
-      path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1>${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div>`, Boolean(seo), seo ? `${L} नाम वाले लोग कैसे होते हैं` : title);
+      path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1>${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div>`, true, `${L} नाम वाले लोग कैसे होते हैं`);
   }
     if (path === '/kal-ka-rashifal') {
     const grid = RASHI.map((r, i) => `<a href="/kal-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि</b><br><span class="small">${r} kal ka rashifal</span></a>`).join('');
