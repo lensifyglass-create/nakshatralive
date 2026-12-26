@@ -12,6 +12,7 @@
       "/.netlify/functions/*",
       "/aaj-ka-rashifal",
       "/aaj-ka-rashifal/*",
+      "/aaj-ka-post",
       "/kal-ka-rashifal",
       "/kal-ka-rashifal/*",
       "/saptahik-rashifal",

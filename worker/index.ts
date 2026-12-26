@@ -873,6 +873,27 @@ function reportSunrise(day: Date, city: CityOption, zone: string): Date {
   }
   throw new Error('Cannot calculate sunrise for the selected city and date');
 }
+function reportSunset(day: Date, city: CityOption, zone: string): Date {
+  const year = day.getUTCFullYear(), month = day.getUTCMonth(), date = day.getUTCDate();
+  const n = Math.floor((Date.UTC(year, month, date) - Date.UTC(year, 0, 0)) / 86400000);
+  const rad = Math.PI / 180, lngHour = city.lon / 15;
+  const t = n + (18 - lngHour) / 24;
+  const m = 0.9856 * t - 3.289;
+  const lon = norm360(m + 1.916 * Math.sin(m * rad) + 0.020 * Math.sin(2 * m * rad) + 282.634);
+  let ra = norm360(Math.atan(0.91764 * Math.tan(lon * rad)) / rad);
+  ra += Math.floor(lon / 90) * 90 - Math.floor(ra / 90) * 90;
+  const sinDec = 0.39782 * Math.sin(lon * rad);
+  const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(city.lat * rad))
+    / (Math.sqrt(1 - sinDec * sinDec) * Math.cos(city.lat * rad));
+  const utcHours = (Math.acos(cosH) / rad / 15 + ra / 15 - 0.06571 * t - 6.622 - lngHour + 48) % 24;
+  const base = Date.UTC(year, month, date) + utcHours * 3600000;
+  for (const shift of [-1, 0, 1]) {
+    const result = new Date(base + shift * 86400000);
+    const p = reportLocalParts(result, zone);
+    if (p.year === year && p.month === month + 1 && p.day === date) return result;
+  }
+  throw new Error('Cannot calculate sunset for the selected city and date');
+}
 function buildPdfReportLines(name: string, dob: string, birthTime: string, birthPlace: string, planId: string, reportType: string, txnid: string): string[] {
   const L: string[] = [];
   const dm = dob.match(/(\d+)\/(\d+)\/(\d+)/);
@@ -1402,6 +1423,106 @@ function publicPage(path: string): Response | null {
   const now = new Date();
   const todayIdx = nakIndex(now);
     const todayNak = NAKSHATRA[todayIdx];
+  if (path === '/aaj-ka-post') {
+    const istDate = new Date(now.getTime() + 19800000);
+    const weekday = ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][istDate.getUTCDay()];
+    const dayDate = new Intl.DateTimeFormat('hi-IN', {
+      timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric',
+    }).format(now);
+    const dateLine = `${weekday}, ${dayDate}`;
+    const moonRashi = RASHI_HI[Math.floor(moonSidereal(now) / 30) % 12];
+    const { city: delhi, zone } = reportCity('Delhi');
+    const localDay = new Date(Date.UTC(istDate.getUTCFullYear(), istDate.getUTCMonth(), istDate.getUTCDate()));
+    const sunrise = reportSunrise(localDay, delhi, zone);
+    const sunset = reportSunset(localDay, delhi, zone);
+    const daytime = sunset.getTime() - sunrise.getTime();
+    const formatDelhiTime = (date: Date) => new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).format(date);
+    const shubhTime = `${formatDelhiTime(new Date(sunrise.getTime() + daytime * 7 / 15))} - ${formatDelhiTime(new Date(sunrise.getTime() + daytime * 8 / 15))}`;
+    const guidance: [string, string, string][] = [
+      ['काम शुरू करने से पहले छोटा कदम सोचें।','एक जरूरी काम शुरू करें।','जल्दबाजी में फैसला न लें।'],
+      ['जिम्मेदारी शांति से निभाएं।','अधूरा काम पूरा करें।','गुस्से में जवाब न दें।'],
+      ['बात साफ और सरल रखें।','जरूरी जानकारी लिख लें।','बिना जांचे बात आगे न बढ़ाएं।'],
+      ['घर और काम में संतुलन रखें।','परिवार के लिए समय निकालें।','मन की बात दबाकर न रखें।'],
+      ['अपनी बात के साथ दूसरों को भी सुनें।','किसी के काम की सराहना करें।','हर बात पर जोर न दें।'],
+      ['काम को छोटे हिस्सों में बांटें।','सूची से एक काम पूरा करें।','छोटी गलती पर परेशान न हों।'],
+      ['बातचीत में बराबरी और सम्मान रखें।','किसी फैसले पर सलाह लें।','जल्दी में वादा न करें।'],
+      ['जरूरी बात पर धैर्य से सोचें।','लंबित काम की जड़ तक जाएं।','बात को मन में न दबाएं।'],
+      ['नई बात सीखने के लिए खुला मन रखें।','आगे की योजना लिखें।','बिना तैयारी बड़ा कदम न लें।'],
+      ['धीरे और लगातार आगे बढ़ें।','समय पर एक काम पूरा करें।','आराम को लगातार न टालें।'],
+      ['मिलकर काम करने का अवसर खोजें।','किसी की मदद स्वीकार करें।','सारी जिम्मेदारी अकेले न लें।'],
+      ['अपने काम में साफ-सफाई रखें।','जरूरी कागज व्यवस्थित करें।','उलझन में काम अधूरा न छोड़ें।'],
+      ['ध्यान से सुनकर फिर जवाब दें।','अपने हुनर का उपयोग करें।','एक साथ कई काम न पकड़ें।'],
+      ['रचनात्मक सोच को काम में लगाएं।','एक नया विचार लिखें।','दिखावे में समय न गंवाएं।'],
+      ['अपनी गति से काम करें।','थोड़ा समय बाहर बिताएं।','दूसरों से अपनी तुलना न करें।'],
+      ['लक्ष्य पर ध्यान रखें, तरीका सरल रखें।','आज की प्राथमिकता तय करें।','नतीजे के लिए खुद पर दबाव न डालें।'],
+      ['दोस्ती और भरोसे को समय दें।','किसी अपने का हाल पूछें।','सुनी-सुनाई बात पर भरोसा न करें।'],
+      ['अनुभव से सीख लेकर आगे बढ़ें।','जरूरतमंद की व्यावहारिक मदद करें।','हर समस्या अकेले न सुलझाएं।'],
+      ['बदलाव से पहले वजह समझें।','एक पुरानी उलझन सुलझाएं।','बिना सोचे पुरानी चीज न छोड़ें।'],
+      ['अपनी बात नम्रता से कहें।','सीखने का नया मौका अपनाएं।','मतभेद को बहस न बनाएं।'],
+      ['धैर्य से किया काम टिकाऊ रहता है।','काम का अगला कदम तय करें।','तुरंत नतीजे की उम्मीद न करें।'],
+      ['सुनकर सीखने का मौका पहचानें।','जरूरी बात के नोट बनाएं।','ध्यान भटकाकर बातचीत न करें।'],
+      ['समूह में अपनी भूमिका साफ रखें।','मिलकर कोई काम पूरा करें।','दूसरों की राय बीच में न काटें।'],
+      ['मन को थोड़ा विराम दें।','आराम और पानी के लिए समय रखें।','थकान को नजरअंदाज न करें।'],
+      ['गहरी सोच को सरल काम में बदलें।','एक उपयोगी विचार साझा करें।','हर बात का बोझ अकेले न उठाएं।'],
+      ['शांत रहकर जरूरी काम चुनें।','किसी अपने की बात सुनें।','अनुमान लगाकर प्रतिक्रिया न दें।'],
+      ['दयालु रहें और अपनी सीमा भी रखें।','किसी की छोटी मदद करें।','अपने आराम को पूरी तरह न छोड़ें।'],
+    ];
+    const [advice, doToday, avoidToday] = guidance[todayIdx];
+    const readyText = `🕉️✨ आज का नक्षत्र: ${todayNak[2]} ✨🕉️
+📅 ${dateLine}
+
+🌙 चंद्रमा आज ${moonRashi} राशि में हैं
+⏰ शुभ समय: ${shubhTime} (दिल्ली समय)
+💡 आज की सलाह: ${advice}
+
+✅ आज क्या करें: ${doToday}
+🚫 आज क्या न करें: ${avoidToday}
+
+♈ आपकी राशि का आज का राशिफल कैसा है?
+👇 यहाँ पढ़ो, सिर्फ 1 मिनट लगेगा
+https://nakshatralive.com/aaj-ka-rashifal
+
+⭐ रोज सुबह ऐसा ही संदेश पाने के लिए channel follow करो`;
+    const imageData = JSON.stringify({
+      nakshatra: todayNak[2], dateLine, moonRashi, shubhTime, advice,
+    });
+    const textData = JSON.stringify(readyText);
+    const html = `<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>आज की पोस्ट तैयार करें | NakshatraLive</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px 14px 40px;color:#f5edcf;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif;background:radial-gradient(ellipse at 50% 0,#17254a,#070b19 58%,#03050d)}main{width:min(100%,560px);margin:0 auto}h1{color:#f5d477;text-align:center;font-size:26px;margin:4px 0 18px}.preview{display:block;width:100%;height:auto;border:1px solid #9c7d37;border-radius:16px;background:#070b19;box-shadow:0 12px 36px #0009}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 22px}button{border:1px solid #e6ca73;border-radius:12px;padding:13px 10px;font-size:16px;font-weight:700;color:#181307;background:linear-gradient(130deg,#ffe9a1,#d0a536);cursor:pointer}button:active{filter:brightness(.92)}h2{font-size:20px;color:#f5d477}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #806b36;border-radius:14px;background:#0d1426;color:#fff4d2;font:16px/1.65 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif}#status{min-height:24px;color:#ffe29a;text-align:center}
+</style></head><body><main><h1>आज का WhatsApp संदेश</h1><canvas class="preview" id="post-image" width="1080" height="1350" aria-label="आज के नक्षत्र की पोस्ट इमेज"></canvas>
+<div class="controls"><button id="download" type="button">Image Download Karo</button><button id="copy" type="button">Text Copy Karo</button></div>
+<h2>तैयार संदेश</h2><pre id="post-text"></pre><p id="status" role="status"></p></main>
+<script>
+var data=${imageData};var postText=${textData};var canvas=document.getElementById('post-image');var ctx=canvas.getContext('2d');var W=canvas.width,H=canvas.height;
+document.getElementById('post-text').textContent=postText;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function fit(text,max,font){var size=font;ctx.font='700 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';while(ctx.measureText(text).width>max&&size>38){size-=2;ctx.font='700 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';}return size;}
+function wrap(text,x,y,max,lineHeight,font,color){ctx.font=font;ctx.fillStyle=color;ctx.textAlign='left';var words=text.split(' '),line='',lines=[];for(var i=0;i<words.length;i++){var next=line?line+' '+words[i]:words[i];if(ctx.measureText(next).width>max&&line){lines.push(line);line=words[i];}else line=next;}if(line)lines.push(line);lines.forEach(function(value,index){ctx.fillText(value,x,y+index*lineHeight);});return lines.length;}
+function draw(){var bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#030713');bg.addColorStop(.52,'#101a37');bg.addColorStop(1,'#040711');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+var seed=20261226;for(var i=0;i<190;i++){seed=(seed*1664525+1013904223)>>>0;var x=seed%W;seed=(seed*1664525+1013904223)>>>0;var y=seed%H;var radius=.7+(seed%18)/10;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle='rgba(255,224,145,'+(.22+(seed%60)/100)+')';ctx.fill();}
+var gold=ctx.createLinearGradient(120,0,960,0);gold.addColorStop(0,'#b78322');gold.addColorStop(.5,'#fff0a5');gold.addColorStop(1,'#d7a93e');
+ctx.textAlign='center';ctx.shadowColor='#f2ca63';ctx.shadowBlur=22;ctx.fillStyle=gold;ctx.font='700 54px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillText('आज का नक्षत्र',540,105);
+var cx=540,cy=340;for(var ring=0;ring<3;ring++){ctx.beginPath();ctx.arc(cx,cy,176+ring*17,0,Math.PI*2);ctx.strokeStyle=ring===1?'rgba(246,205,100,.62)':'rgba(246,205,100,.25)';ctx.lineWidth=ring===1?2:1;ctx.stroke();}
+for(var j=0;j<48;j++){var angle=Math.PI*2*j/48;var r=190+(j%3)*9;ctx.beginPath();ctx.arc(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r,j%4===0?3.5:2,0,Math.PI*2);ctx.fillStyle=j%4===0?'#ffe79a':'#d7b85f';ctx.shadowBlur=j%4===0?12:4;ctx.fill();}
+ctx.shadowBlur=30;ctx.font='190px serif';ctx.fillStyle=gold;ctx.textAlign='center';ctx.fillText('ॐ',cx,cy+66);ctx.shadowBlur=0;
+var nameSize=fit(data.nakshatra,930,78);ctx.font='700 '+nameSize+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillStyle=gold;ctx.shadowColor='#ffda78';ctx.shadowBlur=16;ctx.fillText(data.nakshatra,540,625);ctx.shadowBlur=0;
+ctx.font='600 39px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillStyle='#f6e5ad';ctx.fillText(data.dateLine,540,700);
+var rows=[['☾','चंद्रमा: '+data.moonRashi+' राशि में'],['◷','शुभ समय: '+data.shubhTime+' (दिल्ली समय)'],['✦','आज की सलाह: '+data.advice]];
+rows.forEach(function(row,i){var y=770+i*115;rr(82,y,916,92,18);ctx.fillStyle='rgba(12,21,43,.9)';ctx.fill();ctx.strokeStyle='rgba(226,190,97,.7)';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='left';ctx.font='700 36px Arial,sans-serif';ctx.fillStyle='#ffe18b';ctx.fillText(row[0],112,y+59);var size=fit(row[1],800,35);ctx.font='600 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillStyle='#fff0c1';ctx.fillText(row[1],178,y+59);});
+ctx.textAlign='center';ctx.font='600 31px Arial,sans-serif';ctx.fillStyle='#d9c27f';ctx.fillText('NakshatraLive.com',540,1212);
+}
+draw();
+document.getElementById('download').addEventListener('click',function(){canvas.toBlob(function(blob){if(!blob){document.getElementById('status').textContent='इमेज डाउनलोड नहीं हो सकी।';return;}var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aaj-ka-nakshatra.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);},'image/png');});
+document.getElementById('copy').addEventListener('click',function(){navigator.clipboard.writeText(postText).then(function(){document.getElementById('status').textContent='संदेश कॉपी हो गया।';}).catch(function(){document.getElementById('status').textContent='कॉपी नहीं हुआ; संदेश को चुनकर कॉपी करें।';});});
+</script></body></html>`;
+    return new Response(html, {
+      headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' },
+    });
+  }
     if (path === '/') {
     const body = `<div class="card" style="text-align:center">
       <p style="font-size:18px;line-height:1.7">आज चंद्रमा <b>${todayNak[2]}</b> नक्षत्र में है।<br>अपनी राशि का आज का संकेत, अभी का पंचांग और अपने जन्म नक्षत्र की जानकारी, सब यहाँ मिलेगा।</p>
