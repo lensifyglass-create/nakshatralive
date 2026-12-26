@@ -1491,31 +1491,40 @@ https://nakshatralive.com/aaj-ka-rashifal
     const textData = JSON.stringify(readyText);
     const html = `<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>आज की पोस्ट तैयार करें | NakshatraLive</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@700&amp;display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px 14px 40px;color:#f5edcf;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif;background:radial-gradient(ellipse at 50% 0,#17254a,#070b19 58%,#03050d)}main{width:min(100%,560px);margin:0 auto}h1{color:#f5d477;text-align:center;font-size:26px;margin:4px 0 18px}.preview{display:block;width:100%;height:auto;border:1px solid #9c7d37;border-radius:16px;background:#070b19;box-shadow:0 12px 36px #0009}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 22px}button{border:1px solid #e6ca73;border-radius:12px;padding:13px 10px;font-size:16px;font-weight:700;color:#181307;background:linear-gradient(130deg,#ffe9a1,#d0a536);cursor:pointer}button:active{filter:brightness(.92)}h2{font-size:20px;color:#f5d477}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #806b36;border-radius:14px;background:#0d1426;color:#fff4d2;font:16px/1.65 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif}#status{min-height:24px;color:#ffe29a;text-align:center}
 </style></head><body><main><h1>आज का WhatsApp संदेश</h1><canvas class="preview" id="post-image" width="1080" height="1350" aria-label="आज के नक्षत्र की पोस्ट इमेज"></canvas>
-<div class="controls"><button id="download" type="button">Image Download Karo</button><button id="copy" type="button">Text Copy Karo</button></div>
+<div class="controls"><button id="download" type="button" disabled>Image Download Karo</button><button id="copy" type="button">Text Copy Karo</button></div>
 <h2>तैयार संदेश</h2><pre id="post-text"></pre><p id="status" role="status"></p></main>
 <script>
 var data=${imageData};var postText=${textData};var canvas=document.getElementById('post-image');var ctx=canvas.getContext('2d');var W=canvas.width,H=canvas.height;
 document.getElementById('post-text').textContent=postText;
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function fit(text,max,font){var size=font;ctx.font='700 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';while(ctx.measureText(text).width>max&&size>38){size-=2;ctx.font='700 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';}return size;}
-function wrap(text,x,y,max,lineHeight,font,color){ctx.font=font;ctx.fillStyle=color;ctx.textAlign='left';var words=text.split(' '),line='',lines=[];for(var i=0;i<words.length;i++){var next=line?line+' '+words[i]:words[i];if(ctx.measureText(next).width>max&&line){lines.push(line);line=words[i];}else line=next;}if(line)lines.push(line);lines.forEach(function(value,index){ctx.fillText(value,x,y+index*lineHeight);});return lines.length;}
-function draw(){var bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#030713');bg.addColorStop(.52,'#101a37');bg.addColorStop(1,'#040711');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-var seed=20261226;for(var i=0;i<190;i++){seed=(seed*1664525+1013904223)>>>0;var x=seed%W;seed=(seed*1664525+1013904223)>>>0;var y=seed%H;var radius=.7+(seed%18)/10;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle='rgba(255,224,145,'+(.22+(seed%60)/100)+')';ctx.fill();}
-var gold=ctx.createLinearGradient(120,0,960,0);gold.addColorStop(0,'#b78322');gold.addColorStop(.5,'#fff0a5');gold.addColorStop(1,'#d7a93e');
-ctx.textAlign='center';ctx.shadowColor='#f2ca63';ctx.shadowBlur=22;ctx.fillStyle=gold;ctx.font='700 54px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillText('आज का नक्षत्र',540,105);
-var cx=540,cy=340;for(var ring=0;ring<3;ring++){ctx.beginPath();ctx.arc(cx,cy,176+ring*17,0,Math.PI*2);ctx.strokeStyle=ring===1?'rgba(246,205,100,.62)':'rgba(246,205,100,.25)';ctx.lineWidth=ring===1?2:1;ctx.stroke();}
-for(var j=0;j<48;j++){var angle=Math.PI*2*j/48;var r=190+(j%3)*9;ctx.beginPath();ctx.arc(cx+Math.cos(angle)*r,cy+Math.sin(angle)*r,j%4===0?3.5:2,0,Math.PI*2);ctx.fillStyle=j%4===0?'#ffe79a':'#d7b85f';ctx.shadowBlur=j%4===0?12:4;ctx.fill();}
-ctx.shadowBlur=30;ctx.font='190px serif';ctx.fillStyle=gold;ctx.textAlign='center';ctx.fillText('ॐ',cx,cy+66);ctx.shadowBlur=0;
-var nameSize=fit(data.nakshatra,930,78);ctx.font='700 '+nameSize+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillStyle=gold;ctx.shadowColor='#ffda78';ctx.shadowBlur=16;ctx.fillText(data.nakshatra,540,625);ctx.shadowBlur=0;
-ctx.font='600 39px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillStyle='#f6e5ad';ctx.fillText(data.dateLine,540,700);
-var rows=[['☾','चंद्रमा: '+data.moonRashi+' राशि में'],['◷','शुभ समय: '+data.shubhTime+' (दिल्ली समय)'],['✦','आज की सलाह: '+data.advice]];
-rows.forEach(function(row,i){var y=770+i*115;rr(82,y,916,92,18);ctx.fillStyle='rgba(12,21,43,.9)';ctx.fill();ctx.strokeStyle='rgba(226,190,97,.7)';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='left';ctx.font='700 36px Arial,sans-serif';ctx.fillStyle='#ffe18b';ctx.fillText(row[0],112,y+59);var size=fit(row[1],800,35);ctx.font='600 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';ctx.fillStyle='#fff0c1';ctx.fillText(row[1],178,y+59);});
-ctx.textAlign='center';ctx.font='600 31px Arial,sans-serif';ctx.fillStyle='#d9c27f';ctx.fillText('NakshatraLive.com',540,1212);
+function font(size){ctx.font='700 '+size+'px "Noto Sans Devanagari","Nirmala UI",Mangal,Arial,sans-serif';}
+function fit(text,max,size,min,setFont){setFont=setFont||font;setFont(size);while(ctx.measureText(text).width>max&&size>min){size--;setFont(size);}return size;}
+function headingFont(size){ctx.font='700 '+size+'px "Noto Serif Devanagari",serif';}
+function ornament(y){ctx.save();ctx.strokeStyle='#e6b64e';ctx.shadowColor='#ffc75e';ctx.shadowBlur=9;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(330,y);ctx.lineTo(750,y);ctx.moveTo(532,y);ctx.lineTo(540,y-8);ctx.lineTo(548,y);ctx.lineTo(540,y+8);ctx.closePath();ctx.stroke();ctx.restore();}
+function badge(x,y,kind){ctx.save();ctx.beginPath();ctx.arc(x,y,43,0,Math.PI*2);ctx.fillStyle='#11101a';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#f5cb6b';ctx.stroke();ctx.fillStyle='#ffd579';ctx.strokeStyle='#ffd579';ctx.lineWidth=4;
+if(kind==='calendar'){rr(x-23,y-20,46,43,5);ctx.stroke();ctx.beginPath();ctx.moveTo(x-23,y-8);ctx.lineTo(x+23,y-8);ctx.moveTo(x-12,y-27);ctx.lineTo(x-12,y-15);ctx.moveTo(x+12,y-27);ctx.lineTo(x+12,y-15);ctx.stroke();for(var a=0;a<3;a++)for(var b=0;b<2;b++){ctx.beginPath();ctx.arc(x-13+a*13,y+1+b*11,2.5,0,Math.PI*2);ctx.fill();}}
+else if(kind==='moon'){ctx.beginPath();ctx.arc(x,y,25,Math.PI*1.35,Math.PI*.65,true);ctx.quadraticCurveTo(x-3,y+1,x+11,y-22);ctx.closePath();ctx.fill();}
+else if(kind==='clock'){ctx.beginPath();ctx.arc(x,y,26,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y-17);ctx.lineTo(x,y);ctx.lineTo(x+12,y+10);ctx.stroke();}
+else{ctx.font='42px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✿',x,y+2);}
+ctx.restore();}
+function panel(y,text,kind,size){rr(190,y,700,88,35);ctx.fillStyle='rgba(3,8,19,.93)';ctx.fill();ctx.strokeStyle='#d4a84e';ctx.lineWidth=2;ctx.stroke();badge(225,y+44,kind);ctx.textAlign='left';ctx.textBaseline='middle';fit(text,610,size,23);ctx.shadowColor='#f4ae37';ctx.shadowBlur=5;ctx.fillStyle='#ffd57d';ctx.fillText(text,290,y+46);ctx.shadowBlur=0;}
+function draw(background){ctx.drawImage(background,0,0,W,H);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+function goldenText(text,y,size){var gold=ctx.createLinearGradient(0,y-size*.6,0,y+size*.6);gold.addColorStop(0,'#fff5c3');gold.addColorStop(.48,'#ffdf55');gold.addColorStop(1,'#b66a0b');ctx.fillStyle=gold;ctx.strokeStyle='#492406';ctx.lineWidth=3;ctx.shadowColor='#ffa900';ctx.shadowBlur=13;ctx.strokeText(text,540,y);ctx.fillText(text,540,y);ctx.shadowBlur=0;}
+headingFont(75);goldenText('आज का नक्षत्र',238,75);ornament(307);
+var nameSize=fit(data.nakshatra,720,185,78,headingFont);goldenText(data.nakshatra,432,nameSize);ornament(600);
+panel(640,data.dateLine,'calendar',48);ornament(778);
+panel(800,'चंद्रमा '+data.moonRashi+' राशि में','moon',49);
+panel(900,'शुभ समय: '+data.shubhTime,'clock',43);
+panel(1000,'आज की सलाह: '+data.advice,'lotus',32);
+ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='58px Georgia,serif';ctx.fillStyle='#ffd881';ctx.shadowColor='#d88e2e';ctx.shadowBlur=8;ctx.fillText('NakshatraLive.com',540,1260);ctx.shadowBlur=0;ornament(1300);
 }
-draw();
+var background=new Image();var backgroundReady=new Promise(function(resolve,reject){background.onload=resolve;background.onerror=function(){reject(new Error('बैकग्राउंड इमेज लोड नहीं हुई।'));};background.src='/aaj-ka-post-background.jpg';});
+var fontReady=document.fonts.load('700 75px "Noto Serif Devanagari"','आज का नक्षत्र '+data.nakshatra).then(function(fonts){if(!fonts.length)throw new Error('हिंदी फॉन्ट लोड नहीं हुआ।');});
+Promise.all([backgroundReady,fontReady]).then(function(){draw(background);document.getElementById('download').disabled=false;}).catch(function(error){document.getElementById('status').textContent=error.message+' पेज दोबारा खोलें।';});
 document.getElementById('download').addEventListener('click',function(){canvas.toBlob(function(blob){if(!blob){document.getElementById('status').textContent='इमेज डाउनलोड नहीं हो सकी।';return;}var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aaj-ka-nakshatra.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);},'image/png');});
 document.getElementById('copy').addEventListener('click',function(){navigator.clipboard.writeText(postText).then(function(){document.getElementById('status').textContent='संदेश कॉपी हो गया।';}).catch(function(){document.getElementById('status').textContent='कॉपी नहीं हुआ; संदेश को चुनकर कॉपी करें।';});});
 </script></body></html>`;
