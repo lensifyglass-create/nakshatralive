@@ -1367,15 +1367,14 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 ${path === '/' ? `
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:540px;margin:0 auto 10px}
 .home-action{display:flex;align-items:center;gap:8px;min-width:0;min-height:74px;padding:8px;border-radius:17px;text-align:left;line-height:1.22;font-family:inherit;font-size:clamp(13px,3.8vw,18px);font-weight:bold}
-.home-action.audio-action{background:linear-gradient(140deg,#ffe99a,#d79812 90%);border:1px solid #ffe080;color:#100d1c;box-shadow:inset 0 2px 6px #fff5c0,0 5px 15px #0008}
+.home-action.audio-action{background:linear-gradient(140deg,#ffe99a,#d79812 90%);border:1px solid #ffe080;color:#100d1c;box-shadow:inset 0 2px 6px #fff5c0,0 5px 15px #0008;animation:audioHeartbeat 1.8s ease-in-out infinite}
 .home-action.whatsapp-action{background:linear-gradient(140deg,#4bec5a,#08a51b);border:1px solid #77f683;color:#fff;box-shadow:inset 0 2px 6px #a4ffad,0 5px 15px #0008;cursor:default}
 .audio-symbol{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #f8d76f;background:#07112e;color:#ffe47b;box-shadow:0 1px 5px #633e00;font-size:21px}
-.audio-symbol span{display:inline-block;animation:audioHeartbeat 1.8s ease-in-out infinite}
-.audio-action[aria-pressed="true"] .audio-symbol span{animation:none}
+.audio-action[aria-pressed="true"]{animation:none}
 .whatsapp-symbol{width:42px;height:42px;flex:none}
 .audio-error{font-size:14px;color:#ffd9c6;text-align:center;margin:0 0 8px}
-@keyframes audioHeartbeat{0%,100%,28%,48%{transform:scale(1)}14%{transform:scale(1.13)}38%{transform:scale(1.08)}}
-@media(prefers-reduced-motion:reduce){.audio-symbol span{animation:none}}
+@keyframes audioHeartbeat{0%,100%,28%,48%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}14%{transform:scale(1.025);filter:drop-shadow(0 0 7px #ffd76a)}38%{transform:scale(1.015);filter:drop-shadow(0 0 4px #ffd76a)}}
+@media(prefers-reduced-motion:reduce){.home-action.audio-action{animation:none}}
 ` : ''}</style></head><body><div class="wrap">
 <div class="logo">NakshatraLive<small>27 NAKSHATRA SYSTEM</small></div>
 <div class="sky"><div class="ring-border"></div><div class="moon"></div><div class="ring">${signs}</div></div>
