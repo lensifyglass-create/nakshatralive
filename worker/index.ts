@@ -1423,6 +1423,7 @@ function publicPage(path: string): Response | null {
   const now = new Date();
   const todayIdx = nakIndex(now);
     const todayNak = NAKSHATRA[todayIdx];
+  const whatsappFollow = `<a href="https://whatsapp.com/channel/0029VbEIVQGFCCoQVwjM1v1r" style="display:block;width:100%;margin:16px 0;padding:16px 12px;border:1px solid #77f683;border-radius:17px;background:linear-gradient(140deg,#4bec5a,#08a51b);box-shadow:inset 0 2px 6px #a4ffad,0 5px 15px #0008;color:#fff;text-align:center;font-size:17px;font-weight:bold">💬 Roz subah rashifal WhatsApp par pao, Follow karo</a>`;
   if (path === '/aaj-ka-post') {
     const istDate = new Date(now.getTime() + 19800000);
     const weekday = ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][istDate.getUTCDay()];
@@ -1570,7 +1571,7 @@ const cards = RASHI.map((r, i) => {
 }).join('');
     return page('आज का राशिफल - सभी 12 राशियों का दैनिक राशिफल | NakshatraLive',
       'आज का राशिफल सभी 12 राशियों के लिए, आज के चंद्रमा की तारा के हिसाब से। मेष से मीन तक आज का दिन आसान भाषा में।',
-      path, `<h1>आज का राशिफल</h1><p>आज चंद्रमा <b>${todayNak[2]} नक्षत्र</b> में हैं। हर राशि का हाल आज की तारा से निकाला गया है, तैयारशुदा नहीं है।</p>${cards}`);
+      path, `<h1>आज का राशिफल</h1><p>आज चंद्रमा <b>${todayNak[2]} नक्षत्र</b> में हैं। हर राशि का हाल आज की तारा से निकाला गया है, तैयारशुदा नहीं है।</p>${cards}${whatsappFollow}`);
   }
 
     const rm = path.match(/^\/aaj-ka-rashifal\/([a-z]+)$/);
@@ -1714,7 +1715,7 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
     const grid = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((L) => `<a href="${'JBFM'.includes(L) ? `/${L.toLowerCase()}-naam-walo-ki-rashi` : `/naam-akshar/${L.toLowerCase()}`}"><b>${L} नाम वाले</b><br><span class="small">${L} naam wale log</span></a>`).join('');
     return page('नाम के पहले अक्षर से स्वभाव - A से Z तक | NakshatraLive',
       'Naam ke pehle akshar se jaano swabhav, prem aur paisa. A se Z tak har akshar ka nakshatra aur upay, आसान भाषा में।',
-      path, `<h1>नाम के पहले अक्षर से स्वभाव</h1><p>नाम का पहला अक्षर आपके <b>जन्म नक्षत्र</b> से जुड़ा होता है। अपना अक्षर चुनो और जानो अपना स्वभाव, प्रेम और पैसा।</p><div class="grid">${grid}</div>`);
+      path, `<h1>नाम के पहले अक्षर से स्वभाव</h1><p>नाम का पहला अक्षर आपके <b>जन्म नक्षत्र</b> से जुड़ा होता है। अपना अक्षर चुनो और जानो अपना स्वभाव, प्रेम और पैसा।</p><div class="grid">${grid}</div>${whatsappFollow}`);
   }
 
   const letterPages: Record<string, {
@@ -1795,7 +1796,7 @@ const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') +
     const others = Object.keys(letterPages).filter((key) => key !== letter).map((key) => `<a href="/${key}-naam-walo-ki-rashi">${key.toUpperCase()} नाम की राशि →</a>`).join(' · ');
     return page(content.title, content.description, path, `<article style="font-size:18px;line-height:1.75">
 <p>Naam ke pehle akshar se sirf paramparik sanket milta hai. Asal janma-rashi janm ke samay Chandra kis rashi me tha, usse tay hoti hai. Apni asal rashi jaanne ke liye janm tithi daal kar free decode dekhein.</p>
-<h2>${esc(content.answer)}</h2>
+<h2>${esc(content.answer)}</h2>${whatsappFollow}
 <div class="card"><h2>अक्षर और राशि का संकेत</h2><p>रंग, अंक और दिन राशि से जुड़ी पारंपरिक मान्यताएं हैं। स्वामी ग्रह यहां राशि का स्वामी है।</p>
 <div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:650px;width:100%;text-align:left"><thead><tr>${['अक्षर', 'नक्षत्र', 'राशि', 'स्वामी ग्रह', 'शुभ रंग', 'शुभ अंक', 'शुभ दिन'].map((cell) => `<th scope="col" style="padding:8px;border:1px solid #826b31">${cell}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>
 ${sections}<section class="card"><h2>अक्सर पूछे जाने वाले सवाल</h2>${faqs}</section>
@@ -1824,7 +1825,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     const seo = updated[L];
     const title = seo ? `${L} नाम वालों की राशि क्या होती है? ${seo.rashi} राशि, स्वभाव और आज का दिन | NakshatraLive` : `${L} नाम वाले लोग कैसे होते हैं - स्वभाव, प्रेम और पैसा | NakshatraLive`;
     const description = seo ? seo.description : `${L} naam wale log kaise hote hain? ${L} akshar ka nakshatra ${n[2]} hai. Swabhav, prem, career aur upay आसान भाषा में।`;
-    const intro = seo ? `<p>${seo.intro} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।</p><p>नीचे स्वभाव और आज के दिन का पुराना विवरण ${n[2]} नक्षत्र पर आधारित है; यह नाम की हर ध्वनि पर लागू नहीं होता।</p>` : `<p>${L} अक्षर <b>${n[2]} नक्षत्र</b> से जुड़ा है, जिसके स्वामी <b>${n[3]}</b> हैं और राशि <b>${n[4]}</b> है।</p>`;
+    const intro = seo ? `<p>${seo.intro} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।</p>${whatsappFollow}<p>नीचे स्वभाव और आज के दिन का पुराना विवरण ${n[2]} नक्षत्र पर आधारित है; यह नाम की हर ध्वनि पर लागू नहीं होता।</p>` : `<p>${L} अक्षर <b>${n[2]} नक्षत्र</b> से जुड़ा है, जिसके स्वामी <b>${n[3]}</b> हैं और राशि <b>${n[4]}</b> है।</p>${whatsappFollow}`;
     return page(title, description,
       path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1>${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div>`, Boolean(seo), seo ? `${L} नाम वाले लोग कैसे होते हैं` : title);
   }
