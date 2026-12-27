@@ -1619,7 +1619,7 @@ export function computeNakshatraCompatibility(
 // TODAY'S 5 LIFE SIGNALS + GOLD ENERGY METER (100% REAL TARA DERIVATION)
 // ============================================================================
 
-export type LifeSignalDomain = 'money' | 'career' | 'family' | 'health' | 'success';
+export type LifeSignalDomain = 'money' | 'career' | 'family' | 'health' | 'success' | 'love';
 
 export interface LifeSignalItem {
   domain: LifeSignalDomain;
@@ -1654,6 +1654,7 @@ const SIGNAL_DOMAIN_LABELS: Record<LanguageMode, Record<LifeSignalDomain, string
     family: 'Family',
     health: 'Health',
     success: 'Success',
+    love: 'Love',
   },
   Hindi: {
     money: 'धन',
@@ -1661,6 +1662,7 @@ const SIGNAL_DOMAIN_LABELS: Record<LanguageMode, Record<LifeSignalDomain, string
     family: 'परिवार',
     health: 'स्वास्थ्य',
     success: 'सफलता',
+    love: 'प्रेम',
   },
   Hinglish: {
     money: 'Money',
@@ -1668,6 +1670,7 @@ const SIGNAL_DOMAIN_LABELS: Record<LanguageMode, Record<LifeSignalDomain, string
     family: 'Family',
     health: 'Health',
     success: 'Success',
+    love: 'Prem',
   },
 };
 
@@ -1677,8 +1680,7 @@ type SignalSpec = {
   advice: Record<LanguageMode, string>;
 };
 
-const LIFE_SIGNAL_MATRIX: Record<number, Record<LifeSignalDomain, SignalSpec>> = {
-  1: {
+const LIFE_SIGNAL_MATRIX = {  1: {
     money: {
       short: { English: 'Slow · Save', Hindi: 'बचत रखें', Hinglish: 'Slow - Save' },
       pct: 42,
@@ -2095,20 +2097,105 @@ const LIFE_SIGNAL_MATRIX: Record<number, Record<LifeSignalDomain, SignalSpec>> =
       short: { English: 'Peak Orbit', Hindi: 'सर्वोच्च सिद्धि', Hinglish: 'Peak Orbit' },
       pct: 98,
       advice: {
-        English: 'Prime green window across all 5 signals — take your highest-leverage step.',
+        English: 'Prime green window across all 6 signals — take your highest-leverage step.',
         Hindi: 'सभी संकेतों में सर्वश्रेष्ठ शुभ समय — आज अपना सबसे महत्वपूर्ण कदम उठाएं।',
-        Hinglish: 'Sabhi 5 signals green hain — aaj apna sabse important step uthao.',
+        Hinglish: 'Sabhi 6 signals green hain — aaj apna sabse important step uthao.',
       },
     },
   },
 };
+const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
+  1: {
+    short: { English: 'Soft · Space', Hindi: 'मधुर · धैर्य', Hinglish: 'Soft - Space' },
+    pct: 48,
+    advice: {
+      English: 'Give your partner space today; a gentle message works better than long talks.',
+      Hindi: 'आज साथी को थोड़ा स्थान दें; लंबी बात से मधुर छोटा संदेश बेहतर रहेगा।',
+      Hinglish: 'Aaj partner ko space do; lambi baat se soft chhota message better rahega.',
+    },
+  },
+  2: {
+    short: { English: 'Warm · Express', Hindi: 'स्नेह · अभिव्यक्ति', Hinglish: 'Warm - Bolo' },
+    pct: 88,
+    advice: {
+      English: 'Express feelings openly today — your words will land warmly and be returned.',
+      Hindi: 'आज भावनाएं खुलकर कहें — आपकी बात स्नेह से स्वीकार होगी और लौटेगी भी।',
+      Hinglish: 'Aaj dil ki baat khul kar bolo — jawab bhi pyaar se milega.',
+    },
+  },
+  3: {
+    short: { English: 'Avoid Clash', Hindi: 'टकराव टालें', Hinglish: 'Clash - Bacho' },
+    pct: 41,
+    advice: {
+      English: 'Small words can spark big arguments — pause before replying to your partner.',
+      Hindi: 'छोटी बात बड़ा टकराव बन सकती है — साथी को जवाब देने से पहले रुकें।',
+      Hinglish: 'Chhoti baat badi ladai ban sakti hai — reply se pehle ruk kar socho.',
+    },
+  },
+  4: {
+    short: { English: 'Safe · Close', Hindi: 'सुरक्षा · निकटता', Hinglish: 'Safe - Close' },
+    pct: 89,
+    advice: {
+      English: 'Emotional safety is high — share a worry or a dream and feel closer.',
+      Hindi: 'भावनात्मक सुरक्षा प्रबल है — कोई चिंता या सपना बांटें, निकटता बढ़ेगी।',
+      Hinglish: 'Aaj dil ki chinta ya sapna share karo — closeness badhegi.',
+    },
+  },
+  5: {
+    short: { English: 'Clear · Calm', Hindi: 'स्पष्ट · शांत', Hinglish: 'Clear - Calm' },
+    pct: 47,
+    advice: {
+      English: 'Mixed signals possible — ask clearly instead of guessing your partner’s mood.',
+      Hindi: 'संकेत उलझे हो सकते हैं — साथी का मन भांपने की जगह स्पष्ट पूछ लें।',
+      Hinglish: 'Partner ka mood guess mat karo — seedha shanti se pooch lo.',
+    },
+  },
+  6: {
+    short: { English: 'Effort · Care', Hindi: 'प्रयास · देखभाल', Hinglish: 'Effort - Care' },
+    pct: 74,
+    advice: {
+      English: 'One thoughtful effort today — a call, a favour, a remembered detail — builds trust.',
+      Hindi: 'आज एक छोटा सोच-समझकर किया प्रयास विश्वास गहरा करेगा।',
+      Hinglish: 'Aaj ek chhota sa thoughtful effort — call ya madad — trust badhayega.',
+    },
+  },
+  7: {
+    short: { English: 'Quiet · Wait', Hindi: 'मौन · प्रतीक्षा', Hinglish: 'Quiet - Wait' },
+    pct: 31,
+    advice: {
+      English: 'Do not force big relationship talks today; quiet kindness is enough.',
+      Hindi: 'आज रिश्ते पर बड़ी चर्चा न छेड़ें; शांत स्नेह ही पर्याप्त है।',
+      Hinglish: 'Aaj rishte ki badi baat mat chhedo; chup-chaap pyaar dikhao.',
+    },
+  },
+  8: {
+    short: { English: 'Joy · Together', Hindi: 'आनंद · साथ', Hinglish: 'Joy - Saath' },
+    pct: 93,
+    advice: {
+      English: 'Beautiful day to spend time together — laughter and plans both flow easily.',
+      Hindi: 'साथ समय बिताने का सुंदर दिन है — हंसी और योजनाएं सहज बहेंगी।',
+      Hinglish: 'Saath time bitane ka best din hai — hasi aur plan dono easy rahenge.',
+    },
+  },
+  9: {
+    short: { English: 'Peak · Bond', Hindi: 'शिखर · बंधन', Hinglish: 'Peak - Bond' },
+    pct: 95,
+    advice: {
+      English: 'Bonding peaks today — a heartfelt promise or plan made now holds strong.',
+      Hindi: 'आज बंधन शिखर पर है — मन से किया वादा या योजना लंबे समय टिकेगी।',
+      Hinglish: 'Aaj bonding peak par hai — dil se kiya vaada lambe time tikega.',
+    },
+  },
+};
 
+const LIFE_SIGNAL_MATRIX_FULL = LIFE_SIGNAL_MATRIX as unknown as Record<number, Record<LifeSignalDomain, SignalSpec>>;
+for (let t = 1; t <= 9; t++) {
+  LIFE_SIGNAL_MATRIX_FULL[t].love = LOVE_SIGNAL_BY_TARA[t];
+}
 export function getTaraLifeSignals(taraNumber: number, lang: LanguageMode): TaraLifeSignalBundle {
   const safeTara = taraNumber >= 1 && taraNumber <= 9 ? taraNumber : 1;
-  const specMap = LIFE_SIGNAL_MATRIX[safeTara];
-  const labels = SIGNAL_DOMAIN_LABELS[lang];
-  const domains: LifeSignalDomain[] = ['money', 'career', 'family', 'health', 'success'];
-
+const specMap = LIFE_SIGNAL_MATRIX_FULL[safeTara];  const labels = SIGNAL_DOMAIN_LABELS[lang];
+const domains: LifeSignalDomain[] = ['money', 'career', 'family', 'health', 'success', 'love'];
   const signals: LifeSignalItem[] = domains.map((domain) => {
     const spec = specMap[domain];
     const domainLabel = labels[domain];
