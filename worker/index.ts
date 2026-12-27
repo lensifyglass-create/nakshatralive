@@ -1917,9 +1917,10 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     };
     const signNames = mainSigns[L];
     const oldTitles: Record<string, string> = {
-      J: 'J नाम वालों की राशि क्या होती है? मकर राशि, स्वभाव और आज का दिन | NakshatraLive',
-      F: 'F नाम वालों की राशि क्या होती है? धनु राशि, स्वभाव और आज का दिन | NakshatraLive',
-      M: 'M नाम वालों की राशि क्या होती है? सिंह राशि, स्वभाव और आज का दिन | NakshatraLive',
+      J: 'J Name Rashi | J नाम वालों की राशि मकर है, स्वभाव और आज का राशिफल',
+      F: 'F Name Rashi | F नाम वालों की राशि धनु है, स्वभाव और आज का राशिफल',
+      M: 'M Name Rashi | M नाम वालों की राशि सिंह है, स्वभाव और आज का राशिफल',
+      B: 'B Name Rashi | B नाम वालों की राशि धनु-मकर है, स्वभाव और आज का राशिफल',
     };
     const title = oldTitles[L] || (unknown
       ? `${L} नाम वालों की राशि कैसे पता करें - स्वभाव, प्रेम, पैसा और आज का राशिफल | NakshatraLive`
