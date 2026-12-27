@@ -35,7 +35,14 @@ interface HeroLeftLifeSignalsProps {
   editBirthDetailsLabel: string;
   onEditBirthDetails: () => void;
 }
-
+const SIGNAL_IMAGES: Record<LifeSignalDomain, string> = {
+  money: '/money.webp',
+  career: '/career.webp',
+  family: '/family.webp',
+  health: '/health.webp',
+  success: '/success.webp',
+  love: '/love.webp',
+};
 function SignalSvgIcon({ domain }: { domain: LifeSignalDomain }) {
   if (domain === 'money') {
     return (
@@ -307,10 +314,10 @@ export function HeroLeftLifeSignals({
           <span className="text-[#F5F2EB]">{todayTara.coreMeaningByLang[lang]}</span>.
         </p>
 
-        {/* 4. TODAY'S 5 LIFE SIGNALS - Staggered Floating Gold Cards */}
+        {/* 4. TODAY'S 6 LIFE SIGNALS - Staggered Floating Gold Cards */}
+        <style>{`@keyframes decodeZoom{0%{transform:scale(1)}50%{transform:scale(1.07)}100%{transform:scale(1)}}.decode-zoom{animation:decodeZoom 6s ease-in-out infinite}`}</style>
         <div className="space-y-2.5 pt-0.5">
-          <div className="flex items-stretch gap-2 overflow-x-auto pb-1.5 pt-1.5 no-scrollbar">
-            {bundle.signals.map((sig, idx) => {
+<div className="grid grid-cols-2 gap-2.5 pb-1.5 pt-1.5 lg:flex lg:items-stretch lg:gap-2">            {bundle.signals.map((sig, idx) => {
               const isSelected = selectedDomain === sig.domain;
               return (
                 <button
@@ -318,13 +325,12 @@ export function HeroLeftLifeSignals({
                   type="button"
                   onClick={() => setSelectedDomain(isSelected ? null : sig.domain)}
                   style={{ animationDelay: `${idx * 0.35}s` }}
-                  className={`min-w-[88px] flex-1 min-h-[104px] shrink-0 rounded-[16px] border px-2 py-2 flex flex-col items-center justify-between text-center transition-colors cursor-pointer animate-signal-float bg-[#0B1226]/92 backdrop-blur-xl ${
-                    isSelected
-                      ? 'border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.42)]'
+className={`flex-1 shrink-0 rounded-2xl border px-2 py-2 flex flex-col items-center justify-between gap-1.5 text-center transition-colors cursor-pointer animate-signal-float bg-[#0B1226]/92 backdrop-blur-xl overflow-hidden ${                      ? 'border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.42)]'
                       : 'border-[#D4AF37]/45 shadow-[0_0_16px_rgba(212,175,55,0.16)] hover:border-[#FFD700]/80'
                   }`}
                 >
-                  <SignalSvgIcon domain={sig.domain} />
+                  <img src={SIGNAL_IMAGES[sig.domain]} alt="" loading="lazy" className="w-full h-20 object-cover rounded-xl border border-[#D4AF37]/40 decode-zoom lg:hidden" />
+<span className="hidden lg:block"><SignalSvgIcon domain={sig.domain} /></span>
 
                   <div className="w-full space-y-0.5">
                     <div className="flex items-center justify-center gap-1 leading-none">
@@ -335,7 +341,7 @@ export function HeroLeftLifeSignals({
                         {sig.pct}%
                       </span>
                     </div>
-                    <span className="block text-[8.5px] font-medium text-[#F5F2EB]/75 leading-tight line-clamp-1">
+                    <span className="block text-[8.5px] font-medium text-[#F5F2EB]/75 leading-tight line-clamp-2 lg:line-clamp-1">
                       {sig.advice}
                     </span>
                   </div>
