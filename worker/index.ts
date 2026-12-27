@@ -1242,6 +1242,76 @@ function sunSidereal(date: Date) {
   return norm360(L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g) - ayanamsa(date));
 }
 function nakIndex(date: Date) { return Math.floor(moonSidereal(date) / (360 / 27)) % 27; }
+function delhiPanchang(date: Date) {
+  const ist = new Date(date.getTime() + 19800000);
+  const localDay = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
+  const { city, zone } = reportCity('Delhi');
+  const sunrise = reportSunrise(localDay, city, zone).getTime();
+  const sunset = reportSunset(localDay, city, zone).getTime();
+  const daytime = sunset - sunrise;
+  const segment = [8, 2, 7, 5, 6, 4, 3][ist.getUTCDay()] - 1;
+  const format = (time: number) => new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(time));
+  const moon = moonSidereal(date), sun = sunSidereal(date);
+  const diff = norm360(moon - sun);
+  const tithiIdx = Math.floor(diff / 12);
+  const tithi = tithiIdx === 14 ? 'पूर्णिमा' : tithiIdx === 29 ? 'अमावस्या'
+    : `${tithiIdx < 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष'}, ${TITHI[tithiIdx % 15]}`;
+  const yogaNames = ['विष्कुम्भ','प्रीति','आयुष्मान','सौभाग्य','शोभन','अतिगण्ड','सुकर्मा','धृति','शूल','गण्ड','वृद्धि','ध्रुव','व्याघात','हर्षण','वज्र','सिद्धि','व्यतीपात','वरीयान','परिघ','शिव','सिद्ध','साध्य','शुभ','शुक्ल','ब्रह्म','इन्द्र','वैधृति'];
+  const karIdx = Math.floor(diff / 6) % 60;
+  return {
+    tithi,
+    vara: ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][ist.getUTCDay()],
+    nakshatra: NAKSHATRA[Math.floor(moon / (360 / 27)) % 27][2],
+    moonRashi: RASHI_HI[Math.floor(moon / 30) % 12],
+    yoga: yogaNames[Math.floor(norm360(moon + sun) / (360 / 27)) % 27],
+    karana: karIdx === 0 ? 'किंस्तुघ्न' : karIdx === 57 ? 'शकुनि' : karIdx === 58 ? 'चतुष्पद' : karIdx === 59 ? 'नाग' : ['बव','बालव','कौलव','तैतिल','गर','वणिज','विष्टि'][(karIdx - 1) % 7],
+    shubhTime: `${format(sunrise + daytime * 7 / 15)} - ${format(sunrise + daytime * 8 / 15)}`,
+    rahuTime: `${format(sunrise + daytime * segment / 8)} - ${format(sunrise + daytime * (segment + 1) / 8)}`,
+  };
+}
+function panchangCard(date: Date) {
+  const p = delhiPanchang(date);
+  return `<style>
+.pk-card{background:radial-gradient(90% 60% at 50% 0%,#24377a 0%,#0a1230 55%,#04061a 100%);border:2px solid #d4af37;border-radius:24px;padding:22px 16px 16px;box-shadow:0 0 30px rgba(212,175,55,.45),inset 0 0 50px rgba(212,175,55,.10);font-family:Georgia,serif;position:relative;overflow:hidden}
+.pk-card:before{content:"❧";position:absolute;top:4px;left:10px;color:#d4af37;font-size:30px;opacity:.9}
+.pk-card:after{content:"❧";position:absolute;top:4px;right:10px;color:#d4af37;font-size:30px;opacity:.9;transform:scaleX(-1)}
+.pk-om{text-align:center;font-size:42px;line-height:1;background:linear-gradient(180deg,#fff3b0,#f5d76e 45%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(245,215,110,.7))}
+.pk-title{text-align:center;font-size:38px;font-weight:800;margin:8px 0 2px;background:linear-gradient(180deg,#fff3b0,#f5d76e 45%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 8px rgba(212,175,55,.5))}
+.pk-lotus{text-align:center;color:#d4af37;font-size:17px;letter-spacing:8px;margin-bottom:16px}
+.pk-row{display:flex;align-items:center;gap:13px;background:linear-gradient(180deg,rgba(212,175,55,.18),rgba(8,14,40,.75));border:1.5px solid rgba(212,175,55,.8);border-radius:16px;padding:13px 15px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(255,235,170,.35),0 3px 10px rgba(0,0,0,.45)}
+.pk-ico{width:50px;height:50px;flex:0 0 50px;border:2px solid #d4af37;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;color:#f5d76e;background:radial-gradient(circle at 35% 30%,#3a4d94,#0a1230);box-shadow:0 0 14px rgba(212,175,55,.55),inset 0 0 0 3px rgba(212,175,55,.25)}
+.pk-name{color:#f0d98c;font-size:19px;min-width:96px}
+.pk-line{width:1px;align-self:stretch;background:linear-gradient(180deg,transparent,#d4af37,transparent)}
+.pk-val{color:#fff;font-size:22px;font-weight:800;margin-left:auto;text-align:right}
+.pk-shubh{display:flex;align-items:center;gap:8px;background:linear-gradient(100deg,#fff0a8,#f5d76e 40%,#d4af37 70%,#a97a08);border-radius:16px;padding:15px 10px;margin-top:14px;box-shadow:0 5px 20px rgba(212,175,55,.6)}
+.pk-rahu{display:flex;align-items:center;gap:8px;background:linear-gradient(100deg,#7a1626,#3a0a14);border:2px solid #e04a3a;border-radius:16px;padding:15px 10px;margin-top:10px;box-shadow:0 5px 20px rgba(224,74,58,.4)}
+.pk-clock{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;background:#0a1230;color:#f5d76e;border:2px solid #d4af37}
+.pk-rahu .pk-clock{background:#2a060d;color:#ff9a8a;border-color:#e04a3a}
+.pk-clock + div{flex:0 0 auto}
+.pk-sname{font-size:20px;font-weight:800;white-space:nowrap}
+.pk-ssub{font-size:11px;opacity:.9;white-space:nowrap}
+.pk-stime{margin-left:auto;font-size:19px;font-weight:800;white-space:nowrap;text-align:right}
+.pk-shubh .pk-sname,.pk-shubh .pk-ssub,.pk-shubh .pk-stime{color:#2a1c00}
+.pk-rahu .pk-sname,.pk-rahu .pk-stime{color:#ffe1db}
+.pk-rahu .pk-ssub{color:#f0a9a0}
+</style>
+<a href="/panchang" style="display:block;grid-column:1/-1">
+<div class="pk-card">
+<div class="pk-om">ॐ</div>
+<div class="pk-title">आज का पंचांग</div>
+<div class="pk-lotus">❁ ❁ ❁</div>
+<div class="pk-row"><div class="pk-ico">☀</div><div class="pk-name">वार</div><div class="pk-line"></div><div class="pk-val">${p.vara}</div></div>
+<div class="pk-row"><div class="pk-ico">☾</div><div class="pk-name">तिथि</div><div class="pk-line"></div><div class="pk-val">${p.tithi}</div></div>
+<div class="pk-row"><div class="pk-ico">✦</div><div class="pk-name">नक्षत्र</div><div class="pk-line"></div><div class="pk-val">${p.nakshatra}</div></div>
+<div class="pk-row"><div class="pk-ico">☽</div><div class="pk-name">चंद्र राशि</div><div class="pk-line"></div><div class="pk-val">${p.moonRashi}</div></div>
+<div class="pk-row"><div class="pk-ico">❁</div><div class="pk-name">योग</div><div class="pk-line"></div><div class="pk-val">${p.yoga}</div></div>
+<div class="pk-row"><div class="pk-ico">◐</div><div class="pk-name">करण</div><div class="pk-line"></div><div class="pk-val">${p.karana}</div></div>
+<div class="pk-shubh"><div class="pk-clock">🕐</div><div><div class="pk-sname">शुभ समय</div><div class="pk-ssub">(अभिजित मुहूर्त)</div></div><div class="pk-stime">${p.shubhTime}</div></div>
+<div class="pk-rahu"><div class="pk-clock">🕐</div><div><div class="pk-sname">राहु काल</div><div class="pk-ssub">इस समय नया काम टालें</div></div><div class="pk-stime">${p.rahuTime}</div></div>
+</div></a>`;
+}
 function rashiTaraIndex(nakshatraIndex: number, rashiIndex: number) {
   const start = Math.floor(rashiIndex * 30 / (360 / 27));
   return ((nakshatraIndex - start + 27) % 27) % 9;
@@ -1303,7 +1373,8 @@ function istSeoDate(now: Date) {
   return { iso, display, maxAge: Math.max(0, Math.min(3600, secondsUntilMidnight)) };
 }
 function page(title: string, desc: string, path: string, body: string, exactTitle = false, heroTitle = title) {
-  const today = istSeoDate(new Date());
+  const now = new Date();
+  const today = istSeoDate(now);
   const seoTitle = exactTitle ? title : `${title.replace(/\s*\|\s*NakshatraLive\s*$/i, '')} ${today.display} | NakshatraLive`;
   const attribute = (value: string) => esc(value).replace(/"/g, '&quot;');
   const seoLinks = SEO_LINKS.map(([href, label]) => `<a href="${href}">${label}</a>`).join(' · ');
@@ -1322,7 +1393,7 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
   const homeNakshatra = path === '/' ? nakIndex(new Date()) : 0;
   const homeRashi = RASHI.map((r, i) => `<a href="/aaj-ka-rashifal/${r.toLowerCase()}"><span class="rashi-symbol">${zodiacSigns[i]}</span><b>${RASHI_HI[i]}</b><small>${taraSummaries[rashiTaraIndex(homeNakshatra, i)]}</small></a>`).join('');
   const homeLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => `<a href="/naam-akshar/${letter.toLowerCase()}">${letter}</a>`).join('');
-  const homeGrids = `<section class="home-grid-section"><h2>अपनी राशि दबाओ</h2><div class="home-rashi-grid">${homeRashi}</div></section><section class="home-grid-section"><h2>नाम से अपनी राशि जानो</h2><div class="home-letter-grid">${homeLetters}</div></section>`;
+  const homeGrids = `<section class="home-grid-section"><h2>अपनी राशि दबाओ</h2><div class="home-rashi-grid">${homeRashi}</div></section><section class="home-grid-section" id="naam-rashi"><h2>नाम से अपनी राशि जानो</h2><div class="home-letter-grid">${homeLetters}</div></section>${path === '/' ? panchangCard(now) : ''}`;
   const tileHtml = tiles.map(([href, label, icon, sub, sub2], i) =>
     `<a class="tile${i === 0 ? ' big' : ''}${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}"><img src="${icon}" style="animation-delay:${i * 0.5}s" alt="${label}"><span class="tt"><b>${label}</b><small>${sub}</small><small class="s2">${sub2}</small></span><span class="arr">${i === 0 ? '→' : '›'}</span></a>${i === 0 && path === '/' ? homeGrids : ''}`).join('');
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
@@ -1396,6 +1467,12 @@ h1.hero{margin-top:8px}html,body{overflow-x:hidden;max-width:100%}.tile{min-widt
 .tt b{font-size:17px;line-height:1.3}
 .tile img{width:50px;height:50px}
 .tile.big img{width:76px;height:76px}
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+.home-nav{position:fixed;z-index:10;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));background:#080e21;border-top:1px solid rgba(212,175,55,.6)}
+.home-nav[hidden]{display:none}
+.home-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;border:1px solid transparent;border-radius:10px;background:transparent;color:#f5d67b;font-size:12px;line-height:1.2;font-weight:bold;text-align:center}
+.home-nav a[aria-current]{border-color:#ffdf80;background:linear-gradient(135deg,#b98621,#ffdc72,#c99a32);color:#261b09;box-shadow:0 0 10px rgba(255,208,92,.45)}
+.home-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
 ${path === '/' ? `
 .sky{width:min(48vw,240px);height:min(48vw,240px);margin-top:12px}
 .sky-art{position:absolute;top:5px;left:15%;width:200%;height:200%;transform:scale(.35);transform-origin:top left}
@@ -1411,6 +1488,7 @@ h1.hero{font-size:clamp(30px,9.5vw,47px);line-height:clamp(42.5px,13.75vw,67.5px
 .home-rashi-grid small{font-size:12px;color:#e8d9a8}
 .home-letter-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .home-letter-grid a{padding:5px 0;font-weight:bold}
+#naam-rashi{scroll-margin-top:12px}
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:540px;margin:0 auto 10px}
 .home-action{display:flex;align-items:center;gap:8px;min-width:0;min-height:74px;padding:8px;border-radius:17px;text-align:left;line-height:1.22;font-family:inherit;font-size:clamp(13px,3.8vw,18px);font-weight:bold}
 .home-action.audio-action{background:linear-gradient(140deg,#ffe99a,#d79812 90%);border:1px solid #ffe080;color:#100d1c;box-shadow:inset 0 2px 6px #fff5c0,0 5px 15px #0008;animation:audioHeartbeat 1.8s ease-in-out infinite}
@@ -1441,7 +1519,7 @@ ${path === '/' ? `<nav class="card" aria-label="महत्वपूर्ण �
 <footer><nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>
 <p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p></footer>
 <div class="strip"><img src="/footer-strip.webp" alt="NakshatraLive"></div>
-</div></body></html>`;
+</div><nav class="home-nav" aria-label="मुख्य नेविगेशन" hidden><a href="/" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h14V10M9 20v-6h6v6"/></svg>Home</a><a href="/aaj-ka-rashifal" data-page="rashifal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 5l1.5 4.5L18 11l-4.5 1.5L12 17l-1.5-4.5L6 11l4.5-1.5z"/></svg>Rashifal</a><a href="/panchang" data-page="panchang"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2"/></svg>Panchang</a><a href="/#naam-rashi" data-page="naam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 8 5l5 14M5 14h6M15 8h6M18 5v3c0 5-2 8-5 10M15 12c1 3 3 5 6 6"/></svg>Naam Rashi</a></nav><script>(function(){var nav=document.querySelector('.home-nav');function update(){nav.hidden=window.scrollY<1;var path=location.pathname;var active=path==='/'?(location.hash==='#naam-rashi'?'naam':'home'):path==='/panchang'?'panchang':path==='/aaj-ka-rashifal'||path.indexOf('/aaj-ka-rashifal/')===0?'rashifal':path==='/naam-akshar'||path.indexOf('/naam-akshar/')===0?'naam':'';nav.querySelectorAll('a').forEach(function(link){if(link.dataset.page===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});}window.addEventListener('scroll',update,{passive:true});window.addEventListener('hashchange',update);update();})();</script></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': `public, max-age=${today.maxAge}` } });
 }
 
@@ -1699,26 +1777,10 @@ document.getElementById('out').innerHTML='<h2>आपका जन्म नक�
   }
 
   if (path === '/panchang') {
-    const diff = norm360(moonSidereal(now) - sunSidereal(now));
-    const tithiIdx = Math.floor(diff / 12);
-       const paksha = tithiIdx < 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
-    const vara = ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
-    const YOGA = ['विष्कुम्भ','प्रीति','आयुष्मान','सौभाग्य','शोभन','अतिगण्ड','सुकर्मा','धृति','शूल','गण्ड','वृद्धि','ध्रुव','व्याघात','हर्षण','वज्र','सिद्धि','व्यतीपात','वरीयान','परिघ','शिव','सिद्ध','साध्य','शुभ','शुक्ल','ब्रह्म','इन्द्र','वैधृति'];
-const yoga = YOGA[Math.floor(norm360(moonSidereal(now) + sunSidereal(now)) / (360 / 27)) % 27];
-const karIdx = Math.floor(diff / 6) % 60;
-const karana = karIdx === 0 ? 'किंस्तुघ्न' : karIdx === 57 ? 'शकुनि' : karIdx === 58 ? 'चतुष्पद' : karIdx === 59 ? 'नाग' : ['बव','बालव','कौलव','तैतिल','गर','वणिज','विष्टि'][(karIdx - 1) % 7];
-const rahuSeg2 = [8,2,7,5,6,4,3][new Date(now.getTime() + 5.5 * 3600000).getUTCDay()];
-const rahuStart2 = 6 + (rahuSeg2 - 1) * 1.5;
-const rahuTxt2 = Math.floor(rahuStart2) + ':' + (rahuStart2 % 1 ? '30' : '00') + ' - ' + Math.floor(rahuStart2 + 1.5) + ':' + ((rahuStart2 + 1.5) % 1 ? '30' : '00');return page('आज का पंचांग - तिथि, नक्षत्र और वार | NakshatraLive',
+return page('आज का पंचांग - तिथि, नक्षत्र और वार | NakshatraLive',
       'आज का पंचांग आसान भाषा में। आज की तिथि, चंद्रमा का नक्षत्र और वार, रोज़ अपडेट।',
       path, `<h1>आज का पंचांग</h1>
-<div class="card"><p>वार: <b>${vara}</b></p>
-<p>तिथि: <b>${paksha}, ${TITHI[tithiIdx % 15]}</b></p>
-<p>चंद्रमा का नक्षत्र: <b>${todayNak[2]} (${todayNak[1]})</b>, स्वामी ${todayNak[3]}</p>
-<p>चंद्र राशि: <b>${RASHI_HI[Math.floor(moonSidereal(now) / 30) % 12]}</b></p><p>योग: <b>${yoga}</b></p>
-<p>करण: <b>${karana}</b></p>
-<p>⚠️ राहु काल: <b>${rahuTxt2}</b> (इस समय नया काम न शुरू करें)</p>
-<p>🍀 अभिजित मुहूर्त: <b>11:48 - 12:36</b> (शुभ काम के लिए अच्छा समय)</p></div>
+${panchangCard(now)}
 <p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/?app=1">अपना आज का डिकोड देखें →</a></p>
 <p class="small">तिथि का समय शहर के हिसाब से थोड़ा आगे पीछे हो सकता है।</p>`);
   }
