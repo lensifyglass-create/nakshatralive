@@ -2380,7 +2380,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
           <>
             {/* SECTION 1 - TOP (Full Width): Mera Aaj Ka Decode + 27 Nakshatra Wheel */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {/* Left: Instant 3-Second Hook with 5 Life Signals & Gold Energy Meter */}
+              {/* Left: Instant 3-Second Hook with 6 Life Signals & Gold Energy Meter */}
               <HeroLeftLifeSignals
                 lang={lang}
                 welcomeBanner={welcomeBanner}
