@@ -325,7 +325,7 @@ export function HeroLeftLifeSignals({
                   type="button"
                   onClick={() => setSelectedDomain(isSelected ? null : sig.domain)}
                   style={{ animationDelay: `${idx * 0.35}s` }}
-className={`flex-1 shrink-0 rounded-2xl border px-2 py-2 flex flex-col items-center justify-between gap-1.5 text-center transition-colors cursor-pointer animate-signal-float bg-[#0B1226]/92 backdrop-blur-xl overflow-hidden ${                      ? 'border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.42)]'
+className={`flex-1 shrink-0 rounded-2xl border px-2 py-2 flex flex-col items-center justify-between gap-1.5 text-center transition-colors cursor-pointer animate-signal-float bg-[#0B1226]/92 backdrop-blur-xl overflow-hidden ${isSelected ? 'border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.42)]'
                       : 'border-[#D4AF37]/45 shadow-[0_0_16px_rgba(212,175,55,0.16)] hover:border-[#FFD700]/80'
                   }`}
                 >
