@@ -1473,6 +1473,9 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .home-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;border:1px solid transparent;border-radius:10px;background:transparent;color:#f5d67b;font-size:12px;line-height:1.2;font-weight:bold;text-align:center}
 .home-nav a[aria-current]{border-color:#ffdf80;background:linear-gradient(135deg,#b98621,#ffdc72,#c99a32);color:#261b09;box-shadow:0 0 10px rgba(255,208,92,.45)}
 .home-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
+${path !== '/' ? `
+@media(max-width:600px){.moon{width:30.8%;height:30.8%}}
+` : ''}
 ${path === '/' ? `
 .sky{width:min(48vw,240px);height:min(48vw,240px);margin-top:12px}
 .sky-art{position:absolute;top:5px;left:15%;width:200%;height:200%;transform:scale(.35);transform-origin:top left}
