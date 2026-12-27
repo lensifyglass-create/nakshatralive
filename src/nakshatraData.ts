@@ -1616,7 +1616,7 @@ export function computeNakshatraCompatibility(
 }
 
 // ============================================================================
-// TODAY'S 5 LIFE SIGNALS + GOLD ENERGY METER (100% REAL TARA DERIVATION)
+// TODAY'S 6 LIFE SIGNALS + GOLD ENERGY METER (100% REAL TARA DERIVATION)
 // ============================================================================
 
 export type LifeSignalDomain = 'money' | 'career' | 'family' | 'health' | 'success' | 'love';
