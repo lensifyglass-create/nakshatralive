@@ -1474,7 +1474,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .home-nav a[aria-current]{border-color:#ffdf80;background:linear-gradient(135deg,#b98621,#ffdc72,#c99a32);color:#261b09;box-shadow:0 0 10px rgba(255,208,92,.45)}
 .home-nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
 ${path !== '/' ? `
-@media(max-width:600px){.moon{width:30.8%;height:30.8%}}
+@media(max-width:600px){.sky{width:min(48vw,240px);height:min(48vw,240px)}}
 ` : ''}
 ${path === '/' ? `
 .sky{width:min(48vw,240px);height:min(48vw,240px);margin-top:12px}
