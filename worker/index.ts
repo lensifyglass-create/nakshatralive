@@ -1242,6 +1242,10 @@ function sunSidereal(date: Date) {
   return norm360(L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g) - ayanamsa(date));
 }
 function nakIndex(date: Date) { return Math.floor(moonSidereal(date) / (360 / 27)) % 27; }
+function rashiTaraIndex(nakshatraIndex: number, rashiIndex: number) {
+  const start = Math.floor(rashiIndex * 30 / (360 / 27));
+  return ((nakshatraIndex - start + 27) % 27) % 9;
+}
 function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 function liveExtra(path: string) {
   const now = new Date();
@@ -1304,7 +1308,8 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
   const attribute = (value: string) => esc(value).replace(/"/g, '&quot;');
   const seoLinks = SEO_LINKS.map(([href, label]) => `<a href="${href}">${label}</a>`).join(' · ');
   const rashiLinks = RASHI.map((r, i) => `<a href="/aaj-ka-rashifal/${r.toLowerCase()}">${RASHI_HI[i]} राशिफल</a>`).join(' · ');
-  const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓']
+  const zodiacSigns = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+  const signs = zodiacSigns
     .map((s, i) => `<span class="sign" style="--i:${i};transform:rotate(${i * 30}deg) translateY(calc(-1 * min(45vw,225px))) rotate(${-i * 30}deg)"><span class="sign-upright"><span class="sign-twinkle">${s}</span></span></span>`).join('');
     const tiles: [string, string, string, string, string][] = [
     ['/aaj-ka-rashifal', 'आज का राशिफल', '/icon-rashifal.webp', '12 राशियों का दैनिक भविष्य • DAILY HOROSCOPE', 'मेष से मीन तक — आज का संकेत'],
@@ -1313,8 +1318,13 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
     ['/panchang', 'आज का पंचांग', '/icon-panchang.webp', 'AAJ KA PANCHANG', 'तिथि • वार • शुभ मुहूर्त'],
     ['/about', 'हमारे बारे में', '/icon-about.webp', 'ABOUT US', 'हमारी कहानी व उद्देश्य'],
   ];
+  const taraSummaries = ['परिवार का ध्यान','पैसे में लाभ','खर्च से बचें','सुख और शांति','धैर्य रखें','मेहनत रंग लाएगी','बड़े फैसले टालें','दोस्तों का साथ','शुभ दिन'];
+  const homeNakshatra = path === '/' ? nakIndex(new Date()) : 0;
+  const homeRashi = RASHI.map((r, i) => `<a href="/aaj-ka-rashifal/${r.toLowerCase()}"><span class="rashi-symbol">${zodiacSigns[i]}</span><b>${RASHI_HI[i]}</b><small>${taraSummaries[rashiTaraIndex(homeNakshatra, i)]}</small></a>`).join('');
+  const homeLetters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => `<a href="/naam-akshar/${letter.toLowerCase()}">${letter}</a>`).join('');
+  const homeGrids = `<section class="home-grid-section"><h2>अपनी राशि दबाओ</h2><div class="home-rashi-grid">${homeRashi}</div></section><section class="home-grid-section"><h2>नाम से अपनी राशि जानो</h2><div class="home-letter-grid">${homeLetters}</div></section>`;
   const tileHtml = tiles.map(([href, label, icon, sub, sub2], i) =>
-    `<a class="tile${i === 0 ? ' big' : ''}${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}"><img src="${icon}" style="animation-delay:${i * 0.5}s" alt="${label}"><span class="tt"><b>${label}</b><small>${sub}</small><small class="s2">${sub2}</small></span><span class="arr">${i === 0 ? '→' : '›'}</span></a>`).join('');
+    `<a class="tile${i === 0 ? ' big' : ''}${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}"><img src="${icon}" style="animation-delay:${i * 0.5}s" alt="${label}"><span class="tt"><b>${label}</b><small>${sub}</small><small class="s2">${sub2}</small></span><span class="arr">${i === 0 ? '→' : '›'}</span></a>${i === 0 && path === '/' ? homeGrids : ''}`).join('');
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(seoTitle)}</title><meta name="description" content="${attribute(desc)}">
@@ -1390,6 +1400,17 @@ ${path === '/' ? `
 .sky{width:min(48vw,240px);height:min(48vw,240px);margin-top:12px}
 .sky-art{position:absolute;top:5px;left:15%;width:200%;height:200%;transform:scale(.35);transform-origin:top left}
 .livewrap{margin-top:-32px}
+h1.hero{font-size:clamp(30px,9.5vw,47px);line-height:clamp(42.5px,13.75vw,67.5px)}
+.home-grid-section{grid-column:1/-1}
+.home-grid-section h2{font-size:20px;text-align:center;margin:4px 0 8px}
+.home-rashi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.home-rashi-grid a,.home-letter-grid a{background:linear-gradient(160deg,rgba(24,34,72,.92),rgba(8,12,34,.95));border:1px solid rgba(212,175,55,.5);border-radius:14px;text-align:center;color:#f5d67b}
+.home-rashi-grid a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:84px;padding:5px 3px;line-height:1.3}
+.rashi-symbol{font-size:23px;color:#FFD700}
+.home-rashi-grid b{font-size:16px}
+.home-rashi-grid small{font-size:12px;color:#e8d9a8}
+.home-letter-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.home-letter-grid a{padding:5px 0;font-weight:bold}
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:540px;margin:0 auto 10px}
 .home-action{display:flex;align-items:center;gap:8px;min-width:0;min-height:74px;padding:8px;border-radius:17px;text-align:left;line-height:1.22;font-family:inherit;font-size:clamp(13px,3.8vw,18px);font-weight:bold}
 .home-action.audio-action{background:linear-gradient(140deg,#ffe99a,#d79812 90%);border:1px solid #ffe080;color:#100d1c;box-shadow:inset 0 2px 6px #fff5c0,0 5px 15px #0008;animation:audioHeartbeat 1.8s ease-in-out infinite}
@@ -1564,9 +1585,7 @@ const RANG = ['लाल','सफेद','हरा','सफेद','सुन�
 const TS = [55,82,48,78,45,85,42,88,80];
 const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
 const cards = RASHI.map((r, i) => {
-  const start = Math.floor(i * 30 / (360 / 27));
-  const count = ((todayIdx - start + 27) % 27) + 1;
-  const t = (count - 1) % 9;
+  const t = rashiTaraIndex(todayIdx, i);
   const bhav = ((moonSign - i + 12) % 12) + 1;
   const base = (TS[t] + BS[bhav - 1]) / 2;
   const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
@@ -1592,9 +1611,7 @@ const cards = RASHI.map((r, i) => {
     const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
     const TS = [55,82,48,78,45,85,42,88,80];
     const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
-    const start = Math.floor(i * 30 / (360 / 27));
-    const count = ((todayIdx - start + 27) % 27) + 1;
-    const t = (count - 1) % 9;
+    const t = rashiTaraIndex(todayIdx, i);
     const bhav = ((moonSign - i + 12) % 12) + 1;
     const base = (TS[t] + BS[bhav - 1]) / 2;
     const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
