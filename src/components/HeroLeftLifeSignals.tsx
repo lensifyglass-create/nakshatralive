@@ -417,24 +417,82 @@ className={`flex-1 shrink-0 rounded-2xl border px-2 py-2 flex flex-col items-cen
     </div>
   </div>
 </div>
-        {/* 6. Big Thumb-Friendly Hero Buttons (Gold Glow Pulse 3s on primary) */}
-        <div className="flex flex-wrap items-center gap-3.5 pt-1">
-          <button
-            onClick={onViewDecode}
-            className="min-h-[52px] px-7 py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-base font-bold flex items-center gap-2.5 hover:brightness-110 transition-all cursor-pointer animate-gold-cta-pulse"
-          >
-            <span>{viewDecodeLabel}</span>
-            <ArrowRight className="w-5 h-5" />
-          </button>
+       {/* 6. Vaani + Saathi Premium Cards */}
+<style>{`
+@keyframes vsPulse{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.25);opacity:0}}
+@keyframes vsWave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+@keyframes vsDot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+@keyframes vsShine{0%{transform:translateX(-150%) skewX(-20deg)}100%{transform:translateX(250%) skewX(-20deg)}}
+`}</style>
+<div className="grid grid-cols-2 gap-3 sm:gap-4">
+  {[
+    {
+      onClick: onViewDecode,
+      icon: '📖',
+      title: 'नक्षत्र सिद्धांत वाणी',
+      sub: 'Nakshatra Siddhant Vaani',
+      text: 'जाने आपका नक्षत्र क्या है',
+      img: '/vaani-mic.png',
+      btn: 'सुनिए',
+      foot: '🎧 रिकॉर्डेड ऑडियो • विचार • सिद्धांत',
+      vaani: true,
+    },
+    {
+      onClick: onAskSaathi,
+      icon: '💬',
+      title: 'नक्षत्र साथी',
+      sub: 'Nakshatra Saathi',
+      text: 'गुरु से अपनी समस्या का हल पूछें',
+      img: '/saathi-guru.png',
+      btn: 'गुरु से चैट करें',
+      foot: '💬 प्राइवेट चैट सिर्फ आपके लिए 🔒',
+      vaani: false,
+    },
+  ].map((c) => (
+    <button
+      key={c.title}
+      onClick={c.onClick}
+      className="relative overflow-hidden rounded-3xl border-4 border-[#D4AF37] bg-gradient-to-b from-[#141B3A] to-[#070B1E] p-3 text-left shadow-[0_0_0_2px_#7A5C00,0_0_28px_rgba(212,175,55,.35)] transition active:scale-[.98] cursor-pointer"
+    >
+      <div className="pointer-events-none absolute inset-1 rounded-2xl border border-[#FFD700]/50" />
+      <div className="relative flex items-center gap-2">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D4AF37] bg-[#D4AF37]/15 text-sm">{c.icon}</span>
+        <span>
+          <span className="block font-bold leading-tight text-[#FFD700] sm:text-base" style={{ fontSize: '13px' }}>{c.title}</span>
+          <span className="block text-[#F5F2EB]/60" style={{ fontSize: '9px' }}>{c.sub}</span>
+        </span>
+      </div>
 
-          <button
-            onClick={onAskSaathi}
-            className="min-h-[52px] px-5 py-3.5 rounded-2xl border border-[#D4AF37]/45 bg-[#0B1226]/85 backdrop-blur-xl text-sm sm:text-base font-bold text-[#FFD700] hover:bg-[#D4AF37]/12 transition-colors flex items-center gap-2.5 cursor-pointer"
-          >
-            <Mic className="w-5 h-5" />
-            <span>{askSaathiLabel}</span>
-          </button>
+      <div className="relative mt-3 flex items-center gap-2">
+        <p className="w-[46%] font-semibold leading-snug text-[#F5F2EB] sm:text-sm" style={{ fontSize: '12px' }}>{c.text}</p>
+        <div className="relative w-[54%]">
+          {c.vaani && <span className="absolute inset-0 rounded-full border-2 border-[#FFD700]/60" style={{ animation: 'vsPulse 1.8s ease-out infinite' }} />}
+          <img src={c.img} alt="" className={c.vaani ? 'relative aspect-square w-full rounded-full border-2 border-[#D4AF37] object-cover' : 'relative aspect-[4/5] w-full rounded-t-full rounded-b-xl border-2 border-[#D4AF37] object-cover'} />
         </div>
+      </div>
+
+      {c.vaani ? (
+        <div className="relative mt-2 flex h-5 items-center justify-center gap-1">
+          {[0,1,2,3,4,5,6,7,8].map((i) => (
+            <span key={i} className="w-1 rounded bg-[#FFD700]" style={{ height: '100%', transformOrigin: 'center', animation: `vsWave 1s ease-in-out ${i * 0.12}s infinite` }} />
+          ))}
+        </div>
+      ) : (
+        <div className="relative mx-auto mt-2 flex w-fit items-center gap-1 rounded-full border border-[#D4AF37]/60 bg-black/40 px-3 py-1.5">
+          {[0,1,2].map((i) => (
+            <span key={i} className="h-1.5 w-1.5 rounded-full bg-[#FFD700]" style={{ animation: `vsDot 1.2s ease-in-out ${i * 0.2}s infinite` }} />
+          ))}
+        </div>
+      )}
+
+      <div className="relative mt-3 overflow-hidden rounded-full bg-gradient-to-r from-[#B8860B] via-[#FFD700] to-[#B8860B] py-2 text-center font-bold text-[#1A1200] sm:text-sm" style={{ fontSize: '13px' }}>
+        <span className="pointer-events-none absolute inset-y-0 w-1/3 bg-white/40" style={{ animation: 'vsShine 2.4s ease-in-out infinite' }} />
+        {c.btn} <span className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black text-[#FFD700]" style={{ fontSize: '11px' }}>›</span>
+      </div>
+      <p className="relative mt-2 text-center text-[#F5F2EB]/60" style={{ fontSize: '9px' }}>{c.foot}</p>
+    </button>
+  ))}
+</div>
 
         {/* 7. Bottom Real Birth Calibration Line */}
         <div className="pt-2 border-t border-[#D4AF37]/15 flex items-center justify-between gap-4 text-xs sm:text-sm">
