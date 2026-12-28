@@ -374,22 +374,42 @@ className={`flex-1 shrink-0 rounded-2xl border px-2 py-2 flex flex-col items-cen
             </div>
           )}
 
-          {/* 5. SECOND ROW - ANIMATED GOLD ENERGY METER */}
-          <div className="rounded-xl border border-[#D4AF37]/30 bg-[#0B1226]/85 backdrop-blur-xl px-3.5 py-2.5 space-y-1.5 max-w-[400px]">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#F5F2EB]/85">{goldEnergyLabel}</span>
-              <span className="font-mono-tech font-bold text-[#FFD700]">{bundle.goldEnergyPct}%</span>
-            </div>
-            <div className="h-2 rounded-full bg-white/10 overflow-hidden relative">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#FFD700] relative overflow-hidden transition-all duration-1000 ease-out shadow-[0_0_12px_rgba(255,215,0,0.45)]"
-                style={{ width: meterFilled ? `${bundle.goldEnergyPct}%` : '0%' }}
-              >
-                <div className="absolute inset-0 w-1/2 bg-gradient-to-r from-transparent via-white/55 to-transparent animate-gold-shimmer" />
-              </div>
-            </div>
-          </div>
+        {/* 5. SECOND ROW - CHAKRA ENERGY CARD */}
+<div className="rounded-2xl border border-yellow-600/40 bg-slate-900/90 backdrop-blur-xl px-3.5 py-3 space-y-2 w-full max-w-md">
+  <div className="text-center">
+    <div className="text-xs tracking-wide text-amber-100/70">{goldEnergyLabel}</div>
+    <div className="font-mono-tech text-3xl font-bold text-yellow-400 leading-tight">{bundle.goldEnergyPct}%</div>
+    <div className="text-xs text-amber-100/60">मन • शरीर • आत्मा का संतुलन</div>
+  </div>
+  <div className="flex items-start justify-between px-1 pt-1">
+    {['मूलाधार','स्वाधिष्ठान','मणिपुर','अनाहत','विशुद्ध','आज्ञा','सहस्रार'].map((name, i) => {
+      const active = i < Math.round(bundle.goldEnergyPct / 100 * 7);
+      return (
+        <div key={name} className="flex flex-col items-center gap-1" style={{ width: '13%' }}>
+          <div
+            className={active ? 'w-7 h-7 rounded-full border border-yellow-400 bg-yellow-500 animate-pulse' : 'w-7 h-7 rounded-full border border-white/15 bg-white/5'}
+            style={{ transition: 'all .6s ease', transitionDelay: `${i * 180}ms`, opacity: meterFilled ? 1 : 0.15, transform: meterFilled ? 'scale(1)' : 'scale(0.6)', boxShadow: active ? '0 0 14px rgba(255,215,0,0.75)' : 'none' }}
+          />
+          <span className={active ? 'leading-tight text-center text-yellow-400' : 'leading-tight text-center text-amber-100/35'} style={{ fontSize: '8px' }}>{name}</span>
         </div>
+      );
+    })}
+  </div>
+  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+    <div className="rounded-lg border border-yellow-600/25 bg-white/5 px-1 py-1.5">
+      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>सक्रिय चक्र</div>
+      <div className="text-xs font-bold text-yellow-400">{Math.round(bundle.goldEnergyPct / 100 * 7)}/7</div>
+    </div>
+    <div className="rounded-lg border border-yellow-600/25 bg-white/5 px-1 py-1.5">
+      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>ऊर्जा स्तर</div>
+      <div className="text-xs font-bold text-yellow-400">{bundle.goldEnergyPct >= 75 ? '★★★★☆' : bundle.goldEnergyPct >= 50 ? '★★★☆☆' : '★★☆☆☆'}</div>
+    </div>
+    <div className="rounded-lg border border-yellow-600/25 bg-white/5 px-1 py-1.5">
+      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>आज का सुझाव</div>
+      <div className="text-xs font-semibold text-amber-100/85">{bundle.goldEnergyPct >= 75 ? 'आगे बढ़ें' : bundle.goldEnergyPct >= 50 ? 'संतुलन रखें' : 'आराम करें'}</div>
+    </div>
+  </div>
+</div>
 
         {/* 6. Big Thumb-Friendly Hero Buttons (Gold Glow Pulse 3s on primary) */}
         <div className="flex flex-wrap items-center gap-3.5 pt-1">
