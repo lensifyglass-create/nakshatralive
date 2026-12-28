@@ -37,6 +37,7 @@ import {
 } from '../ideologyEngine';
 import { TRANSLATIONS } from '../i18n';
 import type { LanguageMode, NakshatraInfo, TaraInfo } from '../nakshatraData';
+import { PremiumAudioHeroCard } from './PremiumAudioHeroCard';
 
 interface IdeologyPageProps {
   language: LanguageMode;
@@ -365,24 +366,21 @@ export function IdeologyPage({
 
   return (
     <section className="space-y-8 pb-6">
-      {/* Centered Gold Bold Hero Header directly over App Constellation Backdrop */}
-      <div className="relative text-center space-y-2.5 pt-1">
-        <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#FFD700] tracking-tight drop-shadow-[0_2px_18px_rgba(255,215,0,0.3)]">
-          {t.ideology.pageTitle}
-        </h1>
-        <p className="text-sm sm:text-base font-medium text-white/90">
-          {t.ideology.featuredTopics}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#F5F2EB]/65 pt-0.5">
-          <span className="font-mono-tech text-[#00E5FF]">
-            {t.ideology.weekLabelPrefix} {weekInfo.weekNumber} / 52
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{t.ideology.refreshesMondayNote}</span>
+      <div className="space-y-4">
+        <div className="text-center space-y-1">
+          <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#FFD700] leading-tight drop-shadow-[0_2px_18px_rgba(255,215,0,0.3)]">
+            जानें आपका नक्षत्र क्या है
+          </h1>
+          <p className="text-sm sm:text-base font-medium text-[#F5F2EB]/85">
+            सुनें, समझें और अपने नक्षत्र से जुड़ें
+          </p>
+        </div>
+        <div className="w-full rounded-[28px] border-4 border-[#D4AF37] bg-[#050A1F] shadow-[0_0_40px_rgba(212,175,55,0.35)]">
+          <PremiumAudioHeroCard />
         </div>
       </div>
 
-      {/* 3 Featured Cards in a Row (Crisp White Cards + Gold Border + Auto NEW THIS WEEK Badge) */}
+      {/* Featured article cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
         {featuredCards.map(({ topic, title, desc, Icon, article, isNewThisWeek }) => {
           const isCurrentlyOpen =
@@ -393,36 +391,36 @@ export function IdeologyPage({
           return (
             <article
               key={topic}
-              className="relative rounded-[20px] bg-white border-2 border-[#D4AF37] p-6 text-[#0A1230] flex flex-col justify-between shadow-[0_14px_38px_rgba(212,175,55,0.2)] transition-transform duration-200 hover:-translate-y-1"
+              className="relative rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-6 text-[#F5F2EB] flex flex-col justify-between shadow-[0_14px_38px_rgba(212,175,55,0.12)] transition-transform duration-200 hover:-translate-y-1"
             >
               {/* Auto-Rotating Top-Right Gold-Red Glossy Badge */}
               {isNewThisWeek && (
-                <span className="absolute -top-3 right-4 inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#D4AF37] text-white text-[10px] font-extrabold tracking-wider uppercase border border-[#FFD700] shadow-[0_6px_16px_rgba(220,38,38,0.45)] whitespace-nowrap">
+                <span style={{ fontSize: '10px' }} className="absolute -top-3 right-4 inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#D4AF37] text-white font-extrabold tracking-wider uppercase border border-[#FFD700] shadow-[0_6px_16px_rgba(220,38,38,0.45)] whitespace-nowrap">
                   {t.ideology.newThisWeekBadge}
                 </span>
               )}
 
               <div className="space-y-3.5 pt-1">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#FFF8E1] border border-[#D4AF37]/65 text-[#9A7209] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/65 text-[#FFD700] flex items-center justify-center shrink-0">
                     <Icon className="w-6 h-6" />
                   </div>
-                  <span className="text-[11px] font-mono-tech text-slate-500">
+                  <span style={{ fontSize: '11px' }} className="font-mono-tech text-[#F5F2EB]/60">
                     {t.ideology.weekLabelPrefix} {article.weekNumber} · {article.readTime}
                   </span>
                 </div>
 
-                <h2 className="font-display text-2xl font-bold text-[#050A1F] leading-snug">
+                <h2 className="font-display text-2xl font-bold text-[#FFD700] leading-snug">
                   {title}
                 </h2>
 
-                <p className="text-sm text-slate-600 leading-relaxed line-clamp-2">
+                <p className="text-sm text-[#F5F2EB]/75 leading-relaxed line-clamp-2">
                   {desc}
                 </p>
               </div>
 
               <div className="pt-5 mt-4 border-t border-[#D4AF37]/25 flex items-center justify-between gap-3">
-                <span className="text-[11px] font-mono-tech text-slate-500">
+                <span style={{ fontSize: '11px' }} className="font-mono-tech text-[#F5F2EB]/60">
                   {article.publishDate}
                 </span>
                 <button
@@ -510,19 +508,19 @@ export function IdeologyPage({
       {subMode === 'reader' && (
         <div ref={readerRef}>
           {loadingArticle ? (
-            <div className="rounded-[20px] bg-white border-2 border-[#D4AF37] p-10 text-center space-y-3 shadow-[0_14px_40px_rgba(212,175,55,0.18)]">
+            <div className="rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-10 text-center space-y-3 shadow-[0_14px_40px_rgba(212,175,55,0.18)]">
               <div className="w-10 h-10 mx-auto rounded-full border-2 border-[#D4AF37]/30 border-t-[#D4AF37] animate-spin" />
-              <p className="text-sm font-semibold text-[#0A1230]">{t.misc.calculating}</p>
+              <p className="text-sm font-semibold text-[#F5F2EB]">{t.misc.calculating}</p>
             </div>
           ) : !activeArticle ? (
-            <div className="rounded-[20px] bg-white border-2 border-[#D4AF37] p-8 sm:p-10 text-center space-y-4 shadow-[0_14px_40px_rgba(212,175,55,0.2)]">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-[#FFF8E1] border border-[#D4AF37] text-[#9A7209] flex items-center justify-center">
+            <div className="rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-8 sm:p-10 text-center space-y-4 shadow-[0_14px_40px_rgba(212,175,55,0.2)]">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37] text-[#FFD700] flex items-center justify-center">
                 <Clock className="w-6 h-6" />
               </div>
-              <h2 className="font-display text-3xl font-bold text-[#050A1F]">
+              <h2 className="font-display text-3xl font-bold text-[#FFD700]">
                 {t.ideology.comingSoonTitle}
               </h2>
-              <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              <p className="text-sm text-[#F5F2EB]/75 max-w-md mx-auto leading-relaxed">
                 {t.ideology.comingSoonDesc}
               </p>
               <button
@@ -534,18 +532,18 @@ export function IdeologyPage({
               </button>
             </div>
           ) : (
-            <article className="relative rounded-[20px] bg-white border-2 border-[#D4AF37] p-6 sm:p-9 text-[#0A1230] space-y-6 shadow-[0_16px_48px_rgba(212,175,55,0.22)]">
+            <article className="relative rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-6 sm:p-9 text-[#F5F2EB] space-y-6 shadow-[0_16px_48px_rgba(212,175,55,0.18)]">
               {/* Top-Right Badge if published within current Monday-Sunday IST week */}
               {isArticleNewThisWeek(activeArticle.publishDate, now) && (
-                <span className="absolute -top-3 right-5 inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#D4AF37] text-white text-[10px] font-extrabold tracking-wider uppercase border border-[#FFD700] shadow-[0_6px_16px_rgba(220,38,38,0.45)]">
+                <span style={{ fontSize: '10px' }} className="absolute -top-3 right-5 inline-flex items-center px-3 py-1 rounded-full bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#D4AF37] text-white font-extrabold tracking-wider uppercase border border-[#FFD700] shadow-[0_6px_16px_rgba(220,38,38,0.45)]">
                   {t.ideology.newThisWeekBadge}
                 </span>
               )}
 
               {/* Article Metadata Header (Unboxed Clean Typography) */}
               <div className="space-y-3 border-b border-[#D4AF37]/30 pb-5">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 font-medium">
-                  <span className="font-bold text-[#9A7209]">{activeArticle.topic}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#F5F2EB]/70 font-medium">
+                  <span className="font-bold text-[#FFD700]">{activeArticle.topic}</span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono-tech">
                     {t.ideology.weekLabelPrefix} {activeArticle.weekNumber}
@@ -562,20 +560,20 @@ export function IdeologyPage({
                   </span>
                 </div>
 
-                <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#050A1F] leading-tight">
+                <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#FFD700] leading-tight">
                   {activeArticle.title}
                 </h2>
               </div>
 
               {/* Original 600–800 Word Pure-Language Article Body */}
-              <div className="space-y-4 text-[15.5px] sm:text-base leading-[1.8] text-slate-800 max-w-3xl">
+              <div style={{ fontSize: '15.5px' }} className="space-y-4 leading-[1.8] text-[#F5F2EB]/90 max-w-3xl">
                 {activeArticle.content.split('\n\n').map((para, pIdx, arr) => {
                   const isClosingSignOff = pIdx === arr.length - 1;
                   if (isClosingSignOff) {
                     return (
                       <p
                         key={pIdx}
-                        className="pt-2 font-display text-xl sm:text-2xl font-bold text-[#8B6508]"
+                        className="pt-2 font-display text-xl sm:text-2xl font-bold text-[#FFD700]"
                       >
                         {para}
                       </p>
@@ -586,12 +584,12 @@ export function IdeologyPage({
               </div>
 
               {/* Personalized Janma Nakshatra Connection Line */}
-              <div className="rounded-2xl border border-[#D4AF37]/60 bg-[#FFF8E1] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-2xl border border-[#D4AF37]/60 bg-[#D4AF37]/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
                   <div className="w-9 h-9 rounded-full bg-[#D4AF37] text-[#050505] flex items-center justify-center shrink-0 mt-0.5">
                     <Moon className="w-4 h-4 fill-current" />
                   </div>
-                  <p className="text-sm sm:text-[15px] font-semibold text-[#050A1F] leading-relaxed">
+                  <p className="text-sm font-semibold text-[#F5F2EB] leading-relaxed">
                     {userReady
                       ? buildPersonalNakshatraConnection(
                           janmaNakshatra,
@@ -622,8 +620,8 @@ export function IdeologyPage({
                     onClick={() => void toggleLikeOrSave(activeArticle, 'liked')}
                     className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                       activeInteraction.liked
-                        ? 'bg-rose-50 border-rose-500 text-rose-700'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-[#D4AF37]'
+                        ? 'bg-rose-500/15 border-rose-500 text-rose-200'
+                        : 'bg-[#050A1F] border-[#D4AF37]/40 text-[#F5F2EB] hover:border-[#D4AF37]'
                     }`}
                   >
                     <Heart
@@ -641,8 +639,8 @@ export function IdeologyPage({
                     onClick={() => void toggleLikeOrSave(activeArticle, 'saved')}
                     className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                       activeInteraction.saved
-                        ? 'bg-[#FFF8E1] border-[#D4AF37] text-[#8B6508]'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-[#D4AF37]'
+                        ? 'bg-[#D4AF37]/15 border-[#D4AF37] text-[#FFD700]'
+                        : 'bg-[#050A1F] border-[#D4AF37]/40 text-[#F5F2EB] hover:border-[#D4AF37]'
                     }`}
                   >
                     {activeInteraction.saved ? (
@@ -658,7 +656,7 @@ export function IdeologyPage({
                   <button
                     type="button"
                     onClick={() => void handleShareArticle(activeArticle)}
-                    className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:border-[#D4AF37] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-xl border border-[#D4AF37]/40 bg-[#050A1F] text-[#F5F2EB] hover:border-[#D4AF37] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
                   >
                     {copiedArticleToast ? (
                       <Check className="w-4 h-4 text-emerald-600" />
@@ -687,7 +685,7 @@ export function IdeologyPage({
                   <button
                     type="button"
                     onClick={() => setSelectedWeek(weekInfo.weekNumber)}
-                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#D4AF37] bg-[#FFF8E1] text-xs font-bold text-[#8B6508] cursor-pointer"
+                    className="min-h-[42px] px-4 py-2 rounded-xl border border-[#D4AF37] bg-[#D4AF37]/10 text-xs font-bold text-[#FFD700] cursor-pointer"
                   >
                     {t.ideology.closeReaderBtn}
                   </button>
@@ -704,12 +702,12 @@ export function IdeologyPage({
       {subMode === 'saved' && (
         <div className="space-y-4">
           {savedArticlesList.length === 0 ? (
-            <div className="rounded-[20px] bg-white border-2 border-[#D4AF37] p-8 text-center space-y-3 shadow-[0_12px_32px_rgba(212,175,55,0.16)]">
-              <Bookmark className="w-8 h-8 mx-auto text-[#B7880E]" />
-              <h2 className="font-display text-2xl font-bold text-[#050A1F]">
+            <div className="rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-8 text-center space-y-3 shadow-[0_12px_32px_rgba(212,175,55,0.16)]">
+              <Bookmark className="w-8 h-8 mx-auto text-[#FFD700]" />
+              <h2 className="font-display text-2xl font-bold text-[#FFD700]">
                 {t.ideology.savedEmptyTitle}
               </h2>
-              <p className="text-sm text-slate-600 max-w-md mx-auto">
+              <p className="text-sm text-[#F5F2EB]/75 max-w-md mx-auto">
                 {t.ideology.savedEmptyDesc}
               </p>
               <button
@@ -728,23 +726,23 @@ export function IdeologyPage({
               {savedArticlesList.map((art) => (
                 <article
                   key={art.id}
-                  className="rounded-[20px] bg-white border-2 border-[#D4AF37] p-5 text-[#0A1230] flex flex-col justify-between gap-4 shadow-[0_10px_28px_rgba(212,175,55,0.16)]"
+                  className="rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-5 text-[#F5F2EB] flex flex-col justify-between gap-4 shadow-[0_10px_28px_rgba(212,175,55,0.16)]"
                 >
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span className="font-bold text-[#9A7209]">{art.topic}</span>
+                    <div className="flex items-center justify-between text-xs text-[#F5F2EB]/60">
+                      <span className="font-bold text-[#FFD700]">{art.topic}</span>
                       <span className="font-mono-tech">
                         {t.ideology.weekLabelPrefix} {art.weekNumber}
                       </span>
                     </div>
-                    <h3 className="font-display text-xl font-bold text-[#050A1F]">{art.title}</h3>
-                    <p className="text-sm text-slate-600 line-clamp-2">{art.preview}</p>
+                    <h3 className="font-display text-xl font-bold text-[#FFD700]">{art.title}</h3>
+                    <p className="text-sm text-[#F5F2EB]/75 line-clamp-2">{art.preview}</p>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                  <div className="flex items-center justify-between pt-2 border-t border-[#D4AF37]/25">
                     <button
                       type="button"
                       onClick={() => void toggleLikeOrSave(art, 'saved')}
-                      className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-rose-300 hover:underline cursor-pointer"
                     >
                       {t.ideology.savedBtn}
                     </button>
@@ -774,29 +772,29 @@ export function IdeologyPage({
             return (
               <article
                 key={art.id}
-                className="relative rounded-[20px] bg-white border-2 border-[#D4AF37] p-5 text-[#0A1230] flex flex-col justify-between gap-3 shadow-[0_10px_28px_rgba(212,175,55,0.14)]"
+                className="relative rounded-[20px] bg-[#0B1226]/95 border-2 border-[#D4AF37]/60 p-5 text-[#F5F2EB] flex flex-col justify-between gap-3 shadow-[0_10px_28px_rgba(212,175,55,0.14)]"
               >
                 {isCurrent && (
-                  <span className="absolute -top-2.5 right-3.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#D4AF37] text-white text-[9px] font-extrabold uppercase tracking-wider border border-[#FFD700]">
+                  <span style={{ fontSize: '9px' }} className="absolute -top-2.5 right-3.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#D4AF37] text-white font-extrabold uppercase tracking-wider border border-[#FFD700]">
                     {t.ideology.newThisWeekBadge}
                   </span>
                 )}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] font-mono-tech text-slate-500">
-                    <span className="font-bold text-[#9A7209]">{art.topic}</span>
+                  <div style={{ fontSize: '11px' }} className="flex items-center justify-between font-mono-tech text-[#F5F2EB]/60">
+                    <span className="font-bold text-[#FFD700]">{art.topic}</span>
                     <span>
                       {t.ideology.weekLabelPrefix} {art.weekNumber}
                     </span>
                   </div>
-                  <h3 className="font-display text-lg font-bold text-[#050A1F] leading-snug">
+                  <h3 className="font-display text-lg font-bold text-[#FFD700] leading-snug">
                     {released ? art.title : `${t.ideology.weekLabelPrefix} ${art.weekNumber}: ${t.ideology.comingSoonTitle}`}
                   </h3>
-                  <p className="text-xs text-slate-600 line-clamp-2">
+                  <p className="text-xs text-[#F5F2EB]/75 line-clamp-2">
                     {released ? art.preview : `${t.ideology.publishedLabel}: ${art.publishDate}`}
                   </p>
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200">
-                  <span className="text-[11px] font-mono-tech text-slate-500">
+                <div className="flex items-center justify-between pt-2 border-t border-[#D4AF37]/25">
+                  <span style={{ fontSize: '11px' }} className="font-mono-tech text-[#F5F2EB]/60">
                     {art.publishDate}
                   </span>
                   <button
@@ -805,7 +803,7 @@ export function IdeologyPage({
                     className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                       released
                         ? 'bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505]'
-                        : 'bg-slate-100 border border-slate-300 text-slate-600'
+                        : 'bg-[#050A1F] border border-[#D4AF37]/30 text-[#F5F2EB]/70'
                     }`}
                   >
                     {released ? t.ideology.readBtn : t.ideology.comingSoonTitle}
