@@ -374,43 +374,50 @@ className={`flex-1 shrink-0 rounded-2xl border px-2 py-2 flex flex-col items-cen
             </div>
           )}
 
-        {/* 5. SECOND ROW - CHAKRA ENERGY CARD */}
-<div className="rounded-2xl border border-yellow-600/40 bg-slate-900/90 backdrop-blur-xl px-3.5 py-3 space-y-2 w-full max-w-md">
-  <div className="text-center">
-    <div className="text-xs tracking-wide text-amber-100/70">{goldEnergyLabel}</div>
-    <div className="font-mono-tech text-3xl font-bold text-yellow-400 leading-tight">{bundle.goldEnergyPct}%</div>
-    <div className="text-xs text-amber-100/60">मन • शरीर • आत्मा का संतुलन</div>
-  </div>
-  <div className="flex items-start justify-between px-1 pt-1">
-    {['मूलाधार','स्वाधिष्ठान','मणिपुर','अनाहत','विशुद्ध','आज्ञा','सहस्रार'].map((name, i) => {
-      const active = i < Math.round(bundle.goldEnergyPct / 100 * 7);
-      return (
-        <div key={name} className="flex flex-col items-center gap-1" style={{ width: '13%' }}>
-          <div
-            className={active ? 'w-7 h-7 rounded-full border border-yellow-400 bg-yellow-500 animate-pulse' : 'w-7 h-7 rounded-full border border-white/15 bg-white/5'}
-            style={{ transition: 'all .6s ease', transitionDelay: `${i * 180}ms`, opacity: meterFilled ? 1 : 0.15, transform: meterFilled ? 'scale(1)' : 'scale(0.6)', boxShadow: active ? '0 0 14px rgba(255,215,0,0.75)' : 'none' }}
-          />
-          <span className={active ? 'leading-tight text-center text-yellow-400' : 'leading-tight text-center text-amber-100/35'} style={{ fontSize: '8px' }}>{name}</span>
-        </div>
-      );
-    })}
-  </div>
-  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-    <div className="rounded-lg border border-yellow-600/25 bg-white/5 px-1 py-1.5">
-      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>सक्रिय चक्र</div>
-      <div className="text-xs font-bold text-yellow-400">{Math.round(bundle.goldEnergyPct / 100 * 7)}/7</div>
+       {/* 5. SECOND ROW - CHAKRA ENERGY CARD */}
+<div className="relative overflow-hidden rounded-2xl border border-yellow-600/50 px-3.5 py-3 w-full max-w-md" style={{ background: 'radial-gradient(circle at 85% 15%, rgba(212,175,55,0.28), transparent 42%), linear-gradient(135deg, #0B1226, #050816 65%)', boxShadow: '0 0 30px rgba(212,175,55,0.25)' }}>
+  <div className="flex items-start justify-between gap-2">
+    <div className="pt-1">
+      <div className="text-lg font-bold text-amber-100">☀ आज की ऊर्जा</div>
+      <div className="text-amber-100/60" style={{ fontSize: '10px' }}>— मन • शरीर • आत्मा का संतुलन —</div>
+      <div className="mt-2 text-amber-100/70" style={{ fontSize: '10px' }}>{goldEnergyLabel}</div>
     </div>
-    <div className="rounded-lg border border-yellow-600/25 bg-white/5 px-1 py-1.5">
-      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>ऊर्जा स्तर</div>
-      <div className="text-xs font-bold text-yellow-400">{bundle.goldEnergyPct >= 75 ? '★★★★☆' : bundle.goldEnergyPct >= 50 ? '★★★☆☆' : '★★☆☆☆'}</div>
+    <div className="relative text-center pr-1">
+      <div className="absolute -inset-2 rounded-full border-t-2 border-r-2 border-yellow-400/70 rotate-45" />
+      <div className="relative font-mono-tech text-4xl font-bold text-yellow-400 leading-none">{bundle.goldEnergyPct}%</div>
+      <div className="relative mt-1 text-amber-100/80" style={{ fontSize: '10px' }}>— आज की ऊर्जा —</div>
     </div>
-    <div className="rounded-lg border border-yellow-600/25 bg-white/5 px-1 py-1.5">
-      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>आज का सुझाव</div>
-      <div className="text-xs font-semibold text-amber-100/85">{bundle.goldEnergyPct >= 75 ? 'आगे बढ़ें' : bundle.goldEnergyPct >= 50 ? 'संतुलन रखें' : 'आराम करें'}</div>
+  </div>
+  <div className="relative mt-4">
+    <div className="absolute top-4 h-px bg-gradient-to-r from-yellow-500/20 via-yellow-400 to-yellow-500/20" style={{ left: '7%', right: '7%' }} />
+    <div className="relative flex items-start justify-between">
+      {[['मूलाधार','❀'],['स्वाधिष्ठान','☾'],['मणिपुर','△'],['अनाहत','♡'],['विशुद्ध','✿'],['आज्ञा','👁'],['सहस्रार','❀']].map(([name, icon], i) => {
+        const active = i < Math.round(bundle.goldEnergyPct / 100 * 7);
+        return (
+          <div key={name} className="flex flex-col items-center gap-1" style={{ width: '13%' }}>
+            <div className={active ? 'w-8 h-8 rounded-full border border-yellow-300 bg-yellow-500/25 text-yellow-300 flex items-center justify-center text-sm' : 'w-8 h-8 rounded-full border border-dashed border-white/20 bg-white/5 text-white/30 flex items-center justify-center text-sm'} style={{ transition: 'all .6s ease', transitionDelay: `${i * 350}ms`, opacity: meterFilled ? 1 : 0.15, transform: meterFilled ? 'scale(1)' : 'scale(0.6)', boxShadow: active ? '0 0 18px rgba(255,200,0,0.85), inset 0 0 12px rgba(255,200,0,0.45)' : 'none' }}>{icon}</div>
+            <span className={active ? 'leading-tight text-center text-amber-100' : 'leading-tight text-center text-amber-100/35'} style={{ fontSize: '8px' }}>{name}</span>
+            <span className={active ? 'leading-none text-yellow-400' : 'leading-none text-amber-100/30'} style={{ fontSize: '7px' }}>{active ? 'सक्रिय' : 'संतुलन बाकी'}</span>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+  <div className="mt-3 grid grid-cols-3 divide-x divide-yellow-600/25 border-t border-yellow-600/25 pt-2 text-center">
+    <div>
+      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>↗ 7 चक्रों में से</div>
+      <div className="text-xs font-bold text-yellow-400">{Math.round(bundle.goldEnergyPct / 100 * 7)} सक्रिय</div>
+    </div>
+    <div>
+      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>🧘 ऊर्जा स्तर</div>
+      <div className="text-xs font-bold text-yellow-400">{bundle.goldEnergyPct >= 75 ? '★★★★★' : bundle.goldEnergyPct >= 50 ? '★★★★☆' : '★★★☆☆'}</div>
+    </div>
+    <div>
+      <div className="text-amber-100/60" style={{ fontSize: '9px' }}>❀ आज का सुझाव</div>
+      <div className="font-semibold text-amber-100/90" style={{ fontSize: '11px' }}>{bundle.goldEnergyPct >= 75 ? 'आगे बढ़ें' : bundle.goldEnergyPct >= 50 ? 'संतुलन रखें' : 'आराम करें'}</div>
     </div>
   </div>
 </div>
-
         {/* 6. Big Thumb-Friendly Hero Buttons (Gold Glow Pulse 3s on primary) */}
         <div className="flex flex-wrap items-center gap-3.5 pt-1">
           <button
