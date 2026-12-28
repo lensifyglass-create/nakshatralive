@@ -2852,7 +2852,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
         <div className="space-y-1 text-sm sm:text-base text-amber-50">
           <div>📅 नाम : <b>{(profile as any)?.name || (profile as any)?.fullName || 'आपका नाम'}</b></div>
           <div>☀️ जन्म तिथि : {(profile as any)?.dob || (profile as any)?.dateOfBirth || (profile as any)?.birthDate || '—'}</div>
-          <div>📍 जन्म स्थान : {(profile as any)?.birthPlace || (profile as any)?.place || (profile as any)?.city || (profile as any)?.birthCity || '—'}</div>
+          <div>📍 जन्म स्थान : {(profile as any)?.birthPlace || (profile as any)?.place || profile?.city?.name || (profile as any)?.birthCity || '—'}</div>
         </div>
       </div>
       <div className="ml-auto self-end text-4xl">🪔</div>
