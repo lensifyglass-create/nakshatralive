@@ -2398,8 +2398,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                 goldEnergyLabel={t.home.goldEnergyLabel}
                 viewDecodeLabel={t.home.viewDecodeBtn}
                 askSaathiLabel={t.home.askSaathiBtn}
-                onViewDecode={() => decodeSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                onAskSaathi={() => saathiHeroRef.current?.scrollIntoView({ behavior: 'smooth' })}
+onViewDecode={() => { setActiveTab('ideology'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}                onAskSaathi={() => saathiHeroRef.current?.scrollIntoView({ behavior: 'smooth' })}
                 janmaSectorLabel={t.home.janmaSectorLabel}
                 janmaNakshatraName={janmaNakshatra.name}
                 padaLabel={t.home.padaLabel}
