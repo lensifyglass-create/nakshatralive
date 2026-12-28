@@ -2830,7 +2830,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
     <span className="absolute bottom-1 left-2 text-yellow-500 text-xl">✿</span>
     <span className="absolute bottom-1 right-2 text-yellow-500 text-xl">✿</span>
 <div className="flex items-center gap-4">
-  <svg viewBox="[STRIPPED 15 bytes]"0 0 100 100" className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-lg">        <rect x="2" y="2" width="96" height="96" fill="#F3E2B3" stroke="#B8860B" strokeWidth="2" />
+ [STRIPPED 15 bytes] className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-lg">        <rect x="2" y="2" width="96" height="96" fill="#F3E2B3" stroke="#B8860B" strokeWidth="2" />
         <path d="M2 2 L98 98 M98 2 L2 98 M50 2 L98 50 L50 98 L2 50 Z" fill="none" stroke="#8A5A12" strokeWidth="1.2" />
         <text x="50" y="14" textAnchor="middle" fontSize="8" fill="#5A2D0C">कुंडली</text>
         <text x="50" y="54" textAnchor="middle" fontSize="9" fill="#7A1F2B" fontWeight="bold">मेष</text>
