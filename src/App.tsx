@@ -2822,89 +2822,98 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                   </div>
                 </div>
 
-                {/* Retention & Sharing Bar on Home */}
-                <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      onClick={() => void handleShareNow()}
-                      className="min-h-[46px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#FFD700] text-[#050505] text-sm font-bold flex items-center gap-2 hover:brightness-110 transition-all shadow-[0_0_22px_rgba(255,215,0,0.28)] cursor-pointer"
-                    >
-                      <Share2 className="w-4 h-4" />
-                      <span>Share</span>
-                    </button>
-                    <a
-                      href={whatsappShareUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#25D366] text-[#050505] text-sm font-bold flex items-center gap-2 hover:brightness-110 transition-all shadow-[0_0_22px_rgba(37,211,102,0.28)]"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      <span>{t.home.whatsappShare}</span>
-                    </a>
-                    <a
-                      href={emailShareUrl}
-                      onClick={handleEmailShare}
-                      className="min-h-[46px] px-4 py-2.5 rounded-xl border border-[#D4AF37]/40 bg-[#080E21]/90 text-[#FFD700] text-sm font-semibold flex items-center gap-2 hover:bg-[#D4AF37]/10 cursor-pointer"
-                    >
-                      <Mail className="w-4 h-4" />
-                      <span>{t.home.emailShare}</span>
-                    </a>
-                    <button
-                      onClick={handleCopyShareLink}
-                      className="min-h-[46px] px-4 py-2.5 rounded-xl border border-[#00E5FF]/35 bg-[#00E5FF]/10 text-[#00E5FF] text-sm font-semibold flex items-center gap-2 hover:bg-[#00E5FF]/20 cursor-pointer"
-                    >
-                      {copiedToast ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      <span>{copiedToast ? t.home.copied : t.home.copyLink}</span>
-                    </button>
-                  </div>
+                             {/* Kundli Report + Actions (Premium) */}
+<div className="pt-5 border-t border-yellow-700/40 space-y-3">
+  <div className="relative overflow-hidden rounded-3xl border-2 border-yellow-500 p-5" style={{ background: 'radial-gradient(circle at 85% 20%, #4A1020 0%, #1A0510 55%, #050505 100%)', boxShadow: '0 0 35px rgba(212,175,55,0.35), inset 0 0 0 4px #12060B, inset 0 0 0 5px rgba(255,215,0,0.5)' }}>
+    <span className="absolute top-1 left-2 text-yellow-500 text-xl">✿</span>
+    <span className="absolute top-1 right-2 text-yellow-500 text-xl">✿</span>
+    <span className="absolute bottom-1 left-2 text-yellow-500 text-xl">✿</span>
+    <span className="absolute bottom-1 right-2 text-yellow-500 text-xl">✿</span>
+    <div className="flex items-center gap-4"[STRIPPED 37 bytes]"0 0 100 100" className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-lg">
+        <rect x="2" y="2" width="96" height="96" fill="#F3E2B3" stroke="#B8860B" strokeWidth="2" />
+        <path d="M2 2 L98 98 M98 2 L2 98 M50 2 L98 50 L50 98 L2 50 Z" fill="none" stroke="#8A5A12" strokeWidth="1.2" />
+        <text x="50" y="14" textAnchor="middle" fontSize="8" fill="#5A2D0C">कुंडली</text>
+        <text x="50" y="54" textAnchor="middle" fontSize="9" fill="#7A1F2B" fontWeight="bold">मेष</text>
+        <text x="14" y="30" fontSize="8" fill="#5A2D0C">1</text>
+        <text x="50" y="30" textAnchor="middle" fontSize="8" fill="#5A2D0C">2</text>
+        <text x="84" y="30" fontSize="8" fill="#5A2D0C">3</text>
+        <text x="16" y="52" fontSize="7" fill="#5A2D0C">12 शनि</text>
+        <text x="82" y="52" fontSize="8" fill="#5A2D0C">4</text>
+        <text x="14" y="76" fontSize="8" fill="#5A2D0C">11</text>
+        <text x="80" y="72" fontSize="7" fill="#5A2D0C">5 सूर्य</text>
+        <text x="26" y="90" fontSize="7" fill="#5A2D0C">10 गुरु</text>
+        <text x="48" y="84" fontSize="7" fill="#5A2D0C">9 चंद्र</text>
+        <text x="68" y="90" fontSize="7" fill="#5A2D0C">7 मंगल</text>
+      </svg>
+      <div className="min-w-0">
+        <h3 className="font-display text-2xl sm:text-3xl font-bold text-yellow-400 leading-snug">आपकी<br />संपूर्ण कुंडली रिपोर्ट</h3>
+        <div className="my-2 h-px bg-yellow-600/60" />
+        <div className="space-y-1 text-sm sm:text-base text-amber-50">
+          <div>📅 नाम : <b>{(profile as any)?.name || (profile as any)?.fullName || 'आपका नाम'}</b></div>
+          <div>☀️ जन्म तिथि : {(profile as any)?.dob || (profile as any)?.dateOfBirth || (profile as any)?.birthDate || '—'}</div>
+          <div>📍 जन्म स्थान : {(profile as any)?.birthPlace || (profile as any)?.place || (profile as any)?.city || (profile as any)?.birthCity || '—'}</div>
+        </div>
+      </div>
+      <div className="ml-auto self-end text-4xl">🪔</div>
+    </div>
+  </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={downloadingPdfReport === 'kundli'}
-                      onClick={() => handleRequestPdfDownload('kundli')}
-                      className="min-h-[44px] px-4 py-2 rounded-xl border border-[#FFD700]/45 bg-[#D4AF37]/12 text-xs sm:text-sm font-semibold text-[#FFD700] hover:bg-[#D4AF37]/22 flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
-                    >
-                      {downloadingPdfReport === 'kundli' ? (
-                        <span className="w-4 h-4 border-2 border-[#FFD700] border-t-transparent rounded-full animate-spin" />
-                      ) : canDownloadReportViaEntitlement('kundli') ? (
-                        <FileDown className="w-4 h-4" />
-                      ) : (
-                        <Lock className="w-4 h-4" />
-                      )}
-                      <span>
-                        {downloadingPdfReport === 'kundli'
-                          ? t.billing.downloadingPdfBtn
-                          : t.home.downloadKundliPdfBtn}
-                      </span>
-                    </button>
+  <div className="text-center pt-1">
+    <div className="font-display text-2xl font-bold text-yellow-400">आपकी रिपोर्ट तैयार है</div>
+    <div className="text-xs tracking-widest text-amber-100/70 mt-1">YOUR DETAILED KUNDLI REPORT IS READY</div>
+  </div>
 
-                    <button
-                      onClick={() => {
-                        setDecodeSubView('match');
-                        setActiveTab('decode');
-                      }}
-                      className="min-h-[44px] px-4 py-2 rounded-xl border border-[#00E5FF]/40 bg-[#00E5FF]/10 text-xs sm:text-sm font-semibold text-[#00E5FF] hover:bg-[#00E5FF]/20 flex items-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                      <Users className="w-4 h-4" />
-                      <span>{t.home.compatShortcutBtn}</span>
-                    </button>
+  <button type="button" disabled={downloadingPdfReport === 'kundli'} onClick={() => handleRequestPdfDownload('kundli')} className="w-full rounded-full border-2 border-yellow-300 py-3 px-4 flex items-center gap-4 cursor-pointer hover:brightness-110 transition-all disabled:opacity-60" style={{ background: 'linear-gradient(180deg,#FFE98A 0%,#F5C542 45%,#B8860B 100%)', boxShadow: '0 0 30px rgba(255,215,0,0.45)' }}>
+    <span className="w-14 h-14 shrink-0 rounded-full bg-amber-50 border-2 border-yellow-700 flex items-center justify-center text-yellow-900">
+      {downloadingPdfReport === 'kundli' ? <span className="w-6 h-6 border-2 border-yellow-900 border-t-transparent rounded-full animate-spin" /> : canDownloadReportViaEntitlement('kundli') ? <FileDown className="w-7 h-7" /> : <Lock className="w-7 h-7" />}
+    </span>
+    <span className="text-left">
+      <span className="block text-xl sm:text-2xl font-extrabold text-red-950">{downloadingPdfReport === 'kundli' ? t.billing.downloadingPdfBtn : 'संपूर्ण PDF डाउनलोड करें'}</span>
+      <span className="block text-xs tracking-widest text-red-950/80">DOWNLOAD FULL PDF REPORT</span>
+    </span>
+  </button>
 
-                    <button
-                      onClick={() => {
-                        setDecodeSubView('personal');
-                        setActiveTab('decode');
-                      }}
-                      className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-[#FFD700] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>{t.home.fullDecodeLink}</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+  <a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" className="w-full rounded-full border-2 border-green-300 py-3 px-4 flex items-center gap-4 hover:brightness-110 transition-all" style={{ background: 'linear-gradient(180deg,#2EE06F 0%,#12A150 55%,#0B7A3B 100%)', boxShadow: '0 0 30px rgba(37,211,102,0.40)' }}>
+    <span className="w-14 h-14 shrink-0 rounded-full bg-white flex items-center justify-center text-green-600"><MessageCircle className="w-8 h-8" /></span>
+    <span className="text-left">
+      <span className="block text-xl sm:text-2xl font-extrabold text-white">व्हाट्सएप पर भेजें</span>
+      <span className="block text-xs tracking-widest text-white/85">SEND ON WHATSAPP</span>
+    </span>
+  </a>
+
+  <div className="grid grid-cols-4 gap-2">
+    <button onClick={() => void handleShareNow()} className="rounded-2xl border-2 border-yellow-600 py-3 flex flex-col items-center gap-1 cursor-pointer hover:brightness-125" style={{ background: 'linear-gradient(180deg,#3A0A14,#16040A)' }}>
+      <span className="w-11 h-11 rounded-full border border-yellow-500 flex items-center justify-center text-yellow-400"><Share2 className="w-5 h-5" /></span>
+      <span className="text-sm font-bold text-amber-50">Share</span>
+    </button>
+    <button onClick={() => { setDecodeSubView('match'); setActiveTab('decode'); }} className="rounded-2xl border-2 border-yellow-600 py-3 flex flex-col items-center gap-1 cursor-pointer hover:brightness-125" style={{ background: 'linear-gradient(180deg,#3A0A14,#16040A)' }}>
+      <span className="w-11 h-11 rounded-full border border-yellow-500 flex items-center justify-center text-yellow-400"><Users className="w-5 h-5" /></span>
+      <span className="text-sm font-bold text-amber-50">मिलान जांच</span>
+      <span className="text-xs tracking-wider text-amber-100/60">KUNDLI MILAN</span>
+    </button>
+    <a href={emailShareUrl} onClick={handleEmailShare} className="rounded-2xl border-2 border-yellow-600 py-3 flex flex-col items-center gap-1 cursor-pointer hover:brightness-125" style={{ background: 'linear-gradient(180deg,#3A0A14,#16040A)' }}>
+      <span className="w-11 h-11 rounded-full border border-yellow-500 flex items-center justify-center text-yellow-400"><Mail className="w-5 h-5" /></span>
+      <span className="text-sm font-bold text-amber-50">ईमेल</span>
+      <span className="text-xs tracking-wider text-amber-100/60">EMAIL</span>
+    </a>
+    <button onClick={handleCopyShareLink} className="rounded-2xl border-2 border-yellow-600 py-3 flex flex-col items-center gap-1 cursor-pointer hover:brightness-125" style={{ background: 'linear-gradient(180deg,#3A0A14,#16040A)' }}>
+      <span className="w-11 h-11 rounded-full border border-yellow-500 flex items-center justify-center text-yellow-400">{copiedToast ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}</span>
+      <span className="text-sm font-bold text-amber-50">{copiedToast ? 'कॉपी हो गया' : 'लिंक कॉपी'}</span>
+      <span className="text-xs tracking-wider text-amber-100/60">COPY LINK</span>
+    </button>
+  </div>
+
+  <button onClick={() => { setDecodeSubView('personal'); setActiveTab('decode'); }} className="w-full rounded-full border-2 border-yellow-500 py-3 px-4 flex items-center gap-4 cursor-pointer hover:brightness-125 transition-all" style={{ background: 'linear-gradient(180deg,#6B1220 0%,#3A0A14 60%,#1A040A 100%)', boxShadow: '0 0 30px rgba(212,175,55,0.35)' }}>
+    <span className="w-14 h-14 shrink-0 rounded-full border-2 border-yellow-500 flex items-center justify-center text-2xl">🛕</span>
+    <span className="text-left flex-1">
+      <span className="block text-lg sm:text-2xl font-extrabold text-yellow-300">पूरा 3-स्तरीय डिकोड और कुंडली</span>
+      <span className="block text-xs tracking-widest text-amber-100/70">FULL 3-LEVEL DECODE &amp; KUNDLI</span>
+    </span>
+    <span className="w-12 h-12 shrink-0 rounded-full border-2 border-yellow-500 flex items-center justify-center text-yellow-300"><ChevronRight className="w-7 h-7" /></span>
+  </button>
+</div>
               </div>
             </section>
-
             {/* DEDICATED DAILY MOON-SIGN & PLANETARY TRANSITS HOROSCOPE */}
             <DailyHoroscopeSection
               lang={lang}
