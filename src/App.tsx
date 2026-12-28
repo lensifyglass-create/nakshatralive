@@ -101,7 +101,6 @@ import { DecodeWorkspace } from './components/DecodeWorkspace';
 import { HeroLeftLifeSignals } from './components/HeroLeftLifeSignals';
 import { IdeologyPage } from './components/IdeologyPage';
 import { NakshatraSaathiBot, type SaathiKundliContext } from './components/NakshatraSaathiBot';
-import { PremiumAudioHeroCard } from './components/PremiumAudioHeroCard';
 import { DailyHoroscopeSection } from './components/DailyHoroscopeSection';
 import { buildIdeologyArticle, getIdeologyWeekInfo } from './ideologyEngine';
 import {
@@ -326,7 +325,7 @@ function NakshatraLiveApp() {
   const [welcomeBanner, setWelcomeBanner] = useState<string | null>(null);
   const [cloudNotice, setCloudNotice] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeTab, setActiveTab] = useState<TabId | 'saathi'>('home');
   const [decodeSubView, setDecodeSubView] = useState<DecodeSubView>('personal');
   const [now, setNow] = useState<Date>(() => new Date());
   const [liveMoonDate, setLiveMoonDate] = useState<Date>(() => new Date());
@@ -454,7 +453,6 @@ function NakshatraLiveApp() {
   });
 
   const decodeSectionRef = useRef<HTMLElement | null>(null);
-  const saathiHeroRef = useRef<HTMLDivElement | null>(null);
 
   // Live IST clock tick (1s) + Real Live Moon recalculation on open & every 60 minutes
   useEffect(() => {
@@ -2398,7 +2396,8 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                 goldEnergyLabel={t.home.goldEnergyLabel}
                 viewDecodeLabel={t.home.viewDecodeBtn}
                 askSaathiLabel={t.home.askSaathiBtn}
-onViewDecode={() => { setActiveTab('ideology'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}                onAskSaathi={() => saathiHeroRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                onViewDecode={() => { setActiveTab('ideology'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                onAskSaathi={() => { setActiveTab('saathi'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                 janmaSectorLabel={t.home.janmaSectorLabel}
                 janmaNakshatraName={janmaNakshatra.name}
                 padaLabel={t.home.padaLabel}
@@ -2431,20 +2430,6 @@ onViewDecode={() => { setActiveTab('ideology'); window.scrollTo({ top: 0, behavi
                     {liveAstro.siderealMoon.toFixed(2)}° {t.home.siderealUnit}
                   </span>
                 </div>
-              </div>
-            </section>
-
-            {/* SECTION 2 - BELOW DECODE (2 Cards Side-by-Side): Left: Nakshatra Vaani, Right: Nakshatra Saathi */}
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-              <div className="min-w-0">
-                <PremiumAudioHeroCard />
-              </div>
-
-              <div ref={saathiHeroRef} className="min-w-0">
-                <NakshatraSaathiBot
-                  uiLang={lang}
-                  kundli={saathiKundli}
-                />
               </div>
             </section>
 
@@ -3263,6 +3248,15 @@ onViewDecode={() => { setActiveTab('ideology'); window.scrollTo({ top: 0, behavi
                 })}
               </div>
             </div>
+          </section>
+        )}
+
+        {activeTab === 'saathi' && userReady && (
+          <section className="w-full max-w-3xl mx-auto">
+            <NakshatraSaathiBot
+              uiLang={lang}
+              kundli={saathiKundli}
+            />
           </section>
         )}
 

@@ -973,7 +973,7 @@ export const TRANSLATIONS: Record<LanguageMode, Translations> = {
       decode: 'डिकोड',
       journey: '108 यात्रा',
       journeyShort: '108',
-      ideology: 'विचारधारा',
+      ideology: 'वाणी',
       profile: 'प्रोफाइल',
     },
     langScreen: {
