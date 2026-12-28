@@ -69,6 +69,7 @@ export const PremiumAudioHeroCard: React.FC<PremiumAudioHeroCardProps> = ({
   const [isBuffering, setIsBuffering] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(INTRO_DURATION_FALLBACK_SEC);
+  const [hasDurationMetadata, setHasDurationMetadata] = useState(false);
   const [speed, setSpeed] = useState<AudioSpeedOption>(1);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -181,6 +182,7 @@ export const PremiumAudioHeroCard: React.FC<PremiumAudioHeroCardProps> = ({
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const activeEnergy = isPlaying || isBuffering;
+  const playLabel = hasDurationMetadata ? `Tap to Play (${formatTotalTimer(duration)})` : 'Tap to Play';
 
   return (
     <article
@@ -358,6 +360,7 @@ export const PremiumAudioHeroCard: React.FC<PremiumAudioHeroCardProps> = ({
           const d = e.currentTarget.duration;
           if (d && isFinite(d) && d > 0) {
             setDuration(Math.round(d));
+            setHasDurationMetadata(true);
           }
         }}
         onTimeUpdate={(e) => {
@@ -396,7 +399,9 @@ export const PremiumAudioHeroCard: React.FC<PremiumAudioHeroCardProps> = ({
       <div className="relative z-10 space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#D4AF37]/85">
           <span>Male Voice</span>
-          <span className="font-mono-tech text-[#F5F2EB]/65">03:38</span>
+          {hasDurationMetadata && (
+            <span className="font-mono-tech text-[#F5F2EB]/65">{formatTotalTimer(duration)}</span>
+          )}
         </div>
         <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-wide text-[#FFD700] leading-tight drop-shadow-[0_0_18px_rgba(255,215,0,0.35)]">
           NAKSHATRA VAANI
@@ -436,7 +441,7 @@ export const PremiumAudioHeroCard: React.FC<PremiumAudioHeroCardProps> = ({
           <button
             type="button"
             onClick={handleMainPlayPause}
-            aria-label={isPlaying ? 'Pause Nakshatra Vaani' : 'Tap to Play (3:00)'}
+            aria-label={isPlaying ? 'Pause Nakshatra Vaani' : playLabel}
             className={`relative w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center bg-gradient-to-br from-[#FFF3B0] via-[#FFD700] to-[#B8860B] text-[#050505] transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 ${
               activeEnergy
                 ? 'shadow-[0_0_54px_rgba(255,215,0,0.88),0_0_18px_rgba(255,244,184,0.8)] animate-vaani-mic-bounce'
@@ -471,7 +476,7 @@ export const PremiumAudioHeroCard: React.FC<PremiumAudioHeroCardProps> = ({
             ) : (
               <>
                 <Play className="w-4 h-4 fill-[#050505]" />
-                <span>Tap to Play (3:00)</span>
+                <span>{playLabel}</span>
               </>
             )}
           </button>
