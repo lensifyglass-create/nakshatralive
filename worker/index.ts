@@ -1,5 +1,5 @@
 import { CITIES, formatCityFullLabel, type CityOption } from '../src/cities';
-import { NAKSHATRAS } from '../src/nakshatraData';
+import { NAKSHATRAS, TARA_TABLE, calculateDailyScores, calculateTaraBala, getAstroLongitudes } from '../src/nakshatraData';
 
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
@@ -1188,6 +1188,14 @@ const NAKSHATRA: string[][] = [
 
 const RASHI = ['Mesh','Vrishabh','Mithun','Kark','Singh','Kanya','Tula','Vrishchik','Dhanu','Makar','Kumbh','Meen'];
 const RASHI_HI = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुंभ','मीन'];
+const SYLLABLES = ['ra', 'ri', 'ma', 'mi', 'sa', 'si', 'ka', 'ki', 'pa', 'pi', 'na', 'ni', 'ta', 'ti', 'va', 'vi', 'da', 'di', 'bha', 'bhi', 'ga', 'gi', 'cha', 'chi', 'ja', 'ji'];
+
+function syllableMappings(syllable: string) {
+  return NAKSHATRAS.flatMap((nak, index) => nak.akshar.flatMap((sound, pada) => {
+    if (sound.toLowerCase() !== syllable) return [];
+    return [{ nak, index, pada: pada + 1, sign: Math.floor((index * 40 / 3 + (pada + 0.5) * 10 / 3) / 30) }];
+  }));
+}
 const TITHI = ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा/अमावस्या'];
 const TARA_NAMES = ['Janma','Sampat','Vipat','Kshem','Pratyari','Sadhak','Vadha','Mitra','Param Mitra'];
 const TARA_LINES = [
@@ -1894,6 +1902,68 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
 <script type="application/ld+json">${schema}</script></article>`, true);
   }
 
+  const syllableMatch = path.match(/^\/naam-akshar\/([a-z]+)$/);
+  if (syllableMatch && SYLLABLES.includes(syllableMatch[1])) {
+    const syllable = syllableMatch[1];
+    const label = syllable[0].toUpperCase() + syllable.slice(1);
+    const mappings = syllableMappings(syllable);
+    if (mappings.length === 0) throw new Error(`Missing nakshatra mapping for ${syllable}`);
+    const signs = [...new Set(mappings.map(({ sign }) => sign))];
+    const signNames = signs.map((sign) => RASHI[sign]).join('-');
+    const title = `${label} Naam Ki Rashi Konsi Hai? ${signNames} Rashi | NakshatraLive`;
+    const mappingText = mappings.map(({ nak, pada, sign }) =>
+      `${RASHI[sign]} rashi, ${nak.name} nakshatra, pada ${pada}`
+    ).join('; ');
+    const answer = mappings.length === 1
+      ? `${label} akshar se shuru hone wale naam ki rashi ${RASHI[mappings[0].sign]} aur nakshatra ${mappings[0].nak.name} hota hai.`
+      : `${label} akshar ke liye ek se adhik paramparik sanket hain: ${mappingText}.`;
+    const astro = getAstroLongitudes(now, 28.61, 77.2, 5.5);
+    const moon = NAKSHATRAS[astro.moonNakshatraNum - 1];
+    const daily = mappings.map(({ nak, pada, sign }) => {
+      const tara = calculateTaraBala(astro.moonNakshatraNum, nak.id);
+      return `${nak.name} pada ${pada} (${RASHI[sign]}): ${TARA_TABLE[tara].name}, Gold Energy ${calculateDailyScores(tara, astro).goldEnergyPct}%.`;
+    });
+    const traits = mappings.map(({ index, pada, sign }) =>
+      `${NAKSHATRA[index][2]} पद ${pada} (${RASHI_HI[sign]}): ${NAKSHATRA[index][5]}.`
+    ).join(' ');
+    const liveAnswer = `आज चंद्रमा ${moon.name} नक्षत्र में हैं। ${daily.join(' ')}`;
+    const faqEntries: [string, string][] = [
+      [`${label} नाम की राशि कौन सी है?`, `${answer} ${mappingText}. जन्म राशि जन्म के समय चंद्रमा से तय होती है।`],
+      [`${label} नाम वालों का स्वभाव कैसा होता है?`, `${traits} केवल नाम से किसी का स्वभाव तय नहीं होता।`],
+      [`${label} नाम वालों के लिए आज का दिन कैसा है?`, liveAnswer],
+    ];
+    const faq = faqEntries.map(([question, text]) => `<h3>${esc(question)}</h3><p>${esc(text)}</p>`).join('');
+    const faqSchema = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqEntries.map(([question, text]) => ({
+        '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text },
+      })),
+    }).replace(/</g, '\\u003c');
+    const related = SYLLABLES.filter((other) => other !== syllable)
+      .map((other) => {
+        const otherMappings = syllableMappings(other);
+        return {
+          other,
+          matches: otherMappings.filter((entry) => mappings.some((mapping) =>
+            entry.index === mapping.index || entry.sign === mapping.sign
+          )).length,
+          distance: Math.min(...otherMappings.flatMap((entry) => mappings.map((mapping) => {
+            const distance = Math.abs(entry.index - mapping.index);
+            return Math.min(distance, 27 - distance);
+          }))),
+        };
+      })
+      .sort((a, b) => b.matches - a.matches || a.distance - b.distance)
+      .slice(0, 4)
+      .map(({ other }) => `<a href="/naam-akshar/${other}"><b>${other}</b></a>`).join('');
+    const links = signs.map((sign) =>
+      `<p><a href="/aaj-ka-rashifal/${RASHI[sign].toLowerCase()}">${RASHI_HI[sign]} राशि का आज का राशिफल →</a></p>`
+    ).join('');
+    return page(title, `${answer} Apni rashi ka aaj ka rashifal aur janma nakshatra dekhein.`, path,
+      `<h1>${label} नाम की राशि</h1><p>${esc(answer)}</p><div class="card"><h2>नक्षत्र और राशि</h2><p>${esc(mappingText)}</p></div><div class="card"><h2>स्वभाव</h2><p>${esc(traits)}</p></div><div class="card"><h2>आज का लाइव हाल</h2><p>${esc(liveAnswer)}</p></div><div class="card"><h2>आज का राशिफल</h2>${links}</div><p><a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें →</a> · <a href="/naam-akshar/${syllable[0]}">${syllable[0].toUpperCase()} नाम की राशि →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${related}</div><section class="card"><h2>अक्सर पूछे जाने वाले सवाल</h2>${faq}</section><script type="application/ld+json">${faqSchema}</script>`, true, `${label} नाम की राशि`);
+  }
+
   const nm = path.match(/^\/naam-akshar\/([a-z])$/);
   if (nm) {
     const L = nm[1].toUpperCase();
@@ -2112,6 +2182,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
                  ...RASHI.map((r) => '/saptahik-rashifal/' + r.toLowerCase()),
                                   ...RASHI.map((r) => '/2027-rashifal/' + r.toLowerCase()),
             ...'abcdefghijklmnopqrstuvwxyz'.split('').map((l) => '/naam-akshar/' + l),
+            ...SYLLABLES.map((syllable) => '/naam-akshar/' + syllable),
      ...NAKSHATRA.map((n) => '/27-nakshatra/' + n[0])];
     const lastmod = istSeoDate(now).iso;
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
