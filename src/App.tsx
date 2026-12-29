@@ -45,13 +45,13 @@ import {
 import {
   DEFAULT_PARTNER,
   DEFAULT_PROFILE,
-  GOLD_ENERGY_BY_TARA,
   NAKSHATRAS,
   RASHIS,
   TARA_TABLE,
   build108BeadsCatalog,
   buildBirthDateUtc,
   buildInitialJourney,
+  calculateDailyScores,
   calculateTaraBala,
   calculateTaraDistanceSteps,
   computeDailyMoonSignHoroscope,
@@ -61,6 +61,7 @@ import {
   findExactCityFromSaved,
   formatCityFullLabel,
   getAstroLongitudes,
+  getNatalChartHouses,
   getTaraLifeSignals,
   getBeadForIsoDate,
   getDoorForBead,
@@ -763,6 +764,10 @@ function NakshatraLiveApp() {
     () => getAstroLongitudes(natalBirthDate, refLat, refLon, refTz),
     [natalBirthDate, refLat, refLon, refTz]
   );
+  const natalChartHouses = useMemo(
+    () => getNatalChartHouses(natalBirthDate, natalAstro.lagnaRashiNum),
+    [natalBirthDate, natalAstro.lagnaRashiNum]
+  );
 
   const liveNakshatra = NAKSHATRAS[liveAstro.moonNakshatraNum - 1];
   const liveRashi = RASHIS[liveAstro.moonRashiNum - 1];
@@ -779,7 +784,7 @@ function NakshatraLiveApp() {
 
   const taraNumber = calculateTaraBala(liveNakshatra.id, janmaNakshatra.id);
   const todayTara = TARA_TABLE[taraNumber];
-  const goldEnergyPct = GOLD_ENERGY_BY_TARA[todayTara.number] ?? 65;
+  const goldEnergyPct = calculateDailyScores(todayTara.number, liveAstro).goldEnergyPct;
 
   const saathiKundli: SaathiKundliContext = useMemo(() => {
     const venusRashi = RASHIS[natalAstro.venusRashiNum - 1];
@@ -817,9 +822,9 @@ function NakshatraLiveApp() {
     });
     const propertyYogPct = propertyDecode.score;
 
-    const signalsEn = getTaraLifeSignals(todayTara.number, 'English').signals;
-    const signalsHi = getTaraLifeSignals(todayTara.number, 'Hindi').signals;
-    const signalsHg = getTaraLifeSignals(todayTara.number, 'Hinglish').signals;
+    const signalsEn = getTaraLifeSignals(todayTara.number, 'English', liveAstro).signals;
+    const signalsHi = getTaraLifeSignals(todayTara.number, 'Hindi', liveAstro).signals;
+    const signalsHg = getTaraLifeSignals(todayTara.number, 'Hinglish', liveAstro).signals;
 
     const findSig = (list: ReturnType<typeof getTaraLifeSignals>['signals'], dom: 'money' | 'career' | 'health') =>
       list.find((s) => s.domain === dom);
@@ -915,6 +920,7 @@ function NakshatraLiveApp() {
         natalAstro.moonRashiNum,
         janmaNakshatra,
         todayTara,
+        liveAstro,
         liveAstro.sunriseLocal,
         lang
       ),
@@ -923,6 +929,7 @@ function NakshatraLiveApp() {
       natalAstro.moonRashiNum,
       janmaNakshatra,
       todayTara,
+      liveAstro,
       liveAstro.sunriseLocal,
       lang,
     ]
@@ -1432,7 +1439,7 @@ function NakshatraLiveApp() {
         m >= 1 &&
         m <= 12 &&
         y >= 1920 &&
-        y <= 2026
+        y <= new Date().getFullYear()
       );
     }
     if (step === 3) {
@@ -2392,6 +2399,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                 heroLeadEnd={t.home.heroLeadEnd}
                 liveNakshatraName={liveNakshatra.name}
                 todayTara={todayTara}
+                liveAstro={liveAstro}
                 toneTextColor={toneTextColor}
                 goldEnergyLabel={t.home.goldEnergyLabel}
                 viewDecodeLabel={t.home.viewDecodeBtn}
@@ -2699,7 +2707,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                       <div className="rounded-xl bg-[#080E21]/80 border border-white/10 p-2.5">
                         <span className="text-[#F5F2EB]/50 block">{t.home.goldEnergyScoreLabel}</span>
                         <span className="text-[#FFD700] font-semibold mt-0.5 block">
-                          {GOLD_ENERGY_BY_TARA[taraNumber] ?? 50}%
+                          {goldEnergyPct}%
                         </span>
                       </div>
                     </div>
@@ -2738,24 +2746,25 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
         <rect x="2" y="2" width="96" height="96" fill="#F3E2B3" stroke="#B8860B" strokeWidth="2" />
         <path d="M2 2 L98 98 M98 2 L2 98 M50 2 L98 50 L50 98 L2 50 Z" fill="none" stroke="#8A5A12" strokeWidth="1.2" />
         <text x="50" y="14" textAnchor="middle" fontSize="8" fill="#5A2D0C">कुंडली</text>
-        <text x="50" y="54" textAnchor="middle" fontSize="9" fill="#7A1F2B" fontWeight="bold">मेष</text>
-        <text x="14" y="30" fontSize="8" fill="#5A2D0C">1</text>
-        <text x="50" y="30" textAnchor="middle" fontSize="8" fill="#5A2D0C">2</text>
-        <text x="84" y="30" fontSize="8" fill="#5A2D0C">3</text>
-        <text x="16" y="52" fontSize="7" fill="#5A2D0C">12 शनि</text>
-        <text x="82" y="52" fontSize="8" fill="#5A2D0C">4</text>
-        <text x="14" y="76" fontSize="8" fill="#5A2D0C">11</text>
-        <text x="80" y="72" fontSize="7" fill="#5A2D0C">5 सूर्य</text>
-        <text x="26" y="90" fontSize="7" fill="#5A2D0C">10 गुरु</text>
-        <text x="48" y="84" fontSize="7" fill="#5A2D0C">9 चंद्र</text>
-        <text x="68" y="90" fontSize="7" fill="#5A2D0C">7 मंगल</text>
+        {[
+          [50, 29], [26, 10], [10, 25], [25, 50],
+          [10, 75], [26, 89], [50, 75], [74, 89],
+          [90, 75], [75, 50], [90, 25], [74, 10],
+        ].map(([x, y], index) => (
+          <text key={index} x={x} y={y} textAnchor="middle" fontSize="4.5" fill="#5A2D0C">
+            <tspan x={x}>{natalChartHouses[index].rashiNumber}</tspan>
+            <tspan x={x} dy="5" textLength={natalChartHouses[index].planets.length > 2 ? 18 : undefined} lengthAdjust="spacingAndGlyphs">
+              {natalChartHouses[index].planets.join(' ')}
+            </tspan>
+          </text>
+        ))}
       </svg>
       <div className="min-w-0">
         <h3 className="font-display text-2xl sm:text-3xl font-bold text-yellow-400 leading-snug">आपकी<br />संपूर्ण कुंडली रिपोर्ट</h3>
         <div className="my-2 h-px bg-yellow-600/60" />
         <div className="space-y-1 text-sm sm:text-base text-amber-50">
           <div>📅 नाम : <b>{(profile as any)?.name || (profile as any)?.fullName || 'आपका नाम'}</b></div>
-          <div>☀️ जन्म तिथि : {(profile as any)?.dob || (profile as any)?.dateOfBirth || (profile as any)?.birthDate || '—'}</div>
+          <div>☀️ जन्म तिथि : {profile.dobDay.padStart(2, '0')} {new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, Number(profile.dobMonth) - 1, 1)))} {profile.dobYear}</div>
           <div>📍 जन्म स्थान : {(profile as any)?.birthPlace || (profile as any)?.place || profile?.city?.name || (profile as any)?.birthCity || '—'}</div>
         </div>
       </div>
@@ -2869,7 +2878,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
                           {t.home.todaysTaraHeader} (#{taraNumber} / 9)
                         </span>
                         <span className="font-mono-tech text-[#00E5FF]">
-                          ({liveNakshatra.id} - {janmaNakshatra.id} + 27) % 9 = {taraNumber}
+                          (({liveNakshatra.id} - {janmaNakshatra.id} + 27) % 27) % 9 + 1 = {taraNumber}
                         </span>
                       </div>
                       <div className={`text-lg font-bold ${toneTextColor(todayTara.tone)}`}>

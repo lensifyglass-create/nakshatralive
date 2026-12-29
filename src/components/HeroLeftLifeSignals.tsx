@@ -4,6 +4,7 @@ import {
   getTaraLifeSignals,
   type LanguageMode,
   type LifeSignalDomain,
+  type AstroCalculationResult,
   type TaraInfo,
 } from '../nakshatraData';
 
@@ -20,6 +21,7 @@ interface HeroLeftLifeSignalsProps {
   heroLeadEnd: string;
   liveNakshatraName: string;
   todayTara: TaraInfo;
+  liveAstro: Pick<AstroCalculationResult, 'illumination' | 'moonPada' | 'tithiNumber'>;
   toneTextColor: (tone: TaraInfo['tone']) => string;
   goldEnergyLabel: string;
   viewDecodeLabel: string;
@@ -187,6 +189,7 @@ export function HeroLeftLifeSignals({
   heroLeadEnd,
   liveNakshatraName,
   todayTara,
+  liveAstro,
   toneTextColor,
   goldEnergyLabel,
   viewDecodeLabel,
@@ -205,7 +208,7 @@ export function HeroLeftLifeSignals({
   const [selectedDomain, setSelectedDomain] = useState<LifeSignalDomain | null>(null);
   const [meterFilled, setMeterFilled] = useState<boolean>(false);
 
-  const bundle = getTaraLifeSignals(todayTara.number, lang);
+  const bundle = getTaraLifeSignals(todayTara.number, lang, liveAstro);
   const selectedSignal = bundle.signals.find((s) => s.domain === selectedDomain) ?? null;
 
   useEffect(() => {

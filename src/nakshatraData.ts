@@ -891,6 +891,38 @@ export function getAstroLongitudes(
   };
 }
 
+export function getNatalChartHouses(date: Date, lagnaRashiNum: number) {
+  const astroTime = MakeTime(date);
+  const ayanamsa = getLahiriAyanamsa(date);
+  const rahu = norm360(125.04452 - 1934.136261 * (astroTime.ut / 36525.0) - ayanamsa);
+  const positions = [
+    { name: 'सू', longitude: norm360(SunPosition(astroTime).elon - ayanamsa) },
+    { name: 'चं', longitude: norm360(EclipticGeoMoon(astroTime).lon - ayanamsa) },
+    ...([
+      ['मं', Body.Mars],
+      ['बु', Body.Mercury],
+      ['गु', Body.Jupiter],
+      ['शु', Body.Venus],
+      ['श', Body.Saturn],
+    ] as const).map(([name, body]) => ({
+      name,
+      longitude: norm360(Ecliptic(GeoVector(body, astroTime, true)).elon - ayanamsa),
+    })),
+    { name: 'रा', longitude: rahu },
+    { name: 'के', longitude: norm360(rahu + 180) },
+  ];
+
+  return Array.from({ length: 12 }, (_, index) => {
+    const rashiNumber = ((lagnaRashiNum - 1 + index) % 12) + 1;
+    return {
+      rashiNumber,
+      planets: positions
+        .filter((planet) => getRashiNumberFromSidereal(planet.longitude) === rashiNumber)
+        .map((planet) => planet.name),
+    };
+  });
+}
+
 // Get current IST formatted time & Date components using Asia/Kolkata
 export function getIstNowDetails(date: Date) {
   const fmt = new Intl.DateTimeFormat('en-IN', {
@@ -958,7 +990,7 @@ export function hasPartnerBirthData(partner: PartnerProfile): boolean {
     partner.name.trim().length > 0 &&
     partner.dobYear.trim().length === 4 &&
     year >= 1920 &&
-    year <= 2026 &&
+    year <= new Date().getFullYear() &&
     month >= 1 &&
     month <= 12 &&
     day >= 1 &&
@@ -1005,12 +1037,13 @@ export function getPartnerValidationIssue(partner: PartnerProfile, lang: Languag
       ? 'Birth Month 01 se 12 ke beech hona chahiye.'
       : 'Birth month must be between 01 and 12.';
   }
-  if (partner.dobYear.length === 4 && (isNaN(year) || year < 1920 || year > 2026)) {
+  const currentYear = new Date().getFullYear();
+  if (partner.dobYear.length === 4 && (isNaN(year) || year < 1920 || year > currentYear)) {
     return lang === 'Hindi'
-      ? 'जन्म वर्ष 1920 से 2026 के बीच होना चाहिए।'
+      ? `जन्म वर्ष 1920 से ${currentYear} के बीच होना चाहिए।`
       : lang === 'Hinglish'
-      ? 'Birth Year 1920 se 2026 ke beech hona chahiye.'
-      : 'Birth year must be between 1920 and 2026.';
+      ? `Birth Year 1920 se ${currentYear} ke beech hona chahiye.`
+      : `Birth year must be between 1920 and ${currentYear}.`;
   }
   if (partner.birthHour && (isNaN(hour) || hour < 1 || hour > 12)) {
     return lang === 'Hindi'
@@ -1033,7 +1066,7 @@ export function getPartnerValidationIssue(partner: PartnerProfile, lang: Languag
 export function buildBirthDateUtc(
   profile: Pick<UserProfile, 'dobYear' | 'dobMonth' | 'dobDay' | 'birthHour' | 'birthMinute' | 'birthAmPm' | 'city'>
 ): Date {
-  const year = Math.min(2026, Math.max(1920, parseInt(profile.dobYear, 10) || 2000));
+  const year = Math.max(1920, parseInt(profile.dobYear, 10) || 2000);
   const month = Math.min(12, Math.max(1, parseInt(profile.dobMonth, 10) || 1));
   const day = Math.min(31, Math.max(1, parseInt(profile.dobDay, 10) || 1));
   let hour24 = Math.min(12, Math.max(1, parseInt(profile.birthHour, 10) || 12));
@@ -1046,12 +1079,9 @@ export function buildBirthDateUtc(
   return new Date(utcMillis);
 }
 
-// FORMULA 3: Tara Bala (satisfies both Formula 3 examples AND TEST 3 Janma=1)
+// FORMULA 3: Tara Bala, counting the birth nakshatra as the first.
 export function calculateTaraBala(todayMoonNakNum: number, janmaNakNum: number): number {
-  if (todayMoonNakNum === janmaNakNum) return 1;
-  let tara = (todayMoonNakNum - janmaNakNum + 27) % 9;
-  if (tara === 0) tara = 9;
-  return tara;
+  return ((todayMoonNakNum - janmaNakNum + 27) % 27) % 9 + 1;
 }
 
 export function calculateTaraDistanceSteps(targetNakNum: number, baseNakNum: number): number {
@@ -1078,10 +1108,10 @@ export function runAccuracySelfTests(): AccuracyTestReport {
     }
   }
 
-  // TEST 3: Tara Test (Janma == Today => 1, Magha(10) + Rohini(4) => 3)
+  // TEST 3: Tara Test (Janma == Today => 1, Magha(10) to Rohini(4) => 4)
   const t3Same = calculateTaraBala(10, 10);
   const t3Ex1 = calculateTaraBala(4, 10);
-  const test3Passed = t3Same === 1 && t3Ex1 === 3;
+  const test3Passed = t3Same === 1 && t3Ex1 === 4;
 
   // TEST 4: Rashi Test (Magha 120-133.33 always Simha = 5)
   const t4Start = getRashiNumberFromSidereal(120.0);
@@ -1118,7 +1148,7 @@ export function runAccuracySelfTests(): AccuracyTestReport {
       id: 'TEST 3',
       label: 'Tara Bala Identity',
       passed: test3Passed,
-      detail: `Same=${t3Same} (Janma), 4−10=${t3Ex1} (Vipat)`,
+      detail: `Same=${t3Same} (Janma), 4−10=${t3Ex1} (Kshema)`,
     },
     {
       id: 'TEST 4',
@@ -1635,17 +1665,26 @@ export interface TaraLifeSignalBundle {
   signals: LifeSignalItem[];
 }
 
-export const GOLD_ENERGY_BY_TARA: Record<number, number> = {
-  1: 40, // Janma
-  2: 90, // Sampat
-  3: 35, // Vipat
-  4: 75, // Kshema
-  5: 30, // Pratyari
-  6: 85, // Sadhaka
-  7: 25, // Vadha
-  8: 80, // Mitra
-  9: 95, // Atimitra
-};
+const TARA_BASE_SCORES = [55, 78, 32, 72, 38, 80, 28, 75, 85] as const;
+const SIGNAL_OFFSETS = [-4, 2, 6, -8, 10, -2] as const;
+type DailyScoreAstro = Pick<AstroCalculationResult, 'illumination' | 'moonPada' | 'tithiNumber'>;
+
+// System score formula, tara base plus daily modifiers.
+export function calculateDailyScores(taraNumber: number, astro: DailyScoreAstro) {
+  if (!Number.isInteger(taraNumber) || taraNumber < 1 || taraNumber > 9) {
+    throw new RangeError('Tara number must be between 1 and 9');
+  }
+  const modifier = Math.round(astro.illumination / 10) + astro.moonPada +
+    (astro.tithiNumber % 5) - ([3, 5, 7].includes(taraNumber) ? 5 : 0);
+  const base = TARA_BASE_SCORES[taraNumber - 1] + modifier;
+  const clamp = (value: number) => Math.min(95, Math.max(5, Math.round(value)));
+  return {
+    goldEnergyPct: clamp(base),
+    signalScores: SIGNAL_OFFSETS.map((offset, index) =>
+      clamp(base + offset + ((astro.tithiNumber + index + 1) % 3) - 1)
+    ),
+  };
+}
 
 const SIGNAL_DOMAIN_LABELS: Record<LanguageMode, Record<LifeSignalDomain, string>> = {
   English: {
@@ -1676,14 +1715,12 @@ const SIGNAL_DOMAIN_LABELS: Record<LanguageMode, Record<LifeSignalDomain, string
 
 type SignalSpec = {
   short: Record<LanguageMode, string>;
-  pct: number;
   advice: Record<LanguageMode, string>;
 };
 
 const LIFE_SIGNAL_MATRIX = {  1: {
     money: {
       short: { English: 'Slow · Save', Hindi: 'बचत रखें', Hinglish: 'Slow - Save' },
-      pct: 42,
       advice: {
         English: 'Hold large spending and keep cash liquid; review recurring expenses calmly.',
         Hindi: 'आज बड़ा खर्च टालें और नकद सुरक्षित रखें; बजट की शांति से समीक्षा करें।',
@@ -1692,7 +1729,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Hold · Steady', Hindi: 'स्थिर रहें', Hinglish: 'Hold - Steady' },
-      pct: 46,
       advice: {
         English: 'Finish pending tasks quietly; avoid sudden role switches or heated negotiations.',
         Hindi: 'लंबित कार्य शांति से निपटाएं; अचानक नौकरी बदलाव या तीखी बहस से बचें।',
@@ -1701,7 +1737,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Gentle · Listen', Hindi: 'धैर्य रखें', Hinglish: 'Soft - Listen' },
-      pct: 52,
       advice: {
         English: 'Speak gently with loved ones and give extra space before reacting.',
         Hindi: 'परिवार के साथ मधुर बोलें और प्रतिक्रिया देने से पहले थोड़ा रुकें।',
@@ -1710,7 +1745,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Rest · Hydrate', Hindi: 'विश्राम करें', Hinglish: 'Rest - Water' },
-      pct: 40,
       advice: {
         English: 'Mental load runs high under Janma Tara — hydrate well and wind down early.',
         Hindi: 'जन्म तारा में मानसिक थकान बढ़ सकती है — पानी पिएं और समय पर विश्राम लें।',
@@ -1719,7 +1753,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Inner Check', Hindi: 'आत्म निरीक्षण', Hinglish: 'Inner Check' },
-      pct: 44,
       advice: {
         English: 'Today’s win is emotional control and protecting your baseline peace.',
         Hindi: 'आज की सफलता आत्म-नियंत्रण और मन की शांति बनाए रखने में है।',
@@ -1730,7 +1763,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   2: {
     money: {
       short: { English: 'Strong · Gain', Hindi: 'प्रबल · लाभ', Hinglish: 'Strong - Gain' },
-      pct: 92,
       advice: {
         English: 'Sampat fuels wealth flow — send invoices, pitch clients, and price confidently.',
         Hindi: 'संपत तारा धन प्रवाह बढ़ाती है — नए प्रस्ताव भेजें और आत्मविश्वास से मूल्य तय करें।',
@@ -1739,7 +1771,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Peak · Pitch', Hindi: 'उन्नति · अवसर', Hinglish: 'Peak - Pitch' },
-      pct: 90,
       advice: {
         English: 'Strong window for promotions, client meetings, and showcasing visible results.',
         Hindi: 'करियर में आगे बढ़ने, क्लाइंट मीटिंग और अपनी क्षमता दिखाने का श्रेष्ठ समय है।',
@@ -1748,7 +1779,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Warm · Share', Hindi: 'सौहार्द पूर्ण', Hinglish: 'Warm - Share' },
-      pct: 84,
       advice: {
         English: 'Share good news or plan a thoughtful small treat with family tonight.',
         Hindi: 'परिवार के साथ सुखद समाचार साझा करें और आत्मीय समय बिताएं।',
@@ -1757,7 +1787,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Vital · Active', Hindi: 'ऊर्जावान', Hinglish: 'Vital - Active' },
-      pct: 86,
       advice: {
         English: 'Vitality is high — channel surplus energy into a brisk walk or focused workout.',
         Hindi: 'आज शारीरिक ऊर्जा उच्च रहेगी — व्यायाम या तेज़ सैर से लाभ लें।',
@@ -1766,7 +1795,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'High Win', Hindi: 'उत्तम सफलता', Hinglish: 'High Win' },
-      pct: 94,
       advice: {
         English: 'Take initiative before sunset — momentum strongly favors bold execution.',
         Hindi: 'सूर्यास्त से पहले पहल करें — आज भाग्य और कर्म दोनों साथ दे रहे हैं।',
@@ -1777,7 +1805,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   3: {
     money: {
       short: { English: 'Guard · Check', Hindi: 'सतर्क · जांचें', Hinglish: 'Guard - Check' },
-      pct: 36,
       advice: {
         English: 'Pause before every payment or trade — verify amounts and avoid lending.',
         Hindi: 'हर भुगतान या निवेश से पहले दो बार जांचें; आज उधार देने से बचें।',
@@ -1786,7 +1813,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Safe · Audit', Hindi: 'सुरक्षा · जांच', Hinglish: 'Safe - Audit' },
-      pct: 42,
       advice: {
         English: 'Stick to audits, backups, and checklists rather than confrontations.',
         Hindi: 'बहस से दूर रहकर दस्तावेज़, बैकअप और मुख्य जांच पर ध्यान दें।',
@@ -1795,7 +1821,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Calm · Buffer', Hindi: 'धैर्य · शांति', Hinglish: 'Calm - Buffer' },
-      pct: 44,
       advice: {
         English: 'Avoid reactive arguments over small topics; keep conversations light.',
         Hindi: 'छोटी बातों पर बहस न करें; घर का वातावरण हल्का और शांत रखें।',
@@ -1804,7 +1829,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Care · Caution', Hindi: 'सावधानी रखें', Hinglish: 'Care - Alert' },
-      pct: 38,
       advice: {
         English: 'Drive carefully, avoid rushing stairs/tools, and keep meals light.',
         Hindi: 'यात्रा और वाहन में सावधानी बरतें तथा हल्का और सुपाच्य भोजन लें।',
@@ -1813,7 +1837,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Zero Error', Hindi: 'त्रुटि-रहित', Hinglish: 'Zero Error' },
-      pct: 40,
       advice: {
         English: 'Preventing mistakes today is equal to scoring a major win tomorrow.',
         Hindi: 'आज किसी बड़ी भूल को रोक लेना ही कल की सबसे बड़ी जीत बनेगा।',
@@ -1824,7 +1847,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   4: {
     money: {
       short: { English: 'Steady · Plan', Hindi: 'स्थिर · योजना', Hinglish: 'Steady - Plan' },
-      pct: 76,
       advice: {
         English: 'Organize savings goals, SIPs, and long-term financial clarity today.',
         Hindi: 'दीर्घकालिक बचत, निवेश और आर्थिक योजना को व्यवस्थित करने का उत्तम दिन है।',
@@ -1833,7 +1855,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Learn · Map', Hindi: 'सीखें · योजना', Hinglish: 'Learn - Map' },
-      pct: 80,
       advice: {
         English: 'Excellent clarity for strategy mapping, skill study, and architecture work.',
         Hindi: 'रणनीति बनाने, नया कौशल सीखने और गहन अध्ययन के लिए स्पष्टता मिलेगी।',
@@ -1842,7 +1863,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Peace · Bond', Hindi: 'शांति · स्नेह', Hinglish: 'Peace - Bond' },
-      pct: 86,
       advice: {
         English: 'Nurturing domestic harmony runs strong — connect deeply with close ones.',
         Hindi: 'घर में स्नेह और सुरक्षा का भाव रहेगा — अपनों के साथ समय बिताएं।',
@@ -1851,7 +1871,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Calm · Heal', Hindi: 'शांत · स्वास्थ्य', Hinglish: 'Calm - Heal' },
-      pct: 82,
       advice: {
         English: 'Nervous system recovers well today — breathe deeply and stretch.',
         Hindi: 'आज मन और शरीर सहजता से स्वस्थ होते हैं — प्राणायाम और स्ट्रेचिंग करें।',
@@ -1860,7 +1879,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Clear Path', Hindi: 'स्पष्ट मार्ग', Hinglish: 'Clear Path' },
-      pct: 78,
       advice: {
         English: 'Quiet preparation now locks in smooth breakthroughs this week.',
         Hindi: 'आज की शांत तैयारी पूरे सप्ताह में बड़ी सफलता का मार्ग खोलेगी।',
@@ -1871,7 +1889,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   5: {
     money: {
       short: { English: 'Wait · Verify', Hindi: 'रुकें · जांचें', Hinglish: 'Wait - Check' },
-      pct: 48,
       advice: {
         English: 'Expect minor payment delays; send polite follow-ups without frustration.',
         Hindi: 'भुगतान या धन कार्य में हल्की देरी हो सकती है; धैर्य से पुनः संपर्क करें।',
@@ -1880,7 +1897,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Retry · Plan B', Hindi: 'दूसरा प्रयास', Hinglish: 'Retry - Plan B' },
-      pct: 52,
       advice: {
         English: 'First path may stall — switch calmly to a clean backup plan.',
         Hindi: 'पहला प्रयास अटक सकता है — शांत मन से वैकल्पिक योजना अपनाएं।',
@@ -1889,7 +1905,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Patience', Hindi: 'धैर्य रखें', Hinglish: 'Patience' },
-      pct: 50,
       advice: {
         English: 'Clarify misunderstandings twice before assuming anyone’s intent.',
         Hindi: 'किसी की बात का गलत अर्थ निकालने से पहले दो बार स्पष्ट पूछ लें।',
@@ -1898,7 +1913,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Pace · Ease', Hindi: 'गति धीमी', Hinglish: 'Slow - Pace' },
-      pct: 46,
       advice: {
         English: 'Don’t push through fatigue; take short 5-minute breathing resets.',
         Hindi: 'थकान में ज़ोर न लगाएं; कार्य के बीच 5 मिनट का विश्राम लें।',
@@ -1907,7 +1921,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: '2nd Attempt', Hindi: 'दूसरा प्रयास', Hinglish: '2nd Attempt' },
-      pct: 54,
       advice: {
         English: 'Persistence on the second attempt unlocks stalled progress today.',
         Hindi: 'आज धैर्यपूर्वक किया गया दूसरा प्रयास ही सफलता दिलाता है।',
@@ -1918,7 +1931,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   6: {
     money: {
       short: { English: 'Build · Earn', Hindi: 'परिश्रम · लाभ', Hinglish: 'Build - Earn' },
-      pct: 80,
       advice: {
         English: 'Steady effort on high-skill work creates reliable compounding income.',
         Hindi: 'कौशल आधारित निरंतर कार्य से आज मजबूत आर्थिक आधार बनता है।',
@@ -1927,7 +1939,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Deep Work', Hindi: 'एकाग्र कार्य', Hinglish: 'Deep Work' },
-      pct: 88,
       advice: {
         English: 'Run a distraction-free 45-minute sprint on your hardest deliverable.',
         Hindi: 'आज सबसे कठिन कार्य पर 45 मिनट का बिना रुकावट एकाग्र सत्र करें।',
@@ -1936,7 +1947,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Keep Word', Hindi: 'वचन निभाएं', Hinglish: 'Keep Word' },
-      pct: 76,
       advice: {
         English: 'Follow through on one small domestic promise to deepen trust.',
         Hindi: 'घर से जुड़ा कोई एक छोटा वादा समय पर पूरा करके विश्वास बढ़ाएं।',
@@ -1945,7 +1955,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Train · Drill', Hindi: 'नियमित अभ्यास', Hinglish: 'Train - Drill' },
-      pct: 84,
       advice: {
         English: 'Great discipline day — keep your workout, posture, and meal timing tight.',
         Hindi: 'अनुशासन के लिए श्रेष्ठ दिन है — व्यायाम और भोजन का समय नियमित रखें।',
@@ -1954,7 +1963,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Craft Wins', Hindi: 'कौशल से जीत', Hinglish: 'Craft Wins' },
-      pct: 85,
       advice: {
         English: 'Consistent craft beats shortcuts — complete one solid milestone.',
         Hindi: 'निरंतर अभ्यास शॉर्टकट से अधिक फल देता है — एक ठोस लक्ष्य पूरा करें।',
@@ -1965,7 +1973,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   7: {
     money: {
       short: { English: 'Zero Risk', Hindi: 'शून्य जोखिम', Hinglish: 'Zero Risk' },
-      pct: 25,
       advice: {
         English: 'Freeze risky investments and new commitments until tomorrow resets.',
         Hindi: 'आज किसी भी जोखिम भरे निवेश या नए आर्थिक समझौते को पूरी तरह रोकें।',
@@ -1974,7 +1981,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Maintain', Hindi: 'रखरखाव करें', Hinglish: 'Maintain' },
-      pct: 32,
       advice: {
         English: 'Handle routine maintenance and close open loops; start nothing big.',
         Hindi: 'केवल नियमित कार्य और पुराने अधूरे काम समेटें; नया प्रारंभ न करें।',
@@ -1983,7 +1989,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Quiet Peace', Hindi: 'मौन · शांति', Hinglish: 'Quiet Peace' },
-      pct: 35,
       advice: {
         English: 'Avoid heavy emotional discussions tonight; protect shared calm.',
         Hindi: 'आज गहरे या तनावपूर्ण विषयों पर चर्चा टालें और शांति बनाए रखें।',
@@ -1992,7 +1997,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Deep Rest', Hindi: 'पूर्ण विश्राम', Hinglish: 'Deep Rest' },
-      pct: 28,
       advice: {
         English: 'Lowest-energy day of the 9-Tara cycle — sleep early and unplug.',
         Hindi: 'चक्र का सबसे कम ऊर्जा वाला दिन है — जल्दी सोएं और मोबाइल से दूर रहें।',
@@ -2001,7 +2005,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Close Loops', Hindi: 'समापन करें', Hinglish: 'Close Loops' },
-      pct: 30,
       advice: {
         English: 'Clearing mental clutter clears space for tomorrow’s fresh cycle.',
         Hindi: 'आज पुराना बोझ हटाने से कल के नए चक्र के लिए मार्ग शुद्ध होगा।',
@@ -2012,7 +2015,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   8: {
     money: {
       short: { English: 'Flow · Ally', Hindi: 'सहयोग · लाभ', Hinglish: 'Flow - Ally' },
-      pct: 84,
       advice: {
         English: 'Trusted partnerships and referrals bring warm financial momentum.',
         Hindi: 'विश्वसनीय मित्रों और सहयोगियों के माध्यम से आर्थिक लाभ के योग हैं।',
@@ -2021,7 +2023,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Team · Sync', Hindi: 'टीम सहयोग', Hinglish: 'Team - Sync' },
-      pct: 88,
       advice: {
         English: 'Collaborate, ask for feedback, and align with helpful allies.',
         Hindi: 'टीम के साथ मिलकर काम करें और सहयोगियों से खुलकर संवाद करें।',
@@ -2030,7 +2031,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Warm Joy', Hindi: 'आनंद · मिलन', Hinglish: 'Warm Joy' },
-      pct: 90,
       advice: {
         English: 'Check in on a close friend or relative — warmth multiplies quickly.',
         Hindi: 'किसी प्रिय मित्र या परिजन से बात करें — संबंधों में मधुरता बढ़ेगी।',
@@ -2039,7 +2039,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Balanced', Hindi: 'संतुलित', Hinglish: 'Balanced' },
-      pct: 84,
       advice: {
         English: 'Social light exercise or a calm evening walk boosts mood rapidly.',
         Hindi: 'शाम की सैर और हल्का व्यायाम मन व शरीर दोनों को प्रफुल्लित रखेगा।',
@@ -2048,7 +2047,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Ally Boost', Hindi: 'सहयोग से जीत', Hinglish: 'Ally Boost' },
-      pct: 87,
       advice: {
         English: 'Shared momentum unlocks doors faster than working solo today.',
         Hindi: 'आज अकेले चलने की अपेक्षा साझा सहयोग से सफलता जल्दी मिलेगी।',
@@ -2059,7 +2057,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
   9: {
     money: {
       short: { English: 'Peak · Flow', Hindi: 'शिखर · समृद्धि', Hinglish: 'Peak - Flow' },
-      pct: 96,
       advice: {
         English: 'Highest Tara alignment — launch offers, finalize agreements, and receive.',
         Hindi: 'सर्वोच्च तारा बल — बड़े समझौते पूर्ण करने और नए अवसर स्वीकार करने का दिन।',
@@ -2068,7 +2065,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     career: {
       short: { English: 'Lead · Shine', Hindi: 'नेतृत्व · चमक', Hinglish: 'Lead - Shine' },
-      pct: 95,
       advice: {
         English: 'Step forward visibly; leadership and creative clarity peak today.',
         Hindi: 'नेतृत्व संभालें और मुख्य लक्ष्य आगे बढ़ाएं — आपकी स्पष्टता शिखर पर है।',
@@ -2077,7 +2073,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     family: {
       short: { English: 'Celebrate', Hindi: 'उत्सव · प्रेम', Hinglish: 'Celebrate' },
-      pct: 92,
       advice: {
         English: 'Gratitude and shared joy bring everyone around you closer.',
         Hindi: 'कृतज्ञता और प्रसन्नता बांटने से पूरे परिवार में उत्साह बढ़ेगा।',
@@ -2086,7 +2081,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     health: {
       short: { English: 'Radiant', Hindi: 'तेजस्वी ऊर्जा', Hinglish: 'Radiant' },
-      pct: 94,
       advice: {
         English: 'High vitality flows cleanly — anchor it with clean food and sunlight.',
         Hindi: 'प्रचंड जीवनी शक्ति अनुभव होगी — धूप और शुद्ध आहार से इसे स्थिर रखें।',
@@ -2095,7 +2089,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
     },
     success: {
       short: { English: 'Peak Orbit', Hindi: 'सर्वोच्च सिद्धि', Hinglish: 'Peak Orbit' },
-      pct: 98,
       advice: {
         English: 'Prime green window across all 6 signals — take your highest-leverage step.',
         Hindi: 'सभी संकेतों में सर्वश्रेष्ठ शुभ समय — आज अपना सबसे महत्वपूर्ण कदम उठाएं।',
@@ -2107,7 +2100,6 @@ const LIFE_SIGNAL_MATRIX = {  1: {
 const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   1: {
     short: { English: 'Soft · Space', Hindi: 'मधुर · धैर्य', Hinglish: 'Soft - Space' },
-    pct: 48,
     advice: {
       English: 'Give your partner space today; a gentle message works better than long talks.',
       Hindi: 'आज साथी को थोड़ा स्थान दें; लंबी बात से मधुर छोटा संदेश बेहतर रहेगा।',
@@ -2116,7 +2108,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   2: {
     short: { English: 'Warm · Express', Hindi: 'स्नेह · अभिव्यक्ति', Hinglish: 'Warm - Bolo' },
-    pct: 88,
     advice: {
       English: 'Express feelings openly today — your words will land warmly and be returned.',
       Hindi: 'आज भावनाएं खुलकर कहें — आपकी बात स्नेह से स्वीकार होगी और लौटेगी भी।',
@@ -2125,7 +2116,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   3: {
     short: { English: 'Avoid Clash', Hindi: 'टकराव टालें', Hinglish: 'Clash - Bacho' },
-    pct: 41,
     advice: {
       English: 'Small words can spark big arguments — pause before replying to your partner.',
       Hindi: 'छोटी बात बड़ा टकराव बन सकती है — साथी को जवाब देने से पहले रुकें।',
@@ -2134,7 +2124,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   4: {
     short: { English: 'Safe · Close', Hindi: 'सुरक्षा · निकटता', Hinglish: 'Safe - Close' },
-    pct: 89,
     advice: {
       English: 'Emotional safety is high — share a worry or a dream and feel closer.',
       Hindi: 'भावनात्मक सुरक्षा प्रबल है — कोई चिंता या सपना बांटें, निकटता बढ़ेगी।',
@@ -2143,7 +2132,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   5: {
     short: { English: 'Clear · Calm', Hindi: 'स्पष्ट · शांत', Hinglish: 'Clear - Calm' },
-    pct: 47,
     advice: {
       English: 'Mixed signals possible — ask clearly instead of guessing your partner’s mood.',
       Hindi: 'संकेत उलझे हो सकते हैं — साथी का मन भांपने की जगह स्पष्ट पूछ लें।',
@@ -2152,7 +2140,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   6: {
     short: { English: 'Effort · Care', Hindi: 'प्रयास · देखभाल', Hinglish: 'Effort - Care' },
-    pct: 74,
     advice: {
       English: 'One thoughtful effort today — a call, a favour, a remembered detail — builds trust.',
       Hindi: 'आज एक छोटा सोच-समझकर किया प्रयास विश्वास गहरा करेगा।',
@@ -2161,7 +2148,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   7: {
     short: { English: 'Quiet · Wait', Hindi: 'मौन · प्रतीक्षा', Hinglish: 'Quiet - Wait' },
-    pct: 31,
     advice: {
       English: 'Do not force big relationship talks today; quiet kindness is enough.',
       Hindi: 'आज रिश्ते पर बड़ी चर्चा न छेड़ें; शांत स्नेह ही पर्याप्त है।',
@@ -2170,7 +2156,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   8: {
     short: { English: 'Joy · Together', Hindi: 'आनंद · साथ', Hinglish: 'Joy - Saath' },
-    pct: 93,
     advice: {
       English: 'Beautiful day to spend time together — laughter and plans both flow easily.',
       Hindi: 'साथ समय बिताने का सुंदर दिन है — हंसी और योजनाएं सहज बहेंगी।',
@@ -2179,7 +2164,6 @@ const LOVE_SIGNAL_BY_TARA: Record<number, SignalSpec> = {
   },
   9: {
     short: { English: 'Peak · Bond', Hindi: 'शिखर · बंधन', Hinglish: 'Peak - Bond' },
-    pct: 95,
     advice: {
       English: 'Bonding peaks today — a heartfelt promise or plan made now holds strong.',
       Hindi: 'आज बंधन शिखर पर है — मन से किया वादा या योजना लंबे समय टिकेगी।',
@@ -2192,11 +2176,12 @@ const LIFE_SIGNAL_MATRIX_FULL = LIFE_SIGNAL_MATRIX as unknown as Record<number, 
 for (let t = 1; t <= 9; t++) {
   LIFE_SIGNAL_MATRIX_FULL[t].love = LOVE_SIGNAL_BY_TARA[t];
 }
-export function getTaraLifeSignals(taraNumber: number, lang: LanguageMode): TaraLifeSignalBundle {
-  const safeTara = taraNumber >= 1 && taraNumber <= 9 ? taraNumber : 1;
-const specMap = LIFE_SIGNAL_MATRIX_FULL[safeTara];  const labels = SIGNAL_DOMAIN_LABELS[lang];
-const domains: LifeSignalDomain[] = ['money', 'career', 'family', 'health', 'success', 'love'];
-  const signals: LifeSignalItem[] = domains.map((domain) => {
+export function getTaraLifeSignals(taraNumber: number, lang: LanguageMode, astro: DailyScoreAstro): TaraLifeSignalBundle {
+  const scores = calculateDailyScores(taraNumber, astro);
+  const specMap = LIFE_SIGNAL_MATRIX_FULL[taraNumber];
+  const labels = SIGNAL_DOMAIN_LABELS[lang];
+  const domains: LifeSignalDomain[] = ['money', 'career', 'family', 'health', 'success', 'love'];
+  const signals: LifeSignalItem[] = domains.map((domain, index) => {
     const spec = specMap[domain];
     const domainLabel = labels[domain];
     const advicePrefix =
@@ -2209,14 +2194,14 @@ const domains: LifeSignalDomain[] = ['money', 'career', 'family', 'health', 'suc
       domain,
       label: domainLabel,
       shortTag: spec.short[lang],
-      pct: spec.pct,
+      pct: scores.signalScores[index],
       advicePrefix,
       advice: spec.advice[lang],
     };
   });
 
   return {
-    goldEnergyPct: GOLD_ENERGY_BY_TARA[safeTara] ?? 50,
+    goldEnergyPct: scores.goldEnergyPct,
     signals,
   };
 }
@@ -3072,6 +3057,7 @@ export function computeDailyMoonSignHoroscope(
   janmaMoonRashiNum: number,
   janmaNakshatra: NakshatraInfo,
   todayTara: TaraInfo,
+  liveAstro: DailyScoreAstro,
   sunriseLocal: string,
   lang: LanguageMode
 ): DailyMoonHoroscopeBundle {
@@ -3134,7 +3120,7 @@ export function computeDailyMoonSignHoroscope(
   >;
 
   const tonePts = (t: TransitTone) => (t === 'supportive' ? 86 : t === 'balanced' ? 68 : 48);
-  const taraEnergy = GOLD_ENERGY_BY_TARA[todayTara.number] ?? 65;
+  const taraEnergy = calculateDailyScores(todayTara.number, liveAstro).goldEnergyPct;
 
   const careerScore = Math.round(
     tonePts(byId.sun.tone) * 0.4 +

@@ -1,5 +1,5 @@
 import {
-  GOLD_ENERGY_BY_TARA,
+  calculateDailyScores,
   NAKSHATRAS,
   RASHIS,
   TARA_TABLE,
@@ -843,7 +843,7 @@ export function buildDayWiseForecastRows(
     const nak = NAKSHATRAS[transit.moonNakshatraNum - 1];
     const taraNum = calculateTaraBala(nak.id, janmaId);
     const tara = TARA_TABLE[taraNum];
-    const goldPct = GOLD_ENERGY_BY_TARA[taraNum] ?? 50;
+    const goldPct = calculateDailyScores(taraNum, transit).goldEnergyPct;
 
     rows.push({
       dayIndex: i + 1,
@@ -913,7 +913,7 @@ export function buildYearlyMonthRows(
       const dt = new Date(Date.UTC(year, monthIdx, day, 6, 30, 0));
       const transit = getAstroLongitudes(dt, lat, lon, tzOffsetHours);
       const taraNum = calculateTaraBala(transit.moonNakshatraNum, janmaId);
-      const gold = GOLD_ENERGY_BY_TARA[taraNum] ?? 50;
+      const gold = calculateDailyScores(taraNum, transit).goldEnergyPct;
       goldSum += gold;
       if (taraNum === 2 || taraNum === 9) {
         bestDays.push(day);
