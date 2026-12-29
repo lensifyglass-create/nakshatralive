@@ -1406,6 +1406,7 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
     `<a class="tile${i === 0 ? ' big' : ''}${path === href || path.startsWith(href + '/') ? ' on' : ''}" href="${href}"><img src="${icon}" style="animation-delay:${i * 0.5}s" alt="${label}"><span class="tt"><b>${label}</b><small>${sub}</small><small class="s2">${sub2}</small></span><span class="arr">${i === 0 ? '→' : '›'}</span></a>${i === 0 && path === '/' ? homeGrids : ''}`).join('');
   const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <title>${esc(seoTitle)}</title><meta name="description" content="${attribute(desc)}">
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${SITE}${path}">
