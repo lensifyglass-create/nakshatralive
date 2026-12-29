@@ -1526,7 +1526,7 @@ ${path === '/' ? `<div class="home-actions">
 ${path === '/' ? `<nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>` : ''}
 <div id="details">${body}${liveExtra(path)}</div><script>if(location.pathname!=='/'){var e=document.getElementById('details');if(e)e.scrollIntoView();}</script><div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
-<a class="btn" href="/?app=1">मुफ्त कुंडली खोलें →</a></div>
+<a class="btn" href="/?app=1">Mera Decode Kholo</a></div>
 <footer><nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>
 <p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p></footer>
 <div class="strip"><img src="/footer-strip.webp" alt="NakshatraLive"></div>
@@ -2211,8 +2211,11 @@ export default {
   async fetch(request: Request, env: any) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
-const pub = url.searchParams.has('app') ? null : publicPage(path);
+    const pub = path === '/' && url.searchParams.get('app') === '1' ? null : publicPage(path);
     if (pub) return pub;
+    if (/^\/(?:naam-akshar|aaj-ka-rashifal|kal-ka-rashifal|saptahik-rashifal|masik-rashifal|2027-rashifal|27-nakshatra|panchang|janma-nakshatra)(?:\/|$)/.test(path)) {
+      return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=UTF-8' } });
+    }
 
     if (path === '/api/entitlements/start-checkout' && request.method === 'POST') {
       const caller = await verifyFirebaseIdToken(request, env);
