@@ -1908,7 +1908,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
       const matches = L === 'F' ? sound === 'Pha' : L === 'I' ? sound === 'Ee' : sound.startsWith(L);
       if (!matches) return [];
       const sign = Math.floor((index * 40 / 3 + (pada + 0.5) * 10 / 3) / 30);
-      return [{ sound, nakshatra: NAKSHATRA[index][2], sign }];
+      return [{ sound, nakshatra: NAKSHATRA[index][2], sign, index }];
     }));
     const signs = [...new Set(entries.map((entry) => entry.sign))].sort((a, b) => a - b);
     const mainSigns: Record<string, string> = {
@@ -1919,18 +1919,14 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
       U: 'वृषभ', V: 'वृषभ', Y: 'वृश्चिक-धनु',
     };
     const signNames = mainSigns[L];
-    const oldTitles: Record<string, string> = {
-      J: 'J Name Rashi | J नाम वालों की राशि मकर है, स्वभाव और आज का राशिफल',
-      F: 'F Name Rashi | F नाम वालों की राशि धनु है, स्वभाव और आज का राशिफल',
-      M: 'M Name Rashi | M नाम वालों की राशि सिंह है, स्वभाव और आज का राशिफल',
-      B: 'B Name Rashi | B नाम वालों की राशि धनु-मकर है, स्वभाव और आज का राशिफल',
-    };
-    const title = oldTitles[L] || (unknown
-      ? `${L} नाम वालों की राशि कैसे पता करें - स्वभाव, प्रेम, पैसा और आज का राशिफल | NakshatraLive`
-      : `${L} नाम वालों की राशि ${signNames} है - स्वभाव, प्रेम, पैसा और आज का राशिफल | NakshatraLive`);
+    const romanSigns = unknown ? '' : signNames.split('-')
+      .map((sign) => RASHI[RASHI_HI.indexOf(sign)]).join('-');
+    const title = unknown
+      ? `${L} Naam Ki Rashi Konsi Hai? Rashi Kaise Jane, Swabhav aur Aaj Ka Rashifal | NakshatraLive`
+      : `${L} Naam Ki Rashi Konsi Hai? ${romanSigns} Rashi, Swabhav aur Aaj Ka Rashifal | NakshatraLive`;
     const description = unknown
-      ? `${L} का स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है, इसलिए पक्की राशि नहीं बताई जा सकती। जन्म राशि जानें और अपनी राशि का आज का राशिफल देखें।`
-      : `${L} नाम की मुख्य ध्वनियों के पारंपरिक राशि संकेत ${signNames} हैं। दूसरी ध्वनियों की राशियां नीचे सूची में दी हैं। स्वभाव, प्रेम, पैसा और आज का राशिफल जानें।`;
+      ? `${L} akshar se shuru hone wale naam ki rashi ka spasht sanket nahi hai. Janma rashi janein aur aaj ka rashifal dekhein.`
+      : `${L} akshar se shuru hone wale naam ki rashi ka paramparik sanket ${romanSigns} hai; dhwani ke anusar badal sakta hai. Apni rashi ka aaj ka rashifal dekhein.`;
     const rows = entries.map((entry) => `<p><b>${esc(entry.sound)}</b> — ${entry.nakshatra} नक्षत्र, ${RASHI_HI[entry.sign]} राशि</p>`).join('');
     const links = (unknown ? RASHI.map((_, i) => i) : signs)
       .map((sign) => `<p><a href="/aaj-ka-rashifal/${RASHI[sign].toLowerCase()}">${RASHI_HI[sign]} राशि का आज का राशिफल →</a></p>`).join('');
@@ -1939,9 +1935,31 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     const answer = unknown
       ? 'इस अक्षर का स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है, इसलिए पक्की राशि नहीं बताई जा सकती।'
       : `${L} नाम की मुख्य ध्वनियों के पारंपरिक संकेत ${signNames} राशि से जुड़े हैं। दूसरी ध्वनियों की राशियां नीचे सूची में दी हैं।`;
+    const traits = [...new Set(entries.map((entry) => NAKSHATRA[entry.index][5]))].slice(0, 3);
+    const dailyAnswer = unknown
+      ? `आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं। इस अक्षर से राशि तय नहीं होती; अपनी जन्म राशि का आज का राशिफल देखें।`
+      : `आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं। ` + signs.map((sign) => {
+          const tara = rashiTaraIndex(todayIdx, sign);
+          return `${RASHI_HI[sign]}: ${TARA_NAMES[tara]} Tara — ${TARA_LINES[tara]}`;
+        }).join(' ');
+    const faqEntries: [string, string][] = [
+      [`${L} नाम की राशि कौन सी है?`, `${answer} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।`],
+      [`${L} नाम वालों का स्वभाव कैसा होता है?`, unknown
+        ? 'इस अक्षर का स्पष्ट पारंपरिक राशि संकेत उपलब्ध नहीं है। केवल नाम से किसी का स्वभाव तय नहीं होता।'
+        : `संबंधित नक्षत्रों के पारंपरिक वर्णन में ${traits.join('; ')}। केवल नाम से किसी का स्वभाव तय नहीं होता।`],
+      [`${L} नाम वालों के लिए आज का दिन कैसा है?`, dailyAnswer],
+    ];
+    const faq = faqEntries.map(([question, text]) => `<h3>${esc(question)}</h3><p>${esc(text)}</p>`).join('');
+    const faqSchema = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqEntries.map(([question, text]) => ({
+        '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text },
+      })),
+    }).replace(/</g, '\\u003c');
     const intro = `<p>${answer} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।</p>${whatsappFollow}<div class="card"><h2>अक्षर, नक्षत्र और राशि</h2>${rows || '<p>इस अक्षर के लिए स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है।</p>'}${interpretation}</div><div class="card"><h2>आज का राशिफल</h2><p>${unknown ? 'अपनी जन्म राशि चुनें।' : 'ऊपर अपनी नाम-ध्वनि का संकेत देखकर राशि चुनें।'}</p>${links}</div><p>नीचे स्वभाव और आज के दिन का पुराना विवरण ${n[2]} नक्षत्र पर आधारित है; यह नाम की हर ध्वनि पर लागू नहीं होता और जन्म राशि का प्रमाण नहीं है।</p>`;
     return page(title, description,
-      path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1>${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div>`, true, `${L} नाम वाले लोग कैसे होते हैं`);
+      path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1>${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div><section class="card"><h2>अक्सर पूछे जाने वाले सवाल</h2>${faq}</section><script type="application/ld+json">${faqSchema}</script>`, true, `${L} नाम वाले लोग कैसे होते हैं`);
   }
     if (path === '/kal-ka-rashifal') {
     const grid = RASHI.map((r, i) => `<a href="/kal-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि</b><br><span class="small">${r} kal ka rashifal</span></a>`).join('');
