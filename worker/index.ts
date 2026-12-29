@@ -1380,6 +1380,22 @@ function istSeoDate(now: Date) {
   const secondsUntilMidnight = Math.floor((Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1) - date.getTime()) / 1000);
   return { iso, display, maxAge: Math.max(0, Math.min(3600, secondsUntilMidnight)) };
 }
+const RASHIFAL_PERIODS = SEO_LINKS.filter(([href]) => href.endsWith('-rashifal'));
+
+function internalLinks(path: string) {
+  if (path === '/' || path === '/aaj-ka-rashifal') {
+    const signs = RASHI.map((r, i) => `<a href="/2027-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि 2027</b></a>`).join('');
+    return `<div class="card"><h2><a href="/2027-rashifal">2027 Rashifal</a></h2><div class="grid">${signs}</div></div>`;
+  }
+  const [, period, slug] = path.split('/');
+  const i = RASHI.findIndex((r) => r.toLowerCase() === slug);
+  if (i < 0 || !RASHIFAL_PERIODS.some(([href]) => href === `/${period}`)) return '';
+  const links = RASHIFAL_PERIODS.map(([href, label]) => href === `/${period}`
+    ? `<a href="${href}">${label}</a>`
+    : `<a href="${href}/${slug}">${RASHI_HI[i]} ${label}</a>`).join(' · ');
+  return `<nav class="card">${links}</nav>`;
+}
+
 function page(title: string, desc: string, path: string, body: string, exactTitle = false, heroTitle = title) {
   const now = new Date();
   const today = istSeoDate(now);
@@ -1525,7 +1541,7 @@ ${path === '/' ? `<div class="home-actions">
 <script>(function(){var audio=document.getElementById('home-intro-audio'),button=document.getElementById('home-audio-button'),icon=document.getElementById('home-audio-icon'),error=document.getElementById('home-audio-error');function update(){var playing=!audio.paused&&!audio.ended;button.setAttribute('aria-pressed',String(playing));icon.textContent=playing?'❚❚':'▶';}function fail(){error.textContent='ऑडियो नहीं चला, कृपया दोबारा कोशिश करें।';error.hidden=false;update();}button.addEventListener('click',function(){if(!audio.paused){audio.pause();return;}error.hidden=true;audio.play().catch(function(e){if(e.name!=='AbortError')fail();});});audio.addEventListener('play',update);audio.addEventListener('pause',update);audio.addEventListener('ended',update);audio.addEventListener('error',fail);})();</script>` : ''}
 <div class="tiles">${tileHtml}</div>
 ${path === '/' ? `<nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>` : ''}
-<div id="details">${body}${liveExtra(path)}</div><script>if(location.pathname!=='/'){var e=document.getElementById('details');if(e)e.scrollIntoView();}</script><div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
+<div id="details">${body}${liveExtra(path)}${internalLinks(path)}</div><script>if(location.pathname!=='/'){var e=document.getElementById('details');if(e)e.scrollIntoView();}</script><div class="card"><h2>अपनी पूरी कुंडली मुफ्त देखें</h2>
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
 <a class="btn" href="/?app=1">Mera Decode Kholo</a></div>
 <footer><nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>

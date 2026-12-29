@@ -70,3 +70,22 @@ test('only the root app entry bypasses public rendering; invalid SEO routes are 
     assert.equal(response.status, 404, path);
   }
 });
+
+test('required internal links between rashifal and nakshatra pages', async () => {
+  const get = async (path: string) => (await worker.fetch(new Request(`${origin}${path}`), env)).text();
+  const assertLinks = async (from: string, targets: string[]) => {
+    const html = await get(from);
+    for (const target of targets) assert.ok(html.includes(`href="${target}"`), `${from} -> ${target}`);
+  };
+  const periods = ['aaj-ka', 'kal-ka', 'saptahik', 'masik', '2027'].map((p) => `/${p}-rashifal`);
+  const slugs = Object.keys(signs);
+  for (const from of ['/', '/aaj-ka-rashifal']) {
+    await assertLinks(from, ['/2027-rashifal', ...slugs.map((s) => `/2027-rashifal/${s}`)]);
+  }
+  for (const hub of periods) {
+    await assertLinks(hub, slugs.map((s) => `${hub}/${s}`));
+    for (const slug of slugs) {
+      await assertLinks(`${hub}/${slug}`, [hub, ...periods.filter((p) => p !== hub).map((p) => `${p}/${slug}`)]);
+    }
+  }
+});
