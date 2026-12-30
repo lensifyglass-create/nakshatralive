@@ -1188,6 +1188,7 @@ const NAKSHATRA: string[][] = [
 
 const RASHI = ['Mesh','Vrishabh','Mithun','Kark','Singh','Kanya','Tula','Vrishchik','Dhanu','Makar','Kumbh','Meen'];
 const RASHI_HI = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुंभ','मीन'];
+const RASHI_EN = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 const SYLLABLES = ['ra', 'ri', 'ma', 'mi', 'sa', 'si', 'ka', 'ki', 'pa', 'pi', 'na', 'ni', 'ta', 'ti', 'va', 'vi', 'da', 'di', 'bha', 'bhi', 'ga', 'gi', 'cha', 'chi', 'ja', 'ji'];
 
 function syllableMappings(syllable: string) {
@@ -1209,6 +1210,40 @@ const TARA_LINES = [
   'Aaj dost aur saathi ka saath milega, kaam aasan hoga.',
   'Aaj sabse shubh din hai, jo shuru karenge usme safalta milegi.',
 ];
+const TARA_LINES_EN = [
+  'Focus on family and well-being today; leave new ventures for another day.',
+  'A favorable day for money and work; move a pending task forward.',
+  'Avoid unnecessary spending and arguments; choose your words carefully.',
+  'A peaceful day for home and personal matters.',
+  'Some delays are possible; stay patient and avoid conflict.',
+  'Your effort can pay off; make progress on a challenging task.',
+  'Avoid major decisions and be cautious with travel and lending.',
+  'Friends and partners can offer useful support today.',
+  'A favorable day to begin something meaningful.',
+];
+const TITHI_NAMES_EN = ['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima'];
+const WEEKDAYS_EN: Record<string, string> = {
+  'रविवार': 'Sunday', 'सोमवार': 'Monday', 'मंगलवार': 'Tuesday',
+  'बुधवार': 'Wednesday', 'गुरुवार': 'Thursday', 'शुक्रवार': 'Friday', 'शनिवार': 'Saturday',
+};
+
+function dailyRashifalData(now: Date) {
+  const todayIdx = nakIndex(now);
+  const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
+  const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
+  const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
+  const TS = [55,82,48,78,45,85,42,88,80];
+  const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
+  return RASHI.map((r, i) => {
+    const t = rashiTaraIndex(todayIdx, i);
+    const bhav = ((moonSign - i + 12) % 12) + 1;
+    const base = (TS[t] + BS[bhav - 1]) / 2;
+    const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
+    const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
+    const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
+    return { moonSign, t, bhav, paisa, prem, kaam, ank: ANK[i], rang: RANG[i] };
+  });
+}
 
 function norm360(x: number) { return ((x % 360) + 360) % 360; }
 function ayanamsa(date: Date) {
@@ -1411,6 +1446,66 @@ button.addEventListener('click',async function(){
 })();</script>`;
 }
 
+function englishPage(path: '/en' | '/en/daily-horoscope', now: Date) {
+  const isHome = path === '/en';
+  const title = isHome
+    ? 'NakshatraLive - Daily Vedic Horoscope, Kundli & Nakshatra Decode'
+    : 'Daily Horoscope for All 12 Signs - NakshatraLive';
+  const liveTime = () => now.toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true,
+  }).toUpperCase() + ' IST';
+  const liveNakshatra = NAKSHATRA[nakIndex(now)][1];
+  const panchang = delhiPanchang(now);
+  const tithiParts = panchang.tithi.split(', ');
+  const tithiIndex = TITHI.indexOf(tithiParts[tithiParts.length - 1]);
+  const tithi = tithiParts[0] === 'पूर्णिमा' ? 'Full Moon'
+    : tithiParts[0] === 'अमावस्या' ? 'New Moon'
+      : `${tithiParts[0] === 'शुक्ल पक्ष' ? 'Shukla Paksha' : 'Krishna Paksha'}, ${TITHI_NAMES_EN[tithiIndex]}`;
+  const weekday = WEEKDAYS_EN[panchang.vara];
+  const sharedStyles = `
+*{box-sizing:border-box}
+body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
+.wrap{max-width:560px;margin:0 auto;padding:0 12px}
+a{color:#FFD700;text-decoration:none}
+.logo{text-align:center;font-size:15px;letter-spacing:4px;color:#f5d67b;padding-top:16px}
+.livewrap{text-align:center;margin:10px auto 16px}
+.livepill{display:inline-block;color:#f5d67b;border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:6px 14px;background:rgba(8,12,34,.85)}
+h1{color:#FFD700;text-align:center}
+h2{color:#FFD700;font-size:23px;margin-top:6px}
+p{font-size:17px}
+.card{background:linear-gradient(160deg,rgba(18,28,66,.85),rgba(7,12,30,.92));border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.btn{display:inline-block;background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0);color:#050505;font-weight:bold;padding:14px 28px;border-radius:999px;margin:10px 0;box-shadow:0 10px 30px rgba(255,215,0,.3)}
+.small{font-size:13px;opacity:.75;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.meter{display:inline-block;width:100%;height:8px;background:#141a30;border-radius:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#D4AF37,#FFD700,#FFF3B0)}
+.live-summary{color:#f5d67b;text-align:center}
+footer{margin-top:24px;padding-bottom:24px;border-top:1px solid rgba(212,175,55,.35)}
+footer .card{padding:14px}
+footer .controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:12px 0}
+footer button{width:auto;padding:8px 14px;border:1px solid #d4af37;border-radius:999px;background:#080e21;color:#f5d67b;font:inherit;font-size:13px;cursor:pointer}
+`;
+  const footer = `<footer>
+<div class="controls"><a href="mailto:info@nakshatralive.com">info@nakshatralive.com</a> · <a href="/privacy-policy">Privacy Policy</a> · <a href="https://wa.me/?text=${encodeURIComponent(`${SITE}${path}`)}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a> · <button type="button" id="footer-copy-link">Copy Link</button></div>
+<p class="small" id="footer-copy-status" role="status"></p></footer>
+<script>(function(){var button=document.getElementById('footer-copy-link'),status=document.getElementById('footer-copy-status'),timer;button.addEventListener('click',async function(){var url=new URL(location.pathname,'https://nakshatralive.com').href,success=false;clearTimeout(timer);status.textContent='';if(navigator.share){try{await navigator.share({url:url});success=true;}catch(error){if(error.name==='AbortError')return;}}if(!success&&navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(url);success=true;}catch(error){}}if(!success){var textarea=document.createElement('textarea');textarea.value=url;textarea.readOnly=true;textarea.style.cssText='position:fixed;top:0;left:0;opacity:0;';document.body.appendChild(textarea);try{textarea.focus();textarea.select();textarea.setSelectionRange(0,textarea.value.length);success=document.execCommand('copy');}catch(error){}finally{textarea.remove();button.focus();}}if(success){status.textContent='Link copied ✅';timer=setTimeout(function(){status.textContent='';},2000);}else{status.textContent='Link could not be copied. Please copy it from your browser.';}});})();</script>`;
+  const hreflang = isHome
+    ? `<link rel="alternate" hreflang="hi" href="${SITE}/"><link rel="alternate" hreflang="en" href="${SITE}/en">`
+    : '';
+  const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">${hreflang}<link rel="canonical" href="${SITE}${path}"><title>${title}</title><meta name="description" content="Live Vedic horoscope, daily panchang, 27 nakshatras and your personal Kundli decode."><style>${sharedStyles}</style></head><body><main class="wrap"><div class="logo">NakshatraLive</div><div class="livewrap"><span class="livepill">LIVE · <span id="livetime">${liveTime()}</span></span></div>`;
+  const liveScript = `<script>(function(){function update(){var e=document.getElementById('livetime');if(e)e.textContent=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).toUpperCase()+' IST';}setInterval(update,1000);})();</script>`;
+  if (isHome) {
+    const body = `<h1>NakshatraLive - Daily Vedic Horoscope, Kundli &amp; Nakshatra Decode</h1><p class="live-summary">The Moon is currently in <b id="livenak">${liveNakshatra}</b> Nakshatra.</p><section class="card"><h2>Today's Panchang</h2><p><b>${weekday}, ${istSeoDate(now).display}</b></p><p>Tithi: <b>${tithi}</b></p><p>Current Nakshatra: <b>${liveNakshatra}</b></p><p>Moon sign: <b>${RASHI_EN[Math.floor(moonSidereal(now) / 30) % 12]}</b></p><p>Rahu Kaal: <b>${panchang.rahuTime}</b></p><p>Auspicious time: <b>${panchang.shubhTime}</b></p></section><section class="card"><h2>Explore NakshatraLive</h2><p><a class="btn" href="/en/daily-horoscope">Today's Daily Horoscope</a></p><p><a class="btn" href="/?app=1">Open Kundli App</a></p></section>`;
+    return new Response(`${head}${body}${footer}${liveScript}</main></body></html>`, {
+      headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' },
+    });
+  }
+  const cards = dailyRashifalData(now).map((score, i) => `<section class="card"><h2>${RASHI_EN[i]} Horoscope</h2><p><b>${TARA_NAMES[score.t]} Tara:</b> ${TARA_LINES_EN[score.t]}</p><p>Money: <b>${score.paisa}%</b><span class="meter"><i style="width:${score.paisa}%"></i></span></p><p>Love: <b>${score.prem}%</b><span class="meter"><i style="width:${score.prem}%"></i></span></p><p>Work: <b>${score.kaam}%</b><span class="meter"><i style="width:${score.kaam}%"></i></span></p></section>`).join('');
+  return new Response(`${head}<h1>Today's Daily Horoscope</h1><p class="live-summary">The Moon is in <b id="livenak">${liveNakshatra}</b> Nakshatra today.</p>${cards}<section class="card"><a class="btn" href="/?app=1">Open Kundli App</a></section>${footer}${liveScript}</main></body></html>`, {
+    headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 function internalLinks(path: string) {
   if (path === '/' || path === '/aaj-ka-rashifal') {
     const signs = RASHI.map((r, i) => `<a href="/2027-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि 2027</b></a>`).join('');
@@ -1454,7 +1549,7 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <title>${esc(seoTitle)}</title><meta name="description" content="${attribute(desc)}">
 <meta name="robots" content="max-image-preview:large">
-<link rel="canonical" href="${SITE}${path}">
+<link rel="canonical" href="${SITE}${path}">${path === '/' ? `<link rel="alternate" hreflang="hi" href="${SITE}/"><link rel="alternate" hreflang="en" href="${SITE}/en">` : ''}
 <meta property="og:title" content="${attribute(seoTitle)}"><meta property="og:description" content="${attribute(desc)}">
 <meta property="og:image" content="${SITE}${path === '/aaj-ka-rashifal' ? '/og/aaj-ka-rashifal.jpg' : '/guru.webp'}">${path === '/aaj-ka-rashifal' ? `<meta property="og:url" content="${SITE}/aaj-ka-rashifal"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="${SITE}/og/aaj-ka-rashifal.jpg">` : ''}<meta property="og:type" content="website">
 <style>
@@ -1585,6 +1680,7 @@ function publicPage(path: string): Response | null {
   const now = new Date();
   const todayIdx = nakIndex(now);
     const todayNak = NAKSHATRA[todayIdx];
+  if (path === '/en' || path === '/en/daily-horoscope') return englishPage(path, now);
   const whatsappFollow = `<a href="https://whatsapp.com/channel/0029VbEIVQGFCCoQVwjM1v1r" style="display:block;width:100%;margin:16px 0;padding:16px 12px;border:1px solid #77f683;border-radius:17px;background:linear-gradient(140deg,#4bec5a,#08a51b);box-shadow:inset 0 2px 6px #a4ffad,0 5px 15px #0008;color:#fff;text-align:center;font-size:17px;font-weight:bold">💬 Roz subah rashifal WhatsApp par pao, Follow karo</a>`;
   if (path === '/aaj-ka-post') {
     const istDate = new Date(now.getTime() + 19800000);
@@ -1711,20 +1807,11 @@ document.getElementById('copy').addEventListener('click',function(){navigator.cl
   }
 
   if (path === '/aaj-ka-rashifal') {
-    const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
 const rahuTxt = delhiPanchang(now).rahuTime;
-const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
-const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
-const TS = [55,82,48,78,45,85,42,88,80];
-const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
-const cards = RASHI.map((r, i) => {
-  const t = rashiTaraIndex(todayIdx, i);
-  const bhav = ((moonSign - i + 12) % 12) + 1;
-  const base = (TS[t] + BS[bhav - 1]) / 2;
-  const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
-  const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
-  const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
-  return `<div class="card"><h2><a href="/aaj-ka-rashifal/${r.toLowerCase()}">${RASHI_HI[i]} (${r}) राशिफल →</a></h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>⭐ <b>आज का तारा:</b> ${TARA_NAMES[t]} Tara</p><p>🌙 <b>चंद्र गोचर:</b> ${bhav}वें भाव में (${RASHI_HI[moonSign]})</p><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤️ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ANK[i]} • <b>शुभ रंग:</b> ${RANG[i]}</p><p>⚠️ <b>सावधानी:</b> राहु काल ${rahuTxt} में नया काम न शुरू करें</p></div><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
+const dailyData = dailyRashifalData(now);
+const moonSign = dailyData[0].moonSign;
+const cards = dailyData.map(({ t, bhav, paisa, prem, kaam, ank, rang }, i) => {
+  return `<div class="card"><h2><a href="/aaj-ka-rashifal/${RASHI[i].toLowerCase()}">${RASHI_HI[i]} (${RASHI[i]}) राशिफल →</a></h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><div class="pts"><p>⭐ <b>आज का तारा:</b> ${TARA_NAMES[t]} Tara</p><p>🌙 <b>चंद्र गोचर:</b> ${bhav}वें भाव में (${RASHI_HI[moonSign]})</p><p>💰 पैसा <b>${paisa}%</b> <span class="meter"><i style="width:${paisa}%"></i></span></p><p>❤️ प्रेम <b>${prem}%</b> <span class="meter"><i style="width:${prem}%"></i></span></p><p>💼 काम <b>${kaam}%</b> <span class="meter"><i style="width:${kaam}%"></i></span></p><p>🍀 <b>शुभ अंक:</b> ${ank} • <b>शुभ रंग:</b> ${rang}</p><p>⚠️ <b>सावधानी:</b> राहु काल ${rahuTxt} में नया काम न शुरू करें</p></div><p class="small">आज चंद्रमा ${todayNak[2]} नक्षत्र में · <a href="/janma-nakshatra">अपना जन्म नक्षत्र जानें</a></p></div>`;
 }).join('');
     return page('आज का राशिफल - सभी 12 राशियों का दैनिक राशिफल | NakshatraLive',
       'आज का राशिफल सभी 12 राशियों के लिए, आज के चंद्रमा की तारा के हिसाब से। मेष से मीन तक आज का दिन आसान भाषा में।',
@@ -2226,7 +2313,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
   }
 
   if (path === '/sitemap.xml') {
-        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal','/masik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/privacy-policy', '/naam-akshar',
+        const urls = ['/', '/en', '/en/daily-horoscope', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal','/masik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/privacy-policy', '/naam-akshar',
             ...Object.keys(letterPages).map((l) => `/${l}-naam-walo-ki-rashi`),
                       ...RASHI.map((r) => '/masik-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),
@@ -2265,7 +2352,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const pub = path === '/' && url.searchParams.get('app') === '1' ? null : publicPage(path);
     if (pub) return pub;
-    if (/^\/(?:naam-akshar|aaj-ka-rashifal|kal-ka-rashifal|saptahik-rashifal|masik-rashifal|2027-rashifal|27-nakshatra|panchang|janma-nakshatra)(?:\/|$)/.test(path)) {
+    if (/^\/(?:en|naam-akshar|aaj-ka-rashifal|kal-ka-rashifal|saptahik-rashifal|masik-rashifal|2027-rashifal|27-nakshatra|panchang|janma-nakshatra)(?:\/|$)/.test(path)) {
       return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=UTF-8' } });
     }
 

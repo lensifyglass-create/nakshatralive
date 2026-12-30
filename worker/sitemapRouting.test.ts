@@ -18,6 +18,8 @@ const general: Record<string, string> = {
 };
 
 function expectedHeading(path: string) {
+  if (path === '/en') return 'NakshatraLive - Daily Vedic Horoscope, Kundli &amp; Nakshatra Decode';
+  if (path === '/en/daily-horoscope') return "Today's Daily Horoscope";
   const [parent, child] = path.slice(1).split('/');
   if (!parent) return 'NakshatraLive';
   if (parent === 'naam-akshar' && child) return child[0].toUpperCase() + child.slice(1);
@@ -53,7 +55,12 @@ test('every sitemap URL serves its own public page, even with auth and app query
       assert.ok(title, url.href);
       assert.ok(heading?.includes(expectedHeading(url.pathname)), `${url.href}: ${heading}`);
       assert.ok(html.includes(`<link rel="canonical" href="${origin}${url.pathname}">`), url.href);
-      assert.ok(html.includes('<a class="btn" href="/?app=1">Mera Decode Kholo</a>'), url.href);
+      if (url.pathname.startsWith('/en')) {
+        assert.ok(html.includes('<a class="btn" href="/?app=1">Open Kundli App</a>'), url.href);
+        assert.doesNotMatch(html, /[\u0900-\u097f]/, url.href);
+      } else {
+        assert.ok(html.includes('<a class="btn" href="/?app=1">Mera Decode Kholo</a>'), url.href);
+      }
       if (url.pathname !== '/') {
         assert.notEqual(title, homeTitle, url.href);
         assert.notEqual(heading, homeHeading, url.href);
