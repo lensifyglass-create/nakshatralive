@@ -1681,10 +1681,7 @@ document.getElementById('copy').addEventListener('click',function(){navigator.cl
 
   if (path === '/aaj-ka-rashifal') {
     const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
-const ist = new Date(now.getTime() + 19800000);
-const rahuSeg = [8,2,7,5,6,4,3][ist.getUTCDay()];
-const rahuStart = 6 + (rahuSeg - 1) * 1.5;
-const rahuTxt = Math.floor(rahuStart) + ':' + (rahuStart % 1 ? '30' : '00') + ' - ' + Math.floor(rahuStart + 1.5) + ':' + ((rahuStart + 1.5) % 1 ? '30' : '00');
+const rahuTxt = delhiPanchang(now).rahuTime;
 const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
 const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
 const TS = [55,82,48,78,45,85,42,88,80];
@@ -1708,10 +1705,7 @@ const cards = RASHI.map((r, i) => {
     const i = RASHI.findIndex((r) => r.toLowerCase() === rm[1]);
     if (i < 0) return null;
     const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
-    const ist = new Date(now.getTime() + 19800000);
-    const rahuSeg = [8,2,7,5,6,4,3][ist.getUTCDay()];
-    const rahuStart = 6 + (rahuSeg - 1) * 1.5;
-    const rahuTxt = Math.floor(rahuStart) + ':' + (rahuStart % 1 ? '30' : '00') + ' - ' + Math.floor(rahuStart + 1.5) + ':' + ((rahuStart + 1.5) % 1 ? '30' : '00');
+    const rahuTxt = delhiPanchang(now).rahuTime;
     const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
     const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
     const TS = [55,82,48,78,45,85,42,88,80];

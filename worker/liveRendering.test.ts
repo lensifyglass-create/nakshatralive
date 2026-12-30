@@ -24,3 +24,27 @@ test('public pages render current Kolkata time and nakshatra without JavaScript'
     }
   }
 });
+
+test('daily horoscope Rahu Kaal matches the sunrise-based panchang', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-30T04:00:00Z') });
+  const signs = ['mesh', 'vrishabh', 'mithun', 'kark', 'singh', 'kanya', 'tula', 'vrishchik', 'dhanu', 'makar', 'kumbh', 'meen'];
+  for (const instant of ['2026-12-30T04:00:00Z', '2027-06-07T04:00:00Z', '2027-03-13T04:00:00Z']) {
+    t.mock.timers.setTime(new Date(instant).getTime());
+    const get = async (path: string) => {
+      const response = await worker.fetch(new Request(`https://nakshatralive.com${path}`), {});
+      assert.equal(response.status, 200, path);
+      return response.text();
+    };
+    const home = await get('/');
+    const panchang = await get('/panchang');
+    const panchangTime = (html: string) => html.match(/<div class="pk-sname">राहु काल<\/div>[\s\S]*?<div class="pk-stime">([^<]+)<\/div>/)?.[1];
+    const expected = panchangTime(home);
+    assert.ok(expected, instant);
+    assert.equal(panchangTime(panchang), expected, instant);
+    for (const [path, count] of [['/aaj-ka-rashifal', 12] as const, ...signs.map((sign) => [`/aaj-ka-rashifal/${sign}`, 1] as const)]) {
+      const times = [...(await get(path)).matchAll(/राहु काल ([\d:]+ - [\d:]+) में नया काम न शुरू करें/g)].map((match) => match[1]);
+      assert.equal(times.length, count, path);
+      assert.ok(times.every((time) => time === expected), `${instant} ${path}: ${times.join(', ')}`);
+    }
+  }
+});
