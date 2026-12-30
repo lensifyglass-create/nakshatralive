@@ -103,6 +103,7 @@ import { HeroLeftLifeSignals } from './components/HeroLeftLifeSignals';
 import { IdeologyPage } from './components/IdeologyPage';
 import { NakshatraSaathiBot, type SaathiKundliContext } from './components/NakshatraSaathiBot';
 import { DailyHoroscopeSection } from './components/DailyHoroscopeSection';
+import { postWithIdToken } from './postWithIdToken';
 import { buildIdeologyArticle, getIdeologyWeekInfo } from './ideologyEngine';
 import {
   PaywallModal,
@@ -255,15 +256,7 @@ async function verifyWorkerEntitlement(
   entitlement: SignedWorkerEntitlement,
   signature: string
 ): Promise<SignedWorkerEntitlement | null> {
-  const idToken = await user.getIdToken();
-  const response = await fetch('/api/entitlements/verify', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({ entitlement, signature }),
-  });
+  const response = await postWithIdToken(user, '/api/entitlements/verify', { entitlement, signature });
   const result = (await response.json().catch(() => null)) as {
     ok?: boolean;
     entitlement?: SignedWorkerEntitlement;
@@ -549,14 +542,8 @@ function NakshatraLiveApp() {
             '';
           if (legacyTxnid) {
             try {
-              const idToken = await user.getIdToken();
-              const response = await fetch('/api/entitlements/legacy-migrate', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${idToken}`,
-                },
-                body: JSON.stringify({ txnid: legacyTxnid }),
+              const response = await postWithIdToken(user, '/api/entitlements/legacy-migrate', {
+                txnid: legacyTxnid,
               });
               const migration = (await response.json().catch(() => null)) as {
                 ok?: boolean;
@@ -1629,23 +1616,15 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
         return;
       }
 
-      const idToken = await firebaseUser.getIdToken();
-      const resp = await fetch('/api/pdf/generate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          reportType,
-          language: activeProfile.language,
-          entitlement: verified,
-          signature: entitlement.saltProof,
-          name: activeProfile.name,
-          dob: `${activeProfile.dobDay}/${activeProfile.dobMonth}/${activeProfile.dobYear}`,
-          birthTime: `${activeProfile.birthHour}:${activeProfile.birthMinute} ${activeProfile.birthAmPm}`,
-          birthPlace: formatCityFullLabel(activeCity),
-        }),
+      const resp = await postWithIdToken(firebaseUser, '/api/pdf/generate', {
+        reportType,
+        language: activeProfile.language,
+        entitlement: verified,
+        signature: entitlement.saltProof,
+        name: activeProfile.name,
+        dob: `${activeProfile.dobDay}/${activeProfile.dobMonth}/${activeProfile.dobYear}`,
+        birthTime: `${activeProfile.birthHour}:${activeProfile.birthMinute} ${activeProfile.birthAmPm}`,
+        birthPlace: formatCityFullLabel(activeCity),
       });
 
       if (!resp.ok) {
@@ -1771,15 +1750,7 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
 
     setBillingErrorMsg(null);
     try {
-      const idToken = await firebaseUser.getIdToken();
-      const response = await fetch('/api/entitlements/start-checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ planId }),
-      });
+      const response = await postWithIdToken(firebaseUser, '/api/entitlements/start-checkout', { planId });
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean;
         planId?: PlanId;
@@ -1798,7 +1769,9 @@ const canDownloadReportViaEntitlement = (reportType: PdfReportType): boolean => 
         !data.txnid ||
         !data.orderToken
       ) {
-        setBillingErrorMsg(data?.errorCode || t.billing.paymentFailedMsg);
+        setBillingErrorMsg(
+          (data?.errorCode !== 'AUTH_REQUIRED' && data?.errorCode) || t.billing.paymentFailedMsg
+        );
         return;
       }
 

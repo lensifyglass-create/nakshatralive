@@ -45,6 +45,46 @@ async function safeEqual(a: string, b: string): Promise<boolean> {
   return mismatch === 0;
 }
 
+const FIREBASE_PROJECT_ID = 'stone-flight-zlhpf';
+
+/** Verifies the ID token's signature and claims against Google's public keys; needs no API key. */
+async function verifyIdTokenSignature(idToken: string): Promise<{ uid: string } | null> {
+  try {
+    const [head, payload, signature] = idToken.split('.');
+    const decode = (part: string) => JSON.parse(new TextDecoder().decode(base64UrlDecode(part)));
+    const header = decode(head);
+    const claims = decode(payload);
+    const nowSec = Date.now() / 1000;
+    if (
+      header.alg !== 'RS256' ||
+      claims.aud !== FIREBASE_PROJECT_ID ||
+      claims.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` ||
+      !(claims.exp > nowSec) ||
+      !(claims.iat <= nowSec + 60) ||
+      typeof claims.sub !== 'string' ||
+      !claims.sub
+    ) {
+      return null;
+    }
+    const keys: any = await (
+      await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
+    ).json();
+    const jwk = keys.keys.find((key: any) => key.kid === header.kid);
+    if (!jwk) return null;
+    const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    const key = await crypto.subtle.importKey('jwk', jwk, algorithm, false, ['verify']);
+    const valid = await crypto.subtle.verify(
+      algorithm,
+      key,
+      new Uint8Array(base64UrlDecode(signature)),
+      new TextEncoder().encode(`${head}.${payload}`)
+    );
+    return valid ? { uid: claims.sub } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function verifyFirebaseIdToken(request: Request, env: any): Promise<{ uid: string } | null> {
   const authorization = request.headers.get('authorization') || '';
   if (!authorization.startsWith('Bearer ')) return null;
@@ -61,8 +101,14 @@ async function verifyFirebaseIdToken(request: Request, env: any): Promise<{ uid:
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken }),
     }
-  );
-  if (!lookup.ok) return null;
+  ).catch(() => null);
+  if (!lookup?.ok) {
+    const failure: any = await lookup?.json().catch(() => null);
+    const reason = String(failure?.error?.message || lookup?.status || 'network error');
+    console.warn('Firebase token lookup failed:', reason.replace(/AIza[\w-]+/g, '<key>').slice(0, 160));
+    if (/^(USER_DISABLED|USER_NOT_FOUND|TOKEN_EXPIRED)/.test(reason)) return null;
+    return verifyIdTokenSignature(idToken);
+  }
   const data: any = await lookup.json();
   const uid = String(data.users?.[0]?.localId || '').trim();
   return uid ? { uid } : null;
