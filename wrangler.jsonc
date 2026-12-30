@@ -33,6 +33,8 @@
       "/nakshatra-vaani",
       "/panchang",
       "/about",
+      "/privacy-policy",
+      "/privacy-policy/*",
             "/sitemap.xml",
       "/robots.txt",
       "/pay",

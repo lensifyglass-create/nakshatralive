@@ -1381,6 +1381,13 @@ function istSeoDate(now: Date) {
 }
 const RASHIFAL_PERIODS = SEO_LINKS.filter(([href]) => href.endsWith('-rashifal'));
 
+function footerActions(path: string) {
+  const shareUrl = encodeURIComponent(`${SITE}${path}`);
+  return `<p class="small"><a href="mailto:info@nakshatralive.com" style="color:#ffd700">info@nakshatralive.com</a> · <a href="/privacy-policy" style="color:#ffd700">Privacy Policy</a> · <a href="https://wa.me/?text=${shareUrl}" style="color:#ffd700" target="_blank" rel="noopener noreferrer">WhatsApp Share</a> · <button type="button" id="footer-copy-link" style="width:auto;padding:8px 14px;border:1px solid #d4af37;background:#080e21;color:#f5d67b;font-size:13px">Copy Link</button></p>
+<p class="small" id="footer-copy-status" role="status"></p>
+<script>(function(){var button=document.getElementById('footer-copy-link'),status=document.getElementById('footer-copy-status');button.addEventListener('click',function(){if(!navigator.clipboard){status.textContent='Copy failed. Please copy the URL from your browser.';return;}navigator.clipboard.writeText(new URL(location.pathname,'https://nakshatralive.com').href).then(function(){status.textContent='Link copied.';}).catch(function(){status.textContent='Copy failed. Please copy the URL from your browser.';});});})();</script>`;
+}
+
 function internalLinks(path: string) {
   if (path === '/' || path === '/aaj-ka-rashifal') {
     const signs = RASHI.map((r, i) => `<a href="/2027-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि 2027</b></a>`).join('');
@@ -1544,7 +1551,8 @@ ${path === '/' ? `<nav class="card" aria-label="महत्वपूर्ण �
 <p>जन्म तिथि, समय और स्थान से आपका जन्म नक्षत्र, आज की तारा, प्रेम योग और प्रॉपर्टी योग, सब एक जगह।</p>
 <a class="btn" href="/?app=1">Mera Decode Kholo</a></div>
 <footer><nav class="card" aria-label="महत्वपूर्ण पेज और राशिफल">${seoLinks}<br>${rashiLinks}</nav>
-<p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p></footer>
+<p class="small">© NakshatraLive · <a href="/about">हमारे बारे में</a> · <a href="/panchang">आज का पंचांग</a></p>
+${footerActions(path)}</footer>
 <div class="strip"><img src="/footer-strip.webp" alt="NakshatraLive"></div>
 </div><nav class="home-nav" aria-label="मुख्य नेविगेशन" hidden><a href="/" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h14V10M9 20v-6h6v6"/></svg>Home</a><a href="/aaj-ka-rashifal" data-page="rashifal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 5l1.5 4.5L18 11l-4.5 1.5L12 17l-1.5-4.5L6 11l4.5-1.5z"/></svg>Rashifal</a><a href="/panchang" data-page="panchang"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2"/></svg>Panchang</a><a href="/#naam-rashi" data-page="naam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 8 5l5 14M5 14h6M15 8h6M18 5v3c0 5-2 8-5 10M15 12c1 3 3 5 6 6"/></svg>Naam Rashi</a></nav><script>(function(){var nav=document.querySelector('.home-nav');function update(){nav.hidden=window.scrollY<1;var path=location.pathname;var active=path==='/'?(location.hash==='#naam-rashi'?'naam':'home'):path==='/panchang'?'panchang':path==='/aaj-ka-rashifal'||path.indexOf('/aaj-ka-rashifal/')===0?'rashifal':path==='/naam-akshar'||path.indexOf('/naam-akshar/')===0?'naam':'';nav.querySelectorAll('a').forEach(function(link){if(link.dataset.page===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});}window.addEventListener('scroll',update,{passive:true});window.addEventListener('hashchange',update);update();})();</script></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' } });
@@ -1628,7 +1636,7 @@ https://nakshatralive.com/aaj-ka-rashifal
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px 14px 40px;color:#f5edcf;font-family:Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif;background:radial-gradient(ellipse at 50% 0,#17254a,#070b19 58%,#03050d)}main{width:min(100%,560px);margin:0 auto}h1{color:#f5d477;text-align:center;font-size:26px;margin:4px 0 18px}.preview{display:block;width:100%;height:auto;border:1px solid #9c7d37;border-radius:16px;background:#070b19;box-shadow:0 12px 36px #0009}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 22px}button{border:1px solid #e6ca73;border-radius:12px;padding:13px 10px;font-size:16px;font-weight:700;color:#181307;background:linear-gradient(130deg,#ffe9a1,#d0a536);cursor:pointer}button:active{filter:brightness(.92)}h2{font-size:20px;color:#f5d477}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #806b36;border-radius:14px;background:#0d1426;color:#fff4d2;font:16px/1.65 Arial,"Noto Sans Devanagari","Nirmala UI",sans-serif}#status{min-height:24px;color:#ffe29a;text-align:center}
 </style></head><body><main><h1>आज का WhatsApp संदेश</h1><canvas class="preview" id="post-image" width="1080" height="1350" aria-label="आज के नक्षत्र की पोस्ट इमेज"></canvas>
 <div class="controls"><button id="download" type="button" disabled>Image Download Karo</button><button id="copy" type="button">Text Copy Karo</button></div>
-<h2>तैयार संदेश</h2><pre id="post-text"></pre><p id="status" role="status"></p></main>
+<h2>तैयार संदेश</h2><pre id="post-text"></pre><p id="status" role="status"></p><footer>${footerActions(path)}</footer></main>
 <script>
 var data=${imageData};var postText=${textData};var canvas=document.getElementById('post-image');var ctx=canvas.getContext('2d');var W=canvas.width,H=canvas.height;
 document.getElementById('post-text').textContent=postText;
@@ -1804,6 +1812,17 @@ return page('आज का पंचांग - तिथि, नक्षत्
 ${panchangCard(now)}
 <p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/?app=1">अपना आज का डिकोड देखें →</a></p>
 <p class="small">तिथि का समय शहर के हिसाब से थोड़ा आगे पीछे हो सकता है।</p>`);
+  }
+
+  if (path === '/privacy-policy') {
+    return page('Privacy Policy - NakshatraLive',
+      'How NakshatraLive uses birth details, email and payment information.',
+      path, `<div class="card">
+<p>Birth details are used for kundli, PDF reports and personalized features. If you use AI guidance, your birth details may be sent to Google to generate a response.</p>
+<p>Email is used for your account and payment details. Payments are processed by PayU.</p>
+<p>We do not sell your personal data.</p>
+<p>Contact: <a href="mailto:info@nakshatralive.com">info@nakshatralive.com</a></p>
+</div>`, true, 'Privacy Policy');
   }
 
   if (path === '/about') {
@@ -2184,7 +2203,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
   }
 
   if (path === '/sitemap.xml') {
-        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal','/masik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/naam-akshar',
+        const urls = ['/', '/aaj-ka-rashifal', '/kal-ka-rashifal','/saptahik-rashifal','/2027-rashifal','/masik-rashifal', '/27-nakshatra', '/janma-nakshatra', '/nakshatra-vaani', '/panchang', '/about', '/privacy-policy', '/naam-akshar',
             ...Object.keys(letterPages).map((l) => `/${l}-naam-walo-ki-rashi`),
                       ...RASHI.map((r) => '/masik-rashifal/' + r.toLowerCase()),
             ...RASHI.map((r) => '/aaj-ka-rashifal/' + r.toLowerCase()),

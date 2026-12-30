@@ -14,7 +14,7 @@ const general: Record<string, string> = {
   'saptahik-rashifal': 'राशिफल', 'masik-rashifal': 'राशिफल',
   '2027-rashifal': '2027', '27-nakshatra': 'नक्षत्र',
   'janma-nakshatra': 'जन्म नक्षत्र', 'nakshatra-vaani': 'नक्षत्र वाणी',
-  panchang: 'पंचांग', about: 'हमारे बारे में', 'naam-akshar': 'नाम',
+  panchang: 'पंचांग', about: 'हमारे बारे में', 'naam-akshar': 'नाम', 'privacy-policy': 'Privacy Policy',
 };
 
 function expectedHeading(path: string) {
