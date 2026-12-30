@@ -1385,7 +1385,30 @@ function footerActions(path: string) {
   const shareUrl = encodeURIComponent(`${SITE}${path}`);
   return `<p class="small"><a href="mailto:info@nakshatralive.com" style="color:#ffd700">info@nakshatralive.com</a> · <a href="/privacy-policy" style="color:#ffd700">Privacy Policy</a> · <a href="https://wa.me/?text=${shareUrl}" style="color:#ffd700" target="_blank" rel="noopener noreferrer">WhatsApp Share</a> · <button type="button" id="footer-copy-link" style="width:auto;padding:8px 14px;border:1px solid #d4af37;background:#080e21;color:#f5d67b;font-size:13px">Copy Link</button></p>
 <p class="small" id="footer-copy-status" role="status"></p>
-<script>(function(){var button=document.getElementById('footer-copy-link'),status=document.getElementById('footer-copy-status');button.addEventListener('click',function(){if(!navigator.clipboard){status.textContent='Copy failed. Please copy the URL from your browser.';return;}navigator.clipboard.writeText(new URL(location.pathname,'https://nakshatralive.com').href).then(function(){status.textContent='Link copied.';}).catch(function(){status.textContent='Copy failed. Please copy the URL from your browser.';});});})();</script>`;
+<script>(function(){
+var button=document.getElementById('footer-copy-link'),status=document.getElementById('footer-copy-status'),timer;
+button.addEventListener('click',async function(){
+  var url=new URL(location.pathname,'https://nakshatralive.com').href,success=false;
+  clearTimeout(timer);status.textContent='';
+  if(navigator.share){
+    try{await navigator.share({url:url});success=true;}
+    catch(error){if(error.name==='AbortError')return;}
+  }
+  if(!success&&navigator.clipboard&&navigator.clipboard.writeText){
+    try{await navigator.clipboard.writeText(url);success=true;}catch(error){}
+  }
+  if(!success){
+    var textarea=document.createElement('textarea');
+    textarea.value=url;textarea.readOnly=true;
+    textarea.style.cssText='position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(textarea);
+    try{textarea.focus();textarea.select();textarea.setSelectionRange(0,textarea.value.length);success=document.execCommand('copy');}
+    catch(error){}finally{textarea.remove();button.focus();}
+  }
+  if(success){status.textContent='Link copy ho gaya ✅';timer=setTimeout(function(){status.textContent='';},2000);}
+  else{status.textContent='Link copy nahi hua. Browser se link copy karein.';}
+});
+})();</script>`;
 }
 
 function internalLinks(path: string) {

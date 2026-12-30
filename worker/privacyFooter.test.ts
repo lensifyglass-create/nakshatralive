@@ -39,25 +39,76 @@ test('all sitemap pages and the post utility have contact and share controls', a
   }
 });
 
-test('copy link button copies the page URL and reports failures', async () => {
+test('copy link uses share, clipboard and textarea fallbacks', async () => {
   const html = await get('/panchang');
-  const script = html.match(/<script>(\(function\(\)\{var button=document\.getElementById\('footer-copy-link'\)[\s\S]*?)<\/script>/)?.[1];
+  const script = html.match(/<script>(\(function\(\)\{\s*var button=document\.getElementById\('footer-copy-link'\)[\s\S]*?)<\/script>/)?.[1];
   assert.ok(script);
-  for (const fail of [false, true]) {
-    let click: (() => void) | undefined;
-    let copied = '';
+  for (const scenario of ['share', 'share-cancel', 'clipboard', 'share-fails', 'textarea', 'clipboard-fails', 'failure']) {
+    let click: (() => Promise<void>) | undefined;
+    const calls: string[] = [];
+    let timeout: (() => void) | undefined;
+    let delay = 0;
+    let removed = false;
     const status = { textContent: '' };
-    const button = { addEventListener: (_event: string, handler: () => void) => { click = handler; } };
+    const button = {
+      addEventListener: (_event: string, handler: () => Promise<void>) => { click = handler; },
+      focus: () => {},
+    };
+    const textarea = {
+      value: '', readOnly: false, style: { cssText: '' },
+      focus: () => {}, select: () => {}, setSelectionRange: () => {}, remove: () => { removed = true; },
+    };
+    const navigator: {
+      share?: (data: { url: string }) => Promise<void>;
+      clipboard?: { writeText: (url: string) => Promise<void> };
+    } = {};
+    if (['share', 'share-cancel', 'share-fails'].includes(scenario)) {
+      navigator.share = async ({ url }) => {
+        calls.push(`share:${url}`);
+        if (scenario === 'share-cancel') throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+        if (scenario === 'share-fails') throw new Error('share failed');
+      };
+    }
+    if (['share', 'clipboard', 'share-fails', 'clipboard-fails'].includes(scenario)) {
+      navigator.clipboard = { writeText: async (url) => {
+        calls.push(`clipboard:${url}`);
+        if (scenario === 'clipboard-fails') throw new Error('clipboard denied');
+      } };
+    }
     runInNewContext(script, {
-      document: { getElementById: (id: string) => id === 'footer-copy-link' ? button : status },
-      navigator: { clipboard: { writeText: (url: string) => { copied = url; return fail ? Promise.reject(new Error('denied')) : Promise.resolve(); } } },
+      document: {
+        getElementById: (id: string) => id === 'footer-copy-link' ? button : status,
+        createElement: () => textarea,
+        body: { appendChild: () => {} },
+        execCommand: () => { calls.push(`textarea:${textarea.value}`); return scenario !== 'failure'; },
+      },
+      navigator,
       location: { pathname: '/panchang' },
+      clearTimeout: () => {},
+      setTimeout: (callback: () => void, ms: number) => { timeout = callback; delay = ms; },
       URL,
     });
     assert.ok(click);
-    click();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(copied, `${origin}/panchang`);
-    assert.equal(status.textContent, fail ? 'Copy failed. Please copy the URL from your browser.' : 'Link copied.');
+    await click();
+    const url = `${origin}/panchang`;
+    const expected: Record<string, string[]> = {
+      share: [`share:${url}`], 'share-cancel': [`share:${url}`],
+      clipboard: [`clipboard:${url}`], 'share-fails': [`share:${url}`, `clipboard:${url}`],
+      textarea: [`textarea:${url}`], 'clipboard-fails': [`clipboard:${url}`, `textarea:${url}`],
+      failure: [`textarea:${url}`],
+    };
+    assert.deepEqual(calls, expected[scenario], scenario);
+    if (['textarea', 'clipboard-fails', 'failure'].includes(scenario)) assert.ok(removed, scenario);
+    if (scenario === 'share-cancel') {
+      assert.equal(status.textContent, '');
+    } else if (scenario === 'failure') {
+      assert.equal(status.textContent, 'Link copy nahi hua. Browser se link copy karein.');
+    } else {
+      assert.equal(status.textContent, 'Link copy ho gaya ✅');
+      assert.equal(delay, 2000);
+      assert.ok(timeout);
+      timeout();
+      assert.equal(status.textContent, '');
+    }
   }
 });
