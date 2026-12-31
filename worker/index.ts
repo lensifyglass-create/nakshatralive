@@ -1597,8 +1597,7 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${SITE}${path}">${path === '/' ? `<link rel="alternate" hreflang="hi" href="${SITE}/"><link rel="alternate" hreflang="en" href="${SITE}/en">` : ''}
 <meta property="og:title" content="${attribute(seoTitle)}"><meta property="og:description" content="${attribute(desc)}">
-<meta property="og:image" content="${SITE}${path === '/aaj-ka-rashifal' ? '/og/aaj-ka-rashifal.jpg' : '/guru.webp'}">${path === '/aaj-ka-rashifal' ? `<meta property="og:url" content="${SITE}/aaj-ka-rashifal"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="${SITE}/og/aaj-ka-rashifal.jpg">` : ''}<meta property="og:type" content="website">
-<style>
+<meta property="og:image" content="${SITE}${path === '/aaj-ka-rashifal' ? '/og/aaj-ka-rashifal.jpg' : /^\/naam-akshar\/(a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|r|s|t)\/?$/.test(path) ? `/og/${path.split('/')[2]}.png` : '/guru.webp'}">${path === '/aaj-ka-rashifal' ? `<meta property="og:url" content="${SITE}/aaj-ka-rashifal"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="${SITE}/og/aaj-ka-rashifal.jpg">` : ''}<meta property="og:type" content="website"><style>
 *{box-sizing:border-box}
 body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
 .wrap{max-width:560px;margin:0 auto;padding:0 12px}a{color:#FFD700;text-decoration:none}
