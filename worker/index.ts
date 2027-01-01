@@ -2176,7 +2176,8 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     const signNames = mainSigns[L];
     const romanSigns = unknown ? '' : signNames.split('-')
       .map((sign) => RASHI[RASHI_HI.indexOf(sign)]).join('-');
-    const title = unknown
+    const title = L === 'B' ? 'B Naam Walon Ki Kaun Si Rashi Hoti Hai? Vrishabh, Dhanu ya Makar | NakshatraLive'
+      : L === 'M' ? 'M Naam Walon Ki Kaun Si Rashi Hoti Hai? Singh Rashi | NakshatraLive' : unknown
       ? `${L} Naam Ki Rashi Konsi Hai? Rashi Kaise Jane, Swabhav aur Aaj Ka Rashifal | NakshatraLive`
       : `${L} Naam Ki Rashi Konsi Hai? ${romanSigns} Rashi, Swabhav aur Aaj Ka Rashifal | NakshatraLive`;
     const description = unknown
