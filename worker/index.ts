@@ -1597,8 +1597,7 @@ function page(title: string, desc: string, path: string, body: string, exactTitl
 <meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${SITE}${path}">${path === '/' ? `<link rel="alternate" hreflang="hi" href="${SITE}/"><link rel="alternate" hreflang="en" href="${SITE}/en">` : ''}
 <meta property="og:title" content="${attribute(seoTitle)}"><meta property="og:description" content="${attribute(desc)}">
-<meta property="og:image" content="${SITE}${path === '/aaj-ka-rashifal' ? '/og/aaj-ka-rashifal.jpg' : '/guru.webp'}">${path === '/aaj-ka-rashifal' ? `<meta property="og:url" content="${SITE}/aaj-ka-rashifal"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="${SITE}/og/aaj-ka-rashifal.jpg">` : ''}<meta property="og:type" content="website">
-<style>
+<meta property="og:image" content="${SITE}${path === '/aaj-ka-rashifal' ? '/og/aaj-ka-rashifal.jpg' : /^\/naam-akshar\/(a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|r|s|t)\/?$/.test(path) ? `/og/${path.split('/')[2]}.png` : '/guru.webp'}">${path === '/aaj-ka-rashifal' ? `<meta property="og:url" content="${SITE}/aaj-ka-rashifal"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="${SITE}/og/aaj-ka-rashifal.jpg">` : ''}<meta property="og:type" content="website"><style>
 *{box-sizing:border-box}
 body{margin:0;color:#F5F2EB;font-family:Georgia,serif;line-height:1.7;background:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 82% 10%,#FFD700,transparent),radial-gradient(1px 1px at 38% 55%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 48%,#fff,transparent),radial-gradient(800px 480px at 50% -5%,rgba(212,175,55,.20),transparent),linear-gradient(#060B24,#03040C 60%);background-attachment:fixed}
 .wrap{max-width:560px;margin:0 auto;padding:0 12px}a{color:#FFD700;text-decoration:none}
@@ -2095,7 +2094,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     if (mappings.length === 0) throw new Error(`Missing nakshatra mapping for ${syllable}`);
     const signs = [...new Set(mappings.map(({ sign }) => sign))];
     const signNames = signs.map((sign) => RASHI[sign]).join('-');
-    const title = `${label} Naam Ki Rashi Konsi Hai? ${signNames} Rashi | NakshatraLive`;
+const title = `${label} Naam Walon Ki Kaun Si Rashi Hoti Hai? ${signNames} Rashi | NakshatraLive`;    
     const mappingText = mappings.map(({ nak, pada, sign }) =>
       `${RASHI[sign]} rashi, ${nak.name} nakshatra, pada ${pada}`
     ).join('; ');
@@ -2176,14 +2175,12 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     const signNames = mainSigns[L];
     const romanSigns = unknown ? '' : signNames.split('-')
       .map((sign) => RASHI[RASHI_HI.indexOf(sign)]).join('-');
-    const title = L === 'B' ? 'B Naam Walon Ki Kaun Si Rashi Hoti Hai? Vrishabh, Dhanu ya Makar | NakshatraLive'
-      : L === 'M' ? 'M Naam Walon Ki Kaun Si Rashi Hoti Hai? Singh Rashi | NakshatraLive' : unknown
-      ? `${L} Naam Ki Rashi Konsi Hai? Rashi Kaise Jane, Swabhav aur Aaj Ka Rashifal | NakshatraLive`
-      : `${L} Naam Ki Rashi Konsi Hai? ${romanSigns} Rashi, Swabhav aur Aaj Ka Rashifal | NakshatraLive`;
+        const title = L === 'B' ? 'B Naam Walon Ki Kaun Si Rashi Hoti Hai? Vrishabh, Dhanu ya Makar | NakshatraLive' : unknown
+      ? `${L} Naam Walon Ki Kaun Si Rashi Hoti Hai? Rashi Kaise Janein | NakshatraLive`
+      : `${L} Naam Walon Ki Kaun Si Rashi Hoti Hai? ${romanSigns} Rashi | NakshatraLive`;
     const description = unknown
       ? `${L} akshar se shuru hone wale naam ki rashi ka spasht sanket nahi hai. Janma rashi janein aur aaj ka rashifal dekhein.`
-      : `${L} akshar se shuru hone wale naam ki rashi ka paramparik sanket ${romanSigns} hai; dhwani ke anusar badal sakta hai. Apni rashi ka aaj ka rashifal dekhein.`;
-    const rows = entries.map((entry) => `<p><b>${esc(entry.sound)}</b> — ${entry.nakshatra} नक्षत्र, ${RASHI_HI[entry.sign]} राशि</p>`).join('');
+      : `${L} naam walon ki mukhya rashi ${romanSigns} hai, naam ki dhwani ke hisab se dusri rashi bhi ho sakti hai. Swabhav, prem, career aur aaj ka rashifal dekho.`;    const rows = entries.map((entry) => `<p><b>${esc(entry.sound)}</b> — ${entry.nakshatra} नक्षत्र, ${RASHI_HI[entry.sign]} राशि</p>`).join('');
     const links = (unknown ? RASHI.map((_, i) => i) : signs)
       .map((sign) => `<p><a href="/aaj-ka-rashifal/${RASHI[sign].toLowerCase()}">${RASHI_HI[sign]} राशि का आज का राशिफल →</a></p>`).join('');
     const interpretation = L === 'F' ? '<p>यहाँ F को Pha (फा) की ध्वनि माना गया है।</p>'
@@ -2215,8 +2212,7 @@ ${sections}<section class="card"><h2>अक्सर पूछे जाने �
     }).replace(/</g, '\\u003c');
     const intro = `<p>${answer} असली जन्म राशि जन्म के समय चंद्रमा की स्थिति से तय होती है।</p>${whatsappFollow}<div class="card"><h2>अक्षर, नक्षत्र और राशि</h2>${rows || '<p>इस अक्षर के लिए स्पष्ट नाम-अक्षर संकेत उपलब्ध नहीं है।</p>'}${interpretation}</div><div class="card"><h2>आज का राशिफल</h2><p>${unknown ? 'अपनी जन्म राशि चुनें।' : 'ऊपर अपनी नाम-ध्वनि का संकेत देखकर राशि चुनें।'}</p>${links}</div><p>नीचे स्वभाव और आज के दिन का पुराना विवरण ${n[2]} नक्षत्र पर आधारित है; यह नाम की हर ध्वनि पर लागू नहीं होता और जन्म राशि का प्रमाण नहीं है।</p>`;
     return page(title, description,
-      path, `<h1>${L} नाम वाले लोग कैसे होते हैं</h1>${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div><section class="card"><h2>अक्सर पूछे जाने वाले सवाल</h2>${faq}</section><script type="application/ld+json">${faqSchema}</script>`, true, `${L} नाम वाले लोग कैसे होते हैं`);
-  }
+path, `<h1>${L} नाम वालों की कौन सी राशि होती है?</h1>${/^(a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p|r|s|t)$/.test(path.split('/')[2] || '') ? `<img src="/og/${path.split('/')[2]}.png" alt="${L} नाम वालों की कौन सी राशि होती है" width="1200" height="630" style="width:min(52%,220px);height:auto;display:block;margin:6px auto;border-radius:10px">` : ''}${intro}<div class="card"><h2>स्वभाव</h2><p>${n[5]}।</p></div><div class="card"><h2>प्रेम और रिश्ते</h2><p>${n[7]}।</p></div><div class="card"><h2>करियर और पैसा</h2><p>${n[6]}।</p></div><div class="card"><h2>आज का दिन ${L} नाम वालों के लिए</h2><p><b>${TARA_NAMES[t]} Tara:</b> ${TARA_LINES[t]}</p><p>आज चंद्रमा ${todayNak[2]} नक्षत्र में हैं।</p></div><div class="card"><h2>आसान उपाय</h2><p>${n[8]}।</p></div><p>अपना असली जन्म नक्षत्र जानना है? <a href="/janma-nakshatra">जन्म तिथि डालकर मुफ्त में पता करें →</a></p><h2>दूसरे अक्षर वाले लोग</h2><div class="grid">${others}</div><section class="card"><h2>अक्सर पूछे जाने वाले सवाल</h2>${faq}</section><script type="application/ld+json">${faqSchema}</script>`, true, `${L} नाम वालों की कौन सी राशि होती है?`);  }
     if (path === '/kal-ka-rashifal') {
     const grid = RASHI.map((r, i) => `<a href="/kal-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[i]} राशि</b><br><span class="small">${r} kal ka rashifal</span></a>`).join('');
     return page('कल का राशिफल - सभी 12 राशियों का कल का हाल | NakshatraLive',
