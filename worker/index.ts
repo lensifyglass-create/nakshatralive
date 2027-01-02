@@ -2199,7 +2199,7 @@ const title = `${label} Naam Walon Ki Kaun Si Rashi Hoti Hai? ${signNames} Rashi
     } : {};
     const description = unknown
       ? `${L} akshar se shuru hone wale naam ki rashi ka spasht sanket nahi hai. Janma rashi janein aur aaj ka rashifal dekhein.`
-      : `${L} naam walon ki mukhya rashi ${romanSigns} hai, naam ki dhwani ke hisab se dusri rashi bhi ho sakti hai. Swabhav, prem, career aur aaj ka rashifal dekho.`;    const rows = entries.map((entry) => `<p><b>${esc(entry.sound)}${duplicateHindiSounds[entry.nakshatra]?.[entry.sound] ? ` (${duplicateHindiSounds[entry.nakshatra][entry.sound]})` : ''}</b> — ${entry.nakshatra} नक्षत्र, ${RASHI_HI[entry.sign]} राशि</p>`).join('');
+      : `${L} naam walon ki mukhya rashi ${romanSigns} hai, naam ki dhwani ke hisab se dusri rashi bhi ho sakti hai. Swabhav, prem, career aur aaj ka rashifal dekho.`;    const rows = [...new Set(entries.map((entry) => `<p><b>${esc(entry.sound)}${duplicateHindiSounds[entry.nakshatra]?.[entry.sound] ? ` (${duplicateHindiSounds[entry.nakshatra][entry.sound]})` : ''}</b> — ${entry.nakshatra} नक्षत्र, ${RASHI_HI[entry.sign]} राशि</p>`))].join('');
     const links = (unknown ? RASHI.map((_, i) => i) : signs)
       .map((sign) => `<p><a href="/aaj-ka-rashifal/${RASHI[sign].toLowerCase()}">${RASHI_HI[sign]} राशि का आज का राशिफल →</a></p>`).join('');
     const interpretation = L === 'F' ? '<p>यहाँ F को Pha (फा) की ध्वनि माना गया है।</p>'
