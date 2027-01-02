@@ -16,7 +16,7 @@ test('all letter pages have matching visible FAQs, schema, metadata and links', 
   const mainSigns: Record<string, string> = {
     A: 'Mesh-Vrishabh', B: 'Vrishabh-Dhanu-Makar', C: 'Mesh-Mithun-Meen', D: 'Kark-Meen',
     E: 'Vrishabh', F: 'Dhanu', G: 'Makar-Kumbh', H: 'Mithun-Kark', I: 'Vrishabh',
-    J: 'Makar', K: 'Mithun', L: 'Mesh', M: 'Singh', N: 'Vrishchik',
+    J: 'Makar', K: 'Mithun', L: 'Mesh', M: 'Singh', N: 'Vrishchik-Kanya-Meen',
     O: 'Vrishabh', P: 'Kanya', R: 'Tula', S: 'Kumbh', T: 'Singh-Tula',
     U: 'Vrishabh', V: 'Vrishabh', Y: 'Vrishchik-Dhanu',
   };
