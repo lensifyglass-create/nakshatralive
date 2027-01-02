@@ -2172,7 +2172,7 @@ const title = `${label} Naam Walon Ki Kaun Si Rashi Hoti Hai? ${signNames} Rashi
     const signs = [...new Set(entries.map((entry) => entry.sign))].sort((a, b) => a - b);
     const mainSigns: Record<string, string> = {
       A: 'मेष-वृषभ', B: 'वृषभ-धनु-मकर', C: 'मेष-मिथुन-मीन', D: 'कर्क-मीन',
-      E: 'वृषभ', F: 'धनु', G: 'मकर-कुंभ', H: 'कर्क', I: 'वृषभ',
+      E: 'वृषभ', F: 'धनु', G: 'मकर-कुंभ', H: 'मिथुन-कर्क', I: 'वृषभ',
       J: 'मकर', K: 'मिथुन', L: 'मेष', M: 'सिंह', N: 'वृश्चिक',
       O: 'वृषभ', P: 'कन्या', R: 'तुला', S: 'कुंभ', T: 'सिंह-तुला',
       U: 'वृषभ', V: 'वृषभ', Y: 'वृश्चिक-धनु',
