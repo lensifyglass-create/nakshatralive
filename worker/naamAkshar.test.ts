@@ -13,11 +13,24 @@ function decodeHtml(text: string) {
 }
 
 test('all letter pages have matching visible FAQs, schema, metadata and links', async () => {
+  const mainSigns: Record<string, string> = {
+    A: 'Mesh-Vrishabh', B: 'Vrishabh-Dhanu-Makar', C: 'Mesh-Mithun-Meen', D: 'Kark-Meen',
+    E: 'Vrishabh', F: 'Dhanu', G: 'Makar-Kumbh', H: 'Mithun-Kark', I: 'Vrishabh',
+    J: 'Makar', K: 'Mithun', L: 'Mesh', M: 'Singh', N: 'Vrishchik',
+    O: 'Vrishabh', P: 'Kanya', R: 'Tula', S: 'Kumbh', T: 'Singh-Tula',
+    U: 'Vrishabh', V: 'Vrishabh', Y: 'Vrishchik-Dhanu',
+  };
   for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
     const html = await getPage(`/naam-akshar/${letter}`);
     const upper = letter.toUpperCase();
-    assert.match(html, new RegExp(`<title>${upper} Naam Ki Rashi Konsi Hai\\? .+ Swabhav aur Aaj Ka Rashifal \\| NakshatraLive</title>`));
-    assert.match(html, new RegExp(`<meta name="description" content="${upper} akshar se shuru hone wale naam ki rashi`));
+    const unknown = 'qwxz'.includes(letter);
+    const titleSuffix = letter === 'b' ? 'Vrishabh, Dhanu ya Makar'
+      : unknown ? 'Rashi Kaise Janein' : `${mainSigns[upper]} Rashi`;
+    assert.ok(html.includes(`<title>${upper} Naam Walon Ki Kaun Si Rashi Hoti Hai? ${titleSuffix} | NakshatraLive</title>`), letter);
+    const description = unknown
+      ? `${upper} akshar se shuru hone wale naam ki rashi ka spasht sanket nahi hai. Janma rashi janein aur aaj ka rashifal dekhein.`
+      : `${upper} naam walon ki mukhya rashi ${mainSigns[upper]} hai, naam ki dhwani ke hisab se dusri rashi bhi ho sakti hai. Swabhav, prem, career aur aaj ka rashifal dekho.`;
+    assert.ok(html.includes(`<meta name="description" content="${description}">`), letter);
     assert.match(html, /href="\/janma-nakshatra"/);
     assert.match(html, /href="\/aaj-ka-rashifal\/[a-z]+"/);
     const otherLetters = new Set([...html.matchAll(/href="\/naam-akshar\/([a-z])"/g)]

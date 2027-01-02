@@ -33,7 +33,7 @@ test('syllable pages show every matching mapping, live score, links and matching
     const html = await response.text();
     const label = syllable[0].toUpperCase() + syllable.slice(1);
     const signs = [...new Set(mappings.map((mapping) => mapping[2]))].join('-');
-    assert.ok(html.includes(`<title>${label} Naam Ki Rashi Konsi Hai? ${signs} Rashi | NakshatraLive</title>`));
+    assert.ok(html.includes(`<title>${label} Naam Walon Ki Kaun Si Rashi Hoti Hai? ${signs} Rashi | NakshatraLive</title>`));
     assert.ok(html.includes(`आज चंद्रमा ${moon.name} नक्षत्र में हैं।`));
     for (const [nak, pada, sign] of mappings) {
       assert.ok(html.includes(`${sign} rashi, ${nak} nakshatra, pada ${pada}`), syllable);
