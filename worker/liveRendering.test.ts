@@ -51,6 +51,41 @@ test('daily horoscope Rahu Kaal matches the sunrise-based panchang', async (t) =
   }
 });
 
+test('panchang shows Delhi sunrise and the current tithi end', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-30T04:00:00Z') });
+  const get = async (path: string) => {
+    const response = await worker.fetch(new Request(`https://nakshatralive.com${path}`), {});
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  const value = (html: string, label: string) =>
+    html.match(new RegExp(`<div class="pk-name">${label}</div><div class="pk-line"></div><div class="pk-val">([^<]+)`))?.[1];
+  for (const instant of ['2026-12-30T04:00:00Z', '2027-01-02T11:00:00Z', '2027-06-07T04:00:00Z']) {
+    t.mock.timers.setTime(new Date(instant).getTime());
+    const html = await get('/panchang');
+    const sunrise = value(html, 'सूर्योदय \\(दिल्ली\\)');
+    assert.ok(sunrise);
+    assert.match(sunrise, /^\d{2}:\d{2} IST$/);
+    const expectedSunrise = getAstroLongitudes(new Date(instant), 28.61, 77.2, 5.5).sunriseLocal;
+    const match = expectedSunrise.match(/^(\d{2}):(\d{2}) (AM|PM)$/);
+    assert.ok(match);
+    const expectedMinutes = (Number(match[1]) % 12 + (match[3] === 'PM' ? 12 : 0)) * 60 + Number(match[2]);
+    const [hour, minute] = sunrise.slice(0, 5).split(':').map(Number);
+    assert.ok(Math.abs(hour * 60 + minute - expectedMinutes) <= 3, instant);
+    const end = value(html, 'तिथि समाप्ति')?.match(/^(\d{2})\/(\d{2})\/(\d{4}), (\d{2}):(\d{2}) IST$/);
+    assert.ok(end, instant);
+    const endMs = Date.UTC(Number(end[3]), Number(end[2]) - 1, Number(end[1]), Number(end[4]), Number(end[5])) - 19800000;
+    assert.ok(endMs >= new Date(instant).getTime() - 60000 && endMs < new Date(instant).getTime() + 72 * 3600000);
+    t.mock.timers.setTime(endMs - 60000);
+    assert.equal(value(await get('/panchang'), 'तिथि'), value(html, 'तिथि'));
+    t.mock.timers.setTime(endMs + 60000);
+    assert.notEqual(value(await get('/panchang'), 'तिथि'), value(html, 'तिथि'));
+  }
+  const home = await get('/');
+  assert.equal(value(home, 'सूर्योदय \\(दिल्ली\\)'), undefined);
+  assert.equal(value(home, 'तिथि समाप्ति'), undefined);
+});
+
 test('rashi page and live section use the same standardized scores', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-30T04:00:00Z') });
   const signs = ['mesh', 'vrishabh', 'mithun', 'kark', 'singh', 'kanya', 'tula', 'vrishchik', 'dhanu', 'makar', 'kumbh', 'meen'];

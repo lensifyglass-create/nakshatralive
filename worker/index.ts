@@ -1331,6 +1331,7 @@ function delhiPanchang(date: Date) {
   const karIdx = Math.floor(diff / 6) % 60;
   return {
     tithi,
+    sunriseTime: format(sunrise),
     vara: ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][ist.getUTCDay()],
     nakshatra: NAKSHATRA[Math.floor(moon / (360 / 27)) % 27][2],
     moonRashi: RASHI_HI[Math.floor(moon / 30) % 12],
@@ -1340,8 +1341,33 @@ function delhiPanchang(date: Date) {
     rahuTime: `${format(sunrise + daytime * segment / 8)} - ${format(sunrise + daytime * (segment + 1) / 8)}`,
   };
 }
-function panchangCard(date: Date) {
+function tithiEndTime(date: Date): string {
+  const indexAt = (time: number) => {
+    const instant = new Date(time);
+    return Math.floor(norm360(moonSidereal(instant) - sunSidereal(instant)) / 12);
+  };
+  const start = date.getTime();
+  const current = indexAt(start);
+  let low = start;
+  let high = start + 3600000;
+  while (indexAt(high) === current && high - start < 72 * 3600000) {
+    low = high;
+    high += 3600000;
+  }
+  if (indexAt(high) === current) throw new Error('Cannot calculate tithi end time');
+  while (high - low > 1000) {
+    const mid = Math.floor((low + high) / 2);
+    if (indexAt(mid) === current) low = mid;
+    else high = mid;
+  }
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(high)) + ' IST';
+}
+function panchangCard(date: Date, showTimes = false) {
   const p = delhiPanchang(date);
+  const tithiEnd = showTimes ? tithiEndTime(date) : '';
   return `<style>
 .pk-card{background:radial-gradient(90% 60% at 50% 0%,#24377a 0%,#0a1230 55%,#04061a 100%);border:2px solid #d4af37;border-radius:24px;padding:22px 16px 16px;box-shadow:0 0 30px rgba(212,175,55,.45),inset 0 0 50px rgba(212,175,55,.10);font-family:Georgia,serif;position:relative;overflow:hidden}
 .pk-card:before{content:"❧";position:absolute;top:4px;left:10px;color:#d4af37;font-size:30px;opacity:.9}
@@ -1372,7 +1398,9 @@ function panchangCard(date: Date) {
 <div class="pk-title">आज का पंचांग</div>
 <div class="pk-lotus">❁ ❁ ❁</div>
 <div class="pk-row"><div class="pk-ico">☀</div><div class="pk-name">वार</div><div class="pk-line"></div><div class="pk-val">${p.vara}</div></div>
+${showTimes ? `<div class="pk-row"><div class="pk-ico">☀</div><div class="pk-name">सूर्योदय (दिल्ली)</div><div class="pk-line"></div><div class="pk-val">${p.sunriseTime} IST</div></div>` : ''}
 <div class="pk-row"><div class="pk-ico">☾</div><div class="pk-name">तिथि</div><div class="pk-line"></div><div class="pk-val">${p.tithi}</div></div>
+${showTimes ? `<div class="pk-row"><div class="pk-ico">☾</div><div class="pk-name">तिथि समाप्ति</div><div class="pk-line"></div><div class="pk-val">${tithiEnd}</div></div>` : ''}
 <div class="pk-row"><div class="pk-ico">✦</div><div class="pk-name">नक्षत्र</div><div class="pk-line"></div><div class="pk-val">${p.nakshatra}</div></div>
 <div class="pk-row"><div class="pk-ico">☽</div><div class="pk-name">चंद्र राशि</div><div class="pk-line"></div><div class="pk-val">${p.moonRashi}</div></div>
 <div class="pk-row"><div class="pk-ico">❁</div><div class="pk-name">योग</div><div class="pk-line"></div><div class="pk-val">${p.yoga}</div></div>
@@ -1929,7 +1957,7 @@ document.getElementById('out').innerHTML='<h2>आपका जन्म नक�
 return page('आज का पंचांग - तिथि, नक्षत्र और वार | NakshatraLive',
       'आज का पंचांग आसान भाषा में। आज की तिथि, चंद्रमा का नक्षत्र और वार, रोज़ अपडेट।',
       path, `<h1>आज का पंचांग</h1>
-${panchangCard(now)}
+${panchangCard(now, true)}
 <p>आपके जन्म नक्षत्र के हिसाब से आज का दिन कैसा रहेगा, ये आपकी कुंडली से पता चलता है। <a href="/?app=1">अपना आज का डिकोड देखें →</a></p>
 <p class="small">तिथि का समय शहर के हिसाब से थोड़ा आगे पीछे हो सकता है।</p>`);
   }
