@@ -2,6 +2,13 @@
   "name": "nakshatralive",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-18",
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  },
   "previews": {},
   "assets": {
     "directory": "./dist",
