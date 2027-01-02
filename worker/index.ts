@@ -949,7 +949,7 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   if (tm && /pm/i.test(tm[3])) hh += 12;
   const { city, zone, fallback } = reportCity(birthPlace);
   const birth = reportBirthUtc(Date.UTC(dm ? +dm[3] : 1990, dm ? +dm[2] - 1 : 0, dm ? +dm[1] : 1, hh, tm ? +tm[2] : 0), zone);
-  const moon = moonSidereal(birth);
+  const moon = getAstroLongitudes(birth, city.lat, city.lon, city.tzOffsetHours).siderealMoon;
   const ji = Math.floor(moon / (360 / 27)) % 27;
   const pada = Math.floor((moon % (360 / 27)) / (360 / 108)) + 1;
   const jan = NAKSHATRA[ji];
@@ -960,40 +960,27 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   const now = new Date();
   const today = reportLocalParts(now, zone);
   const localDay = new Date(Date.UTC(today.year, today.month - 1, today.day));
-  const ti = nakIndex(reportSunrise(localDay, city, zone));
+  const liveAstro = getAstroLongitudes(now, city.lat, city.lon, city.tzOffsetHours);
+  const ti = liveAstro.moonNakshatraNum - 1;
   const tara = ((ti - ji) % 9 + 9) % 9;
-  const SCORE = [55, 85, 45, 80, 50, 90, 35, 75, 95];
-  const clamp = (v: number) => Math.max(30, Math.min(98, v));
   const dateTxt = today.day + '/' + today.month + '/' + today.year;
   L.push('COVER::' + name + '::' + (Math.floor(moon / 30) % 12 + 1) + '::' + jan[1] + '::' + rashi); L.push('AAPKA NAKSHATRA - AAPKA BHAGYA', '27 Nakshatra System par based live report. Ye report aaj ke asli chandrama ke hisaab se bani hai.', '');
   L.push('== AAPKI JAANKARI ==', 'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace, 'Plan: ' + planId, 'Report Date: ' + dateTxt, 'Verified Transaction: ' + txnid, '');
   const dig=(v:string)=>{let n=v.split("").reduce((a,c)=>a+(+c||0),0); while(n>9)n=String(n).split("").reduce((a,c)=>a+(+c),0); return n;}; const mul=dig(String(dm?dm[1]:1)); const bhag=dig(dob.replace(/[^0-9]/g,"")); const nam=dig(String(name.trim().split(" ")[0].toUpperCase().split("").reduce((a,c)=>a+((c.charCodeAt(0)>=65&&c.charCodeAt(0)<=90)?((c.charCodeAt(0)-65)%9)+1:0),0)));
-  const relations: Record<string, { friends: string[]; enemies: string[] }> = {
-    Surya: { friends: ['Chandra', 'Mangal', 'Guru'], enemies: ['Shukra', 'Shani'] },
-    Chandra: { friends: ['Surya', 'Budh'], enemies: [] },
-    Mangal: { friends: ['Surya', 'Chandra', 'Guru'], enemies: ['Budh'] },
-    Budh: { friends: ['Surya', 'Shukra'], enemies: ['Chandra'] },
-    Guru: { friends: ['Surya', 'Chandra', 'Mangal'], enemies: ['Budh', 'Shukra'] },
-    Shukra: { friends: ['Budh', 'Shani'], enemies: ['Surya', 'Chandra'] },
-    Shani: { friends: ['Budh', 'Shukra'], enemies: ['Surya', 'Chandra', 'Mangal'] },
+  const scoreFor = (astro: typeof liveAstro) => {
+    const taraNumber = calculateTaraBala(astro.moonNakshatraNum, ji + 1);
+    const { goldEnergyPct, signalScores } = calculateDailyScores(taraNumber, astro);
+    return { goldEnergyPct, paisa: signalScores[0], prem: signalScores[5], kaam: signalScores[1], sehat: signalScores[3] };
   };
-  const planet = (lord: string) => lord === 'Rahu' ? 'Shani' : lord === 'Ketu' ? 'Mangal' : lord;
-  const scoreFor = (date: Date, ni: number) => {
-    const t = ((ni - ji) % 9 + 9) % 9;
-    const dateRoot = dig(date.getUTCDate() + '' + (date.getUTCMonth() + 1) + date.getUTCFullYear());
-    const relation = relations[planet(jan[3])];
-    const dailyLord = planet(NAKSHATRA[ni][3]);
-    const graha = relation.friends.includes(dailyLord) ? 3 : relation.enemies.includes(dailyLord) ? -3 : 0;
-    return clamp(SCORE[t] + (dateRoot === mul ? 5 : 0) + (dateRoot === bhag ? 5 : 0) + graha);
-  };
-  const sc = scoreFor(localDay, ti);
+  const scores = scoreFor(liveAstro);
+  const sc = scores.goldEnergyPct;
   L.push('== AAPKA JANMA NAKSHATRA ==', 'Jab aap paida hue, chandrama ' + jan[1] + ' nakshatra me tha. Isi ko janma nakshatra kehte hain, yahi aapke mann aur swabhav ki jad hai.');
   L.push('Janma Nakshatra: ' + jan[1] + ' (Pada ' + pada + ')', 'Chandra Rashi: ' + rashi, 'Nakshatra Swami Grah: ' + jan[3], 'Surya Nakshatra: ' + sunNak + ', Surya Rashi: ' + sunRashi, '');
   L.push('Aapka Swabhav: ' + jan[5] + '.', 'Career aur Paisa: ' + jan[6] + '.', 'Prem aur Parivar: ' + jan[7] + '.', 'Aapka Upay: ' + jan[8] + '.', '');
   L.push('== AAJ KA LIVE HAAL (' + dateTxt + ') ==', 'Abhi chandrama ' + NAKSHATRA[ti][1] + ' nakshatra me hai.');
   L.push('Aapke liye aaj ' + TARA_NAMES[tara] + ' Tara hai. Score: ' + sc + '%');
   L.push(TARA_LINES[tara]);
-  L.push('Paisa: ' + clamp(sc + ((ti + ji) % 7) - 3) + '%   Prem: ' + clamp(sc + ((ti * 2 + ji) % 9) - 4) + '%   Kaam: ' + clamp(sc + ((ti + ji * 3) % 8) - 3) + '%   Sehat: ' + clamp(sc + ((ti * 3 + ji) % 6) - 2) + '%', '');
+  L.push('Paisa: ' + scores.paisa + '%   Prem: ' + scores.prem + '%   Kaam: ' + scores.kaam + '%   Sehat: ' + scores.sehat + '%', '');
   L.push('== PRAMUKH BINDU ==','Mulank: '+mul,'Bhagyank: '+bhag,'Namank: '+nam,'Shubh Rashi: '+rashi,'Shubh Ank: '+mul+', '+bhag+', '+nam,'Swami Grah: '+jan[3],'Shubh Rang: Safed, Sunehra','Shubh Din: Shukravar, Somvar',''); L.push('== MULANK ==','Mulank: '+mul,'Janm tithi ke ank se banta hai. Ye aapka swabhav, soch aur faisla lene ka tareeka batata hai.','Logon ke saamne aap kaise dikhte hain, mushkil me kaise khade hote hain, ye sab Mulank se samajh aata hai.','Apne Mulank wale din bade kaam shuru karein, us din mann zyada saath deta hai.','Gussa aur jaldbazi par kabu rakhein, yahi is ank ki sabse badi seekh hai.','');
  L.push('== BHAGYANK ==','Bhagyank: '+bhag,'Poori janm tithi jodne se banta hai. Ye jeevan ka raasta, badi safalta aur kismat ka mod batata hai.','Mehnat ka phal kab aur kis kaam me milega, iska ishara Bhagyank deta hai.','Is ank wale saal aur umar me bade badlav aate hain, unse darna nahi, taiyaar rehna hai.','Sabr rakhein, Bhagyank dheere khulta hai par pakka phal deta hai.','');
  L.push('== NAMANK ==','Namank: '+nam,'Aapke pehle naam ke aksharon se banta hai. Ye naam ki energy hai, log aapko is roop me dekhte hain.','Naam bolne aur likhne se jo asar padta hai, wahi Namank hai.','Kaam ki jagah apna poora naam saaf likhein, naam chhupana is ank ko kamzor karta hai.','Shubh Ank: '+mul+', '+bhag+', '+nam+' - ye teen ank aapke liye sabse zyada kaam ke hain.','');
@@ -1021,12 +1008,6 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
     'agle din ka samay tay karein', 'ek purana vaada yaad karein', 'zaroori jaankari janch lein',
     'parivar ke liye waqt rakhein', 'apni mehnat ka lekha dekhein', 'is mahine ki seekh likhein',
   ];
-  const dayScores = (score: number, transit: number) => {
-    const offsets = [[0, 1, 0, -1], [3, 0, 2, 0], [-2, 0, -1, -2],
-      [0, 2, 0, 1], [-1, -1, -2, 0], [1, 0, 3, 0],
-      [-2, -1, -2, -1], [0, 3, 1, 0], [2, 2, 2, 1]][((transit - ji) % 9 + 9) % 9];
-    return { paisa: clamp(score + offsets[0]), prem: clamp(score + offsets[1]), kaam: clamp(score + offsets[2]), sehat: clamp(score + offsets[3]) };
-  };
   const days = reportType === '365day' ? 365 : reportType === '30day' ? 30 : 0;
   if (days) {
     L.push('== AANE WALE ' + days + ' DIN, DAY-WISE ==', 'Har din ' + (fallback ? 'Delhi' : 'janm sthan') + ' ke suryoday par nakshatra se tara nikali gayi hai.', 'Score aapke Tara aur ank par based sanketik ank hai.');
@@ -1035,12 +1016,13 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
   }
   for (let i = 0; i < days; i++) {
     const di = new Date(localDay.getTime() + i * 86400000);
-    const ni = nakIndex(reportSunrise(di, city, zone));
+    const astro = getAstroLongitudes(reportSunrise(di, city, zone), city.lat, city.lon, city.tzOffsetHours);
+    const ni = astro.moonNakshatraNum - 1;
     const t = ((ni - ji) % 9 + 9) % 9;
-    const score = scoreFor(di, ni);
+    const scores = scoreFor(astro);
+    const score = scores.goldEnergyPct;
     L.push('Din ' + (i + 1) + ' - ' + di.getUTCDate() + '/' + (di.getUTCMonth() + 1) + '/' + di.getUTCFullYear() + ' | Nakshatra: ' + NAKSHATRA[ni][1] + ' | ' + TARA_NAMES[t] + ' Tara | Score ' + score + '%');
     L.push('   ' + TARA_LINES[t]); L.push('   Shubh Rang: ' + ['Safed','Peela','Laal','Hara','Neela','Gulabi','Kala','Kesariya','Sunehra'][t] + ' | Shubh Samay: subah 9-11, shaam 5-7'); L.push('   Kya Karein: ' + (score>=75?'bada kaam, paisa aur nayi shuruaat aaj karein':'purana kaam niptayein, shanti se kaam karein')); L.push('   Kya Na Karein: ' + (score>=75?'ghamand aur jaldbazi na karein':'behes, udhaar aur bada risk na lein')); L.push('   Savdhani Samay: dopahar 12-1:30, is samay naya kaam shuru na karein.','');
-    const scores = dayScores(score, ni);
     L.push('   Paisa: ' + scores.paisa + '% | Prem: ' + scores.prem + '% | Kaam: ' + scores.kaam + '% | Sehat: ' + scores.sehat + '%');
     L.push('   Aaj Ki Salah: ' + adviceByTara[t] + '; ' + dailyFocus[i % dailyFocus.length] + '.', '');
   }
@@ -1052,9 +1034,11 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
       const good: number[] = [], careful: number[] = [];
       let total = 0, count = 0;
       for (let time = month.getTime(); time < next.getTime(); time += 86400000) {
-        const day = new Date(time), ni = nakIndex(reportSunrise(day, city, zone));
+        const day = new Date(time);
+        const astro = getAstroLongitudes(reportSunrise(day, city, zone), city.lat, city.lon, city.tzOffsetHours);
+        const ni = astro.moonNakshatraNum - 1;
         const taraIndex = ((ni - ji) % 9 + 9) % 9;
-        total += scoreFor(day, ni);
+        total += scoreFor(astro).goldEnergyPct;
         count++;
         if (taraIndex === 1 || taraIndex === 8) good.push(day.getUTCDate());
         if (taraIndex === 2 || taraIndex === 4 || taraIndex === 6) careful.push(day.getUTCDate());
@@ -1070,7 +1054,7 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
     }
   }
   L.push('', '== 9 TARA SIMPLE BHASHA ME ==', 'Janma nakshatra se aaj ke nakshatra tak ginne par 9 tara banti hain. Yahi batati hai din kaisa rahega.');
-  for (let t = 0; t < 9; t++) L.push((t + 1) + '. ' + TARA_NAMES[t] + ' Tara (Score ' + SCORE[t] + '%): ' + TARA_LINES[t]);
+  for (let t = 0; t < 9; t++) L.push((t + 1) + '. ' + TARA_NAMES[t] + ' Tara (Score ' + calculateDailyScores(t + 1, liveAstro).goldEnergyPct + '%): ' + TARA_LINES[t]);
   L.push('', '== SABHI 27 NAKSHATRA, SIMPLE BHASHA ME ==', 'Har insaan ka janma nakshatra in 27 me se ek hota hai. Apne parivar walon ka nakshatra bhi isse samajh sakte hain.', '');
   NAKSHATRA.forEach((n, i) => {
     L.push((i + 1) + '. ' + n[1] + (i === ji ? '  <-- YE AAPKA NAKSHATRA HAI' : '') + ' | Swami: ' + n[3] + ' | Rashi: ' + n[4]);
@@ -1107,7 +1091,6 @@ function buildPdfReportLines(name: string, dob: string, birthTime: string, birth
     ];
   };
   const signs = lucky(ji);
-  const scores = dayScores(sc, ti);
   const replacements: Record<string, string[]> = {
     'AAPKI JAANKARI': [
       'Name: ' + name, 'Janm Tithi: ' + dob, 'Janm Samay: ' + birthTime, 'Janm Sthan: ' + birthPlace,
@@ -1274,20 +1257,17 @@ const WEEKDAYS_EN: Record<string, string> = {
 };
 
 function dailyRashifalData(now: Date) {
-  const todayIdx = nakIndex(now);
+  const astro = getAstroLongitudes(now, 28.61, 77.2, 5.5);
+  const todayIdx = astro.moonNakshatraNum - 1;
   const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
   const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
   const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
-  const TS = [55,82,48,78,45,85,42,88,80];
-  const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
   return RASHI.map((r, i) => {
     const t = rashiTaraIndex(todayIdx, i);
     const bhav = ((moonSign - i + 12) % 12) + 1;
-    const base = (TS[t] + BS[bhav - 1]) / 2;
-    const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
-    const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
-    const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
-    return { moonSign, t, bhav, paisa, prem, kaam, ank: ANK[i], rang: RANG[i] };
+    const { goldEnergyPct, signalScores } = calculateDailyScores(t + 1, astro);
+    const [paisa, kaam, , sehat, , prem] = signalScores;
+    return { moonSign, t, bhav, paisa, prem, kaam, sehat, goldEnergyPct, ank: ANK[i], rang: RANG[i] };
   });
 }
 
@@ -1416,16 +1396,9 @@ function liveExtra(path: string, now: Date) {
   const slug = path.split('/').pop() || '';
   const ri = RASHI.findIndex((r) => r.toLowerCase() === slug);
   const TARA = ['जन्म','संपत','विपत','क्षेम','प्रत्यरि','साधक','वध','मित्र','परम मित्र'];
-  const SCORE = [55,82,48,78,45,85,42,88,80];
   let rashiHtml = '';
   if (ri >= 0) {
-    const start = Math.floor(ri * 30 / (360 / 27));
-    const tara = ((ni - start) % 9 + 9) % 9;
-    const sc = SCORE[tara];
-    const paisa = Math.min(95, sc + ((ni + ri) % 7) - 3);
-    const prem = Math.min(95, sc + ((ni * 2 + ri) % 9) - 4);
-    const kaam = Math.min(95, sc + ((ni + ri * 3) % 8) - 3);
-    const sehat = Math.min(95, sc + ((ni * 3 + ri) % 6) - 2);
+    const { t: tara, goldEnergyPct: sc, paisa, prem, kaam, sehat } = dailyRashifalData(now)[ri];
     const line = sc >= 80 ? 'Aaj ka din aapke paksh me hai. Ruka hua kaam aage badhane aur bade faisle lene ke liye samay achha hai.'
       : sc >= 65 ? 'Din mila-jula lekin sambhala hua rahega. Mehnat ka phal milega, bas jaldbazi se bachein.'
       : sc >= 50 ? 'Din aam rahega. Naya bada kadam lene se pehle soch lein, purane kaam niptana zyada faydemand rahega.'
@@ -1867,18 +1840,10 @@ const cards = dailyData.map(({ t, bhav, paisa, prem, kaam, ank, rang }, i) => {
   if (rm) {
     const i = RASHI.findIndex((r) => r.toLowerCase() === rm[1]);
     if (i < 0) return null;
-    const moonSign = Math.floor(moonSidereal(now) / 30) % 12;
     const rahuTxt = delhiPanchang(now).rahuTime;
     const ANK = [9,6,5,2,1,5,6,9,3,8,8,3];
     const RANG = ['लाल','सफेद','हरा','सफेद','सुनहरा','हरा','गुलाबी','लाल','पीला','नीला','नीला','पीला'];
-    const TS = [55,82,48,78,45,85,42,88,80];
-    const BS = [70,65,75,60,85,55,68,45,90,80,88,50];
-    const t = rashiTaraIndex(todayIdx, i);
-    const bhav = ((moonSign - i + 12) % 12) + 1;
-    const base = (TS[t] + BS[bhav - 1]) / 2;
-    const paisa = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i) % 5) - 2)));
-    const prem = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 2) % 7) - 3)));
-    const kaam = Math.max(35, Math.min(95, Math.round(base + ((todayIdx + i * 3) % 5) - 2)));
+    const { moonSign, t, bhav, paisa, prem, kaam } = dailyRashifalData(now)[i];
     const prev = (i + 11) % 12, next = (i + 1) % 12;
     const others = RASHI.map((r, j) => j === i ? '' : `<a href="/aaj-ka-rashifal/${r.toLowerCase()}"><b>${RASHI_HI[j]}</b><br><span class="small">${r} राशिफल</span></a>`).join('');
     return page(`${RASHI_HI[i]} राशिफल आज का - ${RASHI[i]} Daily Horoscope | NakshatraLive`,

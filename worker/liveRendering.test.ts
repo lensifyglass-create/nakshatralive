@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert';
+import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
+import { calculateDailyScores, calculateTaraBala, getAstroLongitudes } from '../src/nakshatraData';
 import worker from './index';
 
 test('public pages render current Kolkata time and nakshatra without JavaScript', async (t) => {
@@ -46,5 +48,75 @@ test('daily horoscope Rahu Kaal matches the sunrise-based panchang', async (t) =
       assert.equal(times.length, count, path);
       assert.ok(times.every((time) => time === expected), `${instant} ${path}: ${times.join(', ')}`);
     }
+  }
+});
+
+test('rashi page and live section use the same standardized scores', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-30T04:00:00Z') });
+  const signs = ['mesh', 'vrishabh', 'mithun', 'kark', 'singh', 'kanya', 'tula', 'vrishchik', 'dhanu', 'makar', 'kumbh', 'meen'];
+  for (const instant of ['2026-12-30T04:00:00Z', '2027-06-07T04:00:00Z']) {
+    t.mock.timers.setTime(new Date(instant).getTime());
+    const astro = getAstroLongitudes(new Date(instant), 28.61, 77.2, 5.5);
+    const list = await (await worker.fetch(new Request('https://nakshatralive.com/aaj-ka-rashifal'), {})).text();
+    const listMoney = [...list.matchAll(/💰 पैसा <b>(\d+)%<\/b>/g)].map((match) => Number(match[1]));
+    assert.equal(listMoney.length, 12);
+    for (const [i, sign] of signs.entries()) {
+      const start = Math.floor(i * 30 / (360 / 27));
+      const tara = ((astro.moonNakshatraNum - 1 - start + 27) % 27) % 9 + 1;
+      const expected = calculateDailyScores(tara, astro).signalScores;
+      const html = await (await worker.fetch(new Request(`https://nakshatralive.com/aaj-ka-rashifal/${sign}`), {})).text();
+      assert.equal(Number(html.match(/💰 पैसा <b>(\d+)%<\/b>/)?.[1]), expected[0], sign);
+      assert.equal(Number(html.match(/💰 <b>पैसा (\d+)%<\/b>/)?.[1]), expected[0], sign);
+      assert.equal(listMoney[i], expected[0], sign);
+      assert.equal(Number(html.match(/❤ प्रेम <b>(\d+)%<\/b>/)?.[1]), expected[5], sign);
+      assert.equal(Number(html.match(/❤️ <b>प्रेम (\d+)%<\/b>/)?.[1]), expected[5], sign);
+      assert.equal(Number(html.match(/💼 काम <b>(\d+)%<\/b>/)?.[1]), expected[1], sign);
+      assert.equal(Number(html.match(/💼 <b>काम (\d+)%<\/b>/)?.[1]), expected[1], sign);
+      assert.equal(Number(html.match(/🌿 <b>सेहत (\d+)%<\/b>/)?.[1]), expected[3], sign);
+    }
+  }
+});
+
+test('personal PDF uses live birth-nakshatra scores', async (t) => {
+  const now = new Date('2026-12-30T10:00:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    assert.equal(new URL(String(input)).hostname, 'identitytoolkit.googleapis.com');
+    return Response.json({ users: [{ localId: 'dummy-uid' }] });
+  }) as typeof fetch;
+  const entitlement = {
+    uid: 'dummy-uid', planId: 'lifetime', txnid: 'dummy-txn',
+    amountInr: 299, expiresAt: null, issuedAt: '2026-12-01T00:00:00.000Z',
+  };
+  const canonical = `entitlement|${entitlement.uid}|${entitlement.planId}|${entitlement.txnid}|${entitlement.amountInr}||${entitlement.issuedAt}`;
+  const signature = createHmac('sha256', 'dummy-secret').update(canonical).digest('base64url');
+  const report = (reportType: string) => worker.fetch(new Request('https://nakshatralive.com/api/pdf/generate', {
+    method: 'POST',
+    headers: { authorization: 'Bearer dummy-token', 'content-type': 'application/json' },
+    body: JSON.stringify({ entitlement, signature, name: 'Test', dob: '15/08/1990', birthTime: '10:30 AM', birthPlace: 'Delhi', reportType }),
+  }), { ENTITLEMENT_HMAC_SECRET: 'dummy-secret' });
+  const response = await report('30day');
+  assert.equal(response.status, 200);
+  const pdf = await response.text();
+  const birth = getAstroLongitudes(new Date('1990-08-15T05:00:00Z'), 28.61, 77.2, 5.5);
+  const live = getAstroLongitudes(now, 28.61, 77.2, 5.5);
+  const scores = calculateDailyScores(calculateTaraBala(live.moonNakshatraNum, birth.moonNakshatraNum), live);
+  for (const [label, score] of [['Paisa', scores.signalScores[0]], ['Prem', scores.signalScores[5]], ['Kaam', scores.signalScores[1]], ['Sehat', scores.signalScores[3]]] as const) {
+    assert.match(pdf, new RegExp(`\\(${label}\\) Tj[\\s\\S]{0,200}\\(${score}%\\) Tj`));
+  }
+  const sunrise = getAstroLongitudes(new Date('2026-12-30T01:45:00Z'), 28.61, 77.2, 5.5);
+  const forecast = calculateDailyScores(calculateTaraBala(sunrise.moonNakshatraNum, birth.moonNakshatraNum), sunrise);
+  const text = [...pdf.matchAll(/\(([^()]*)\) Tj/g)].map((match) => match[1]).join('');
+  const firstDay = text.slice(text.indexOf('Din 1 -'), text.indexOf('Din 2 -'));
+  assert.ok(firstDay.includes(`Paisa: ${forecast.signalScores[0]}%`));
+  assert.ok(firstDay.includes(`Prem: ${forecast.signalScores[5]}%`));
+  assert.ok(firstDay.includes(`Kaam: ${forecast.signalScores[1]}%`));
+  assert.ok(firstDay.includes(`Sehat: ${forecast.signalScores[3]}%`));
+  for (const [type, marker] of [['365day', 'Din 365 -'], ['yearly', 'Ausat Score:']] as const) {
+    const response = await report(type);
+    assert.equal(response.status, 200, type);
+    assert.ok((await response.text()).includes(marker), type);
   }
 });
